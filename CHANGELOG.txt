@@ -51,6 +51,12 @@ Fixed
 - HUD characters in the HUD view are 3x as big (8 per row).
 
 Changed
+- One sprite, character and PETSCII editor each: they always work on the
+  data of the game (the "own files" entries are gone). Files come in with
+  File -> Import and go out with File -> Export. Ctrl+S in an editor
+  takes its data into the game and saves the game; the editor stays
+  open. No more questions about unsaved sprites / character sets when
+  opening an editor again or quitting.
 - The Quit button at the top right is gone (File -> Quit).
 - Help (EN/DE): new topics "Hires and multicolor" and "Sound generator";
   map, actions, enemies, sounds, test, keys, files, limits, technical

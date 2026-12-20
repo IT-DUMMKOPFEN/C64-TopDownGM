@@ -93,12 +93,14 @@ func (a *App) petMenus() []*Menu {
 	}
 	return []*Menu{
 		{Title: "File", Items: []MenuItem{
-			item("New (empty screen)", "", func() { a.later(a.petNew) }),
+			item("Save the game", "Ctrl+S", func() { a.later(func() { a.edSaveGame(linkHUD) }) }),
+			sep(),
+			item("Import a screen from a file … (.petmate)", "Ctrl+O", func() { a.later(a.petOpen) }),
 			item("Convert the title picture or an image …", "", func() { a.later(a.petOpenConvert) }),
-			item("Open … (.petmate)", "Ctrl+O", func() { a.later(a.petOpen) }),
-			item("Save … (.petmate)", "Ctrl+S", func() { a.later(a.petSave) }),
+			item("Empty the screen", "", func() { a.later(a.petNew) }),
 			sep(),
 			head("Export"),
+			item("Petmate file (.petmate) …", "", func() { a.later(a.petSave) }),
 			item("C64 program (.prg) …", "", func() { a.later(func() { a.petExport("prg") }) }),
 			item("ACME source (.asm) …", "", func() { a.later(func() { a.petExport("asm") }) }),
 			item("PNG with border (384 × 272) …", "", func() { a.later(func() { a.petExport("png") }) }),

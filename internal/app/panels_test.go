@@ -1,7 +1,10 @@
 package app
 
 import (
+	"strings"
 	"testing"
+
+	"c64topdowngm/internal/c64"
 
 	"c64topdowngm/internal/game"
 )
@@ -93,5 +96,44 @@ func TestCharsLive(t *testing.T) {
 	a.closeFontEditor()
 	if a.ge.p.Map.Chars[c] == before || a.status != T("Changes taken into the game (undo: Ctrl+Z)") {
 		t.Fatalf("after closing: %q", a.status)
+	}
+}
+
+type askHost struct {
+	nullHost
+	asks *int
+}
+
+func (h askHost) Ask(string, string) int { *h.asks++; return 1 }
+
+// The editors always work on the game: opening one again after changes asks nothing, and the
+// game keeps the changes. The game editor's Tools menu has one entry per editor.
+func TestEditorsNoQuestions(t *testing.T) {
+	a := newTestApp(t)
+	n := 0
+	a.host = askHost{asks: &n}
+	a.ge.p.Sprites = tutSprites()
+	for round := 0; round < 3; round++ {
+		a.gameEditSprites()
+		a.spr.edit(func(s *c64.Sprite) { s.Invert() })
+		a.spr.addSprite(false)
+		a.closeSprites()
+		a.gameEditChars()
+		a.fnt.push()
+		a.fnt.f.Data[8] ^= 0xFF
+		a.closeFontEditor()
+	}
+	if n != 0 {
+		t.Fatalf("%d questions", n)
+	}
+	if len(a.ge.p.Sprites) != len(tutSprites())+3 {
+		t.Fatalf("%d sprites in the game", len(a.ge.p.Sprites))
+	}
+	for _, mn := range a.gameMenus() {
+		for _, it := range mn.Items {
+			if strings.Contains(it.Label, "own files") {
+				t.Errorf("menu item %q", it.Label)
+			}
+		}
 	}
 }

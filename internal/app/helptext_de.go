@@ -365,7 +365,7 @@ Der Test spielt die Soundeffekte und die Musik über den eingebauten SID (ohne d
 	{id: "spritesed", group: "Eingebaute Editoren", title: "Sprite-Editor", body: `
 # Sprite-Editor
 
-**Werkzeuge → Sprite-Editor: Sprites des Spiels … (F6)** öffnet den Editor mit den **Sprites des Spiels** und Multicolor 1 und 2. **Zurück zum Game Editor** (Menü Datei oder oben rechts) übernimmt die Änderungen ins Spiel – ein Schritt, den Strg+Z zurücknimmt. Unveränderte Sprites erzeugen keinen Schritt. **Werkzeuge → Sprite-Editor (eigene Dateien) …** öffnet ihn ohne das Spiel.
+**Werkzeuge → Sprite-Editor: Sprites des Spiels … (F6)** öffnet den Editor mit den **Sprites des Spiels** und Multicolor 1 und 2. **Zurück zum Game Editor** (Menü Datei oder oben rechts) übernimmt die Änderungen ins Spiel – ein Schritt, den Strg+Z zurücknimmt. Unveränderte Sprites erzeugen keinen Schritt. Er arbeitet immer mit den Sprites des Spiels – Dateien holst du mit **Datei → Importieren** herein und gibst sie mit **Datei → Export** aus. **Strg+S** im Editor übernimmt seine Daten ins Spiel und speichert das Spiel; der Editor bleibt offen.
 
 > Wer Sprites löscht, verschiebt die Nummern der Sprites dahinter. Plätze von Figuren, deren Sprite weg ist, werden leer.
 
@@ -388,8 +388,9 @@ Rechts: alle Sprites – **Hinzufügen**, **Duplizieren**, **Löschen**, **Versc
 ## Import und Dateien
 
 - **Datei → Import aus dem Titelbild oder einem Bild …** schneidet Sprites aus dem Titelbild des Spiels oder einem Bild von 320 × 200 Pixeln (Rahmen, Raster aus Spalten × Zeilen, Hires/Multicolor, Hintergrund).
-- **Öffnen**: .c64sprites, SpritePad (.spd), rohe Sprites. **Speichern**: .c64sprites.
-- **Export**: ACME-Quelltext, Rohdaten (64 Bytes pro Sprite), PNG-Bogen.
+- **Sprites aus einer Datei importieren**: .c64sprites, SpritePad (.spd), rohe Sprites – sie ersetzen die Sprites im Editor.
+- **Export**: Sprite-Datei (.c64sprites), ACME-Quelltext, Rohdaten (64 Bytes pro Sprite), PNG-Bogen.
+- **Spiel speichern** (Strg+S) speichert das ganze Spiel mit den Sprites.
 
 = D L R B F | Stift, Linie, Rechteck, gefülltes Rechteck, Füllen
 = 0 – 3 | Farbe
@@ -406,7 +407,7 @@ Rechts: alle Sprites – **Hinzufügen**, **Duplizieren**, **Löschen**, **Versc
 	{id: "fonts", title: "Zeichen-Editor", body: `
 # Zeichen-Editor
 
-**Werkzeuge → Zeichen-Editor: Zeichen der Karte … (F7)** (oder **Zeichen bearbeiten …** unter **Spiel**) öffnet den Editor mit den **ersten 256 Zeichen der Karte**. **Zurück zum Game Editor** übernimmt das neue Aussehen ins Spiel – die Karte selbst bleibt gleich. Ein Schritt, den Strg+Z zurücknimmt. **Werkzeuge → Zeichen-Editor (eigene Dateien) …** arbeitet mit Zeichensatz-Dateien.
+**Werkzeuge → Zeichen-Editor: Zeichen der Karte … (F7)** (oder **Zeichen bearbeiten …** unter **Spiel**) öffnet den Editor mit den **ersten 256 Zeichen der Karte**. **Zurück zum Game Editor** übernimmt das neue Aussehen ins Spiel – die Karte selbst bleibt gleich. Ein Schritt, den Strg+Z zurücknimmt. Er arbeitet immer mit den Zeichen der Karte; Zeichensatz-Dateien holst du mit **Datei → Importieren** herein und gibst sie mit **Datei → Export** aus. Jede Änderung erscheint sofort in der Karte. **Strg+S** im Editor übernimmt seine Daten ins Spiel und speichert das Spiel; der Editor bleibt offen.
 
 > In einem **Hires**-Spiel ist jedes Zeichen Hires. In einem **Multicolor**-Spiel öffnet der Zeichen-Editor in Multicolor mit den Farben der Karte; dort geänderte Multicolor-Farben 1 und 2 werden ins Spiel übernommen.
 
@@ -422,8 +423,8 @@ Rechts: alle Sprites – **Hinzufügen**, **Duplizieren**, **Löschen**, **Versc
 
 - **Datei → Zeichen importieren …**: aus dem Titelbild, einem Bild von 320 × 200 oder dem C64-Zeichensatz.
 - **Bild → Zeichen + Karte …** macht aus einem Bild einen Zeichensatz und eine Bildschirmkarte.
-- **Öffnen**: .c64font und rohe Zeichensätze (.bin, .64c). **Speichern**: .c64font.
-- **Export**: ACME-Quelltext, roher Zeichensatz (2048 Bytes), PNG, Bild aller Zeichen (PNG, Art Studio, Koala).
+- **Zeichensatz aus einer Datei importieren**: .c64font und rohe Zeichensätze (.bin, .64c). **Neu beginnen mit einem C64-Zeichensatz** nimmt den C64-Zeichensatz.
+- **Export**: Zeichensatz-Datei (.c64font), ACME-Quelltext, roher Zeichensatz (2048 Bytes), PNG, Bild aller Zeichen (PNG, Art Studio, Koala).
 
 = D L R F | Stift, Linie, Rechteck, Füllen
 = Pfeiltasten | Zeichen wählen
@@ -439,7 +440,7 @@ Rechts: alle Sprites – **Hinzufügen**, **Duplizieren**, **Löschen**, **Versc
 	{id: "petscii", title: "PETSCII-Editor", body: `
 # PETSCII-Editor
 
-**Werkzeuge → PETSCII-Editor: HUD des Spiels … (F8)** (oder **Im PETSCII-Editor malen …** in der HUD-Ansicht) öffnet das **HUD** – oben oder unten, 40 × 5 – an seinem Platz auf dem 40 × 25-Bildschirm. Nur die HUD-Zeilen werden mit **Zurück zum Game Editor** übernommen (ein Schritt, Strg+Z nimmt ihn zurück). Das HUD links oder rechts nutzt die Zeichen der Karte; die änderst du im Zeichen-Editor. **Werkzeuge → PETSCII-Editor (eigene Dateien) …** arbeitet mit Petmate-Dateien.
+**Werkzeuge → PETSCII-Editor: HUD des Spiels … (F8)** (oder **Im PETSCII-Editor malen …** in der HUD-Ansicht) öffnet das **HUD** – oben oder unten, 40 × 5 – an seinem Platz auf dem 40 × 25-Bildschirm. Nur die HUD-Zeilen werden mit **Zurück zum Game Editor** übernommen (ein Schritt, Strg+Z nimmt ihn zurück). Das HUD links oder rechts nutzt die Zeichen der Karte; die änderst du im Zeichen-Editor. Petmate-Dateien holst du mit **Datei → Importieren** herein und gibst sie mit **Datei → Export** aus. **Strg+S** im Editor übernimmt seine Daten ins Spiel und speichert das Spiel; der Editor bleibt offen.
 
 ## Werkzeuge
 

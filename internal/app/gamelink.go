@@ -16,7 +16,7 @@ import (
 //   - sprite editor:     the sprites of the game (and multicolour 1 and 2)
 //   - character editor:  the first 256 characters of the map
 //   - PETSCII editor:    the HUD when it is at the top or bottom (C64 letters and graphics)
-// Opened "free" they work on their own files.
+// They always work on the data of the game; files are imported and exported in their File menu.
 
 const (
 	linkNone = iota
@@ -83,10 +83,33 @@ func (a *App) edClosed(k int) {
 	switch k {
 	case linkSprites:
 		a.ge.linkSpr = false
+		a.spr.dirty = false
 	case linkChars:
 		a.ge.linkFnt = false
+		a.fnt.dirty = false
 	case linkHUD:
 		a.ge.linkPet = false
+		a.pet.dirty = false
+	}
+}
+
+// edSaveGame (Ctrl+S in an editor): the editor's data goes into the game and the game is saved.
+// The editor stays open.
+func (a *App) edSaveGame(k int) {
+	if a.gameLinked(k) {
+		a.gameLinkBack(k)
+	}
+	a.gameSave(false)
+	if a.ge.dirty {
+		return // not saved (cancelled)
+	}
+	switch k {
+	case linkSprites:
+		a.spr.dirty = false
+	case linkChars:
+		a.fnt.dirty = false
+	case linkHUD:
+		a.pet.dirty = false
 	}
 }
 
@@ -118,22 +141,11 @@ func (a *App) gameLinkSyncAll() {
 	}
 }
 
-// editorUnsaved asks before an editor's own (unsaved) work is replaced by the game's data.
-func (a *App) editorUnsaved(dirty bool, linked bool, what string) bool {
-	if !dirty || linked {
-		return true
-	}
-	return a.host.Ask(AppName, what+"\n\n"+T("Replace it with the data of the game?")) == 0
-}
-
 // --- opening -----------------------------------------------------------------------------------
 
 // gameEditSprites opens the sprite editor with the sprites of the game.
 func (a *App) gameEditSprites() {
 	e := a.ge
-	if a.spr != nil && !a.editorUnsaved(a.spr.dirty, e.linkSpr, T("The sprite editor has unsaved sprites.")) {
-		return
-	}
 	a.openSprites()
 	s := a.spr
 	b := c64.NewSpriteBank()
@@ -154,9 +166,6 @@ func (a *App) gameEditSprites() {
 // gameEditChars opens the character editor with the characters of the map.
 func (a *App) gameEditChars() {
 	e := a.ge
-	if a.fnt != nil && !a.editorUnsaved(a.fnt.dirty, e.linkFnt, T("The character editor has an unsaved character set.")) {
-		return
-	}
 	a.openFontEditor()
 	f := c64.NewFont(-1)
 	mp := e.p.Map
@@ -204,9 +213,6 @@ func (a *App) gameEditHUD() {
 	e := a.ge
 	if e.p.HUD.Pos >= game.HUDRight {
 		a.host.Info(AppName, T("The HUD on the left or right uses the characters of the map, not the C64 letters.\n\nPaint it in the game editor (view \"Screen with HUD\"), or change its characters in the character editor."))
-		return
-	}
-	if a.pet != nil && !a.editorUnsaved(a.pet.dirty, e.linkPet, T("The PETSCII editor has an unsaved picture.")) {
 		return
 	}
 	a.openPetscii()

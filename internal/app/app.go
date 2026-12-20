@@ -230,39 +230,7 @@ func (a *App) CanClose() bool {
 	if a.ge != nil && !a.gameAskSave() {
 		return false
 	}
-	if a.pet != nil && a.pet.dirty {
-		switch a.host.Ask(AppName, "The PETSCII picture has been changed.\n\nSave it first?") {
-		case 0:
-			a.petSave()
-			if a.pet.dirty {
-				return false
-			}
-		case 2:
-			return false
-		}
-	}
-	if a.spr != nil && a.spr.dirty {
-		switch a.host.Ask(AppName, "The sprites have been changed.\n\nSave them first?") {
-		case 0:
-			a.sprSave()
-			if a.spr.dirty {
-				return false
-			}
-		case 2:
-			return false
-		}
-	}
-	if a.fnt != nil && a.fnt.dirty {
-		switch a.host.Ask(AppName, "The character set has been changed.\n\nSave it first?") {
-		case 0:
-			a.fntSave()
-			if a.fnt.dirty {
-				return false
-			}
-		case 2:
-			return false
-		}
-	}
+	// the editors work on the data of the game: gameLinkSyncAll has given it back
 	a.saveSettings()
 	return true
 }

@@ -104,12 +104,13 @@ func (a *App) sprMenus() []*Menu {
 	full := func() bool { return len(b.Sprites) < sprMax }
 	return []*Menu{
 		{Title: "File", Items: []MenuItem{
-			item("New sprite bank", "", func() { a.later(a.sprNew) }),
-			item("Open … (.c64sprites, .spd, .bin)", "Ctrl+O", func() { a.later(a.sprOpen) }),
-			item("Save …", "Ctrl+S", func() { a.later(a.sprSave) }),
+			item("Save the game", "Ctrl+S", func() { a.later(func() { a.edSaveGame(linkSprites) }) }),
+			sep(),
+			item("Import sprites from a file … (.c64sprites, .spd, .bin)", "Ctrl+O", func() { a.later(a.sprOpen) }),
 			item("Import from the title picture or an image …", "", func() { a.later(a.sprOpenImport) }),
 			sep(),
 			head("Export"),
+			item("Sprite file (.c64sprites) …", "", func() { a.later(a.sprSave) }),
 			item("ACME source (.asm) …", "", func() { a.later(func() { a.sprExport("asm") }) }),
 			item("Raw data (.bin, 64 bytes per sprite) …", "", func() { a.later(func() { a.sprExport("bin") }) }),
 			item("PNG sheet of all sprites …", "", func() { a.later(func() { a.sprExport("png") }) }),

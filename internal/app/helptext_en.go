@@ -366,7 +366,7 @@ The test plays the sound effects and the music through the built-in SID (without
 	{id: "spritesed", group: "Built-in editors", title: "Sprite editor", body: `
 # Sprite editor
 
-**Tools → Sprite editor: sprites of the game … (F6)** opens the editor with the **sprites of the game** and multicolour 1 and 2. **Back to the game editor** (File menu or top right) takes the changes into the game – one step that Ctrl+Z undoes. Unchanged sprites make no step. **Tools → Sprite editor (own files) …** opens it without the game.
+**Tools → Sprite editor: sprites of the game … (F6)** opens the editor with the **sprites of the game** and multicolour 1 and 2. **Back to the game editor** (File menu or top right) takes the changes into the game – one step that Ctrl+Z undoes. Unchanged sprites make no step. It always works on the sprites of the game – files come in with **File → Import** and go out with **File → Export**. **Ctrl+S** in the editor takes its data into the game and saves the game; the editor stays open.
 
 > Deleting sprites moves the numbers of the sprites behind them. Places of figures whose sprite is gone become empty.
 
@@ -389,8 +389,9 @@ On the right: all sprites – **Add**, **Duplicate**, **Delete**, **Move**. **Sp
 ## Import and files
 
 - **File → Import from the title picture or an image …** cuts sprites out of the title picture of the game or an image of 320 × 200 pixels (frame, raster of columns × rows, hires/multicolour, background).
-- **Open**: .c64sprites, SpritePad (.spd), raw sprites. **Save**: .c64sprites.
-- **Export**: ACME source, raw data (64 bytes per sprite), PNG sheet.
+- **Import sprites from a file**: .c64sprites, SpritePad (.spd), raw sprites – they replace the sprites in the editor.
+- **Export**: sprite file (.c64sprites), ACME source, raw data (64 bytes per sprite), PNG sheet.
+- **Save the game** (Ctrl+S) saves the whole game with the sprites.
 
 = D L R B F | pencil, line, rectangle, filled box, fill
 = 0 – 3 | colour
@@ -407,7 +408,7 @@ On the right: all sprites – **Add**, **Duplicate**, **Delete**, **Move**. **Sp
 	{id: "fonts", title: "Character editor", body: `
 # Character editor
 
-**Tools → Character editor: characters of the map … (F7)** (or **Edit the characters …** under **Game**) opens the editor with the **first 256 characters of the map**. **Back to the game editor** takes the new look into the game – the map itself stays the same. One step that Ctrl+Z undoes. **Tools → Character editor (own files) …** works on character set files.
+**Tools → Character editor: characters of the map … (F7)** (or **Edit the characters …** under **Game**) opens the editor with the **first 256 characters of the map**. **Back to the game editor** takes the new look into the game – the map itself stays the same. One step that Ctrl+Z undoes. It always works on the characters of the map; character set files come in with **File → Import** and go out with **File → Export**. Every change reaches the map at once. **Ctrl+S** in the editor takes its data into the game and saves the game; the editor stays open.
 
 > In a **hires** game every character is hires. In a **multicolor** game the character editor opens in multicolour with the colours of the map; multicolour 1 and 2 changed there are taken into the game.
 
@@ -423,8 +424,8 @@ On the right: all sprites – **Add**, **Duplicate**, **Delete**, **Move**. **Sp
 
 - **File → Import characters …**: from the title picture, an image of 320 × 200 or the C64 font.
 - **Picture → characters + map …** turns a picture into a character set and a screen map.
-- **Open**: .c64font and raw character sets (.bin, .64c). **Save**: .c64font.
-- **Export**: ACME source, raw set (2048 bytes), PNG, picture of all characters (PNG, Art Studio, Koala).
+- **Import a character set from a file**: .c64font and raw character sets (.bin, .64c). **Start again from a C64 character set** takes the C64 font.
+- **Export**: character set file (.c64font), ACME source, raw set (2048 bytes), PNG, picture of all characters (PNG, Art Studio, Koala).
 
 = D L R F | pencil, line, rectangle, fill
 = arrows | choose the character
@@ -440,7 +441,7 @@ On the right: all sprites – **Add**, **Duplicate**, **Delete**, **Move**. **Sp
 	{id: "petscii", title: "PETSCII editor", body: `
 # PETSCII editor
 
-**Tools → PETSCII editor: HUD of the game … (F8)** (or **Paint in the PETSCII editor …** in the HUD view) opens the **HUD** – top or bottom, 40 × 5 – at its place on the 40 × 25 screen. Only the HUD rows are taken back with **Back to the game editor** (one step, Ctrl+Z undoes it). The HUD on the left or right uses the characters of the map; change those in the character editor. **Tools → PETSCII editor (own files) …** works on Petmate files.
+**Tools → PETSCII editor: HUD of the game … (F8)** (or **Paint in the PETSCII editor …** in the HUD view) opens the **HUD** – top or bottom, 40 × 5 – at its place on the 40 × 25 screen. Only the HUD rows are taken back with **Back to the game editor** (one step, Ctrl+Z undoes it). The HUD on the left or right uses the characters of the map; change those in the character editor. Petmate files come in with **File → Import** and go out with **File → Export**. **Ctrl+S** in the editor takes its data into the game and saves the game; the editor stays open.
 
 ## Tools
 

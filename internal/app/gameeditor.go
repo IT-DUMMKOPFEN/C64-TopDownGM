@@ -269,10 +269,6 @@ func (a *App) gameMenus() []*Menu {
 			item("Sprite editor: sprites of the game …", "F6", func() { a.later(a.gameEditSprites) }),
 			item("Character editor: characters of the map …", "F7", func() { a.later(a.gameEditChars) }),
 			item("PETSCII editor: HUD of the game …", "F8", func() { a.later(a.gameEditHUD) }),
-			sep(),
-			item("Sprite editor (own files) …", "", func() { a.later(a.openSprites) }),
-			item("Character editor (own files) …", "", func() { a.later(a.openFontEditor) }),
-			item("PETSCII editor (own files) …", "", func() { a.later(a.openPetscii) }),
 		}},
 		{Title: "Help", Items: []MenuItem{
 			item("Help", "F1", func() { a.openHelp("start") }),

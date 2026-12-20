@@ -196,7 +196,7 @@ func (a *App) petKeys() {
 		case m.Ctrl && (k.Key == 'Y' || (k.Key == 'Z' && m.Shift)):
 			e.doRedo()
 		case m.Ctrl && k.Key == 'S':
-			a.later(a.petSave)
+			a.later(func() { a.edSaveGame(linkHUD) })
 		case m.Ctrl && k.Key == 'O':
 			a.later(a.petOpen)
 		case m.Alt && k.Key == KeyLeft:

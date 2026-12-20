@@ -279,7 +279,7 @@ func (a *App) fntKeys() {
 		case m.Ctrl && (k.Key == 'Y' || (k.Key == 'Z' && m.Shift)):
 			e.doRedo()
 		case m.Ctrl && k.Key == 'S':
-			a.later(a.fntSave)
+			a.later(func() { a.edSaveGame(linkChars) })
 		case m.Ctrl && k.Key == 'O':
 			a.later(a.fntOpen)
 		case m.Ctrl && k.Key == 'A':

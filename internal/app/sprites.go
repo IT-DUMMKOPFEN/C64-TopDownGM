@@ -183,7 +183,7 @@ func (a *App) sprKeys() {
 		case m.Ctrl && (k.Key == 'Y' || (k.Key == 'Z' && m.Shift)):
 			e.doRedo()
 		case m.Ctrl && k.Key == 'S':
-			a.later(a.sprSave)
+			a.later(func() { a.edSaveGame(linkSprites) })
 		case m.Ctrl && k.Key == 'O':
 			a.later(a.sprOpen)
 		case m.Ctrl && k.Key == 'C':

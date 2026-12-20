@@ -39,7 +39,7 @@ Help → Tutorial builds "PIXEL QUEST", a game of six rooms, step by step – as
 | Character editor | F7 | the first 256 characters of the map |
 | PETSCII editor | F8 | the HUD at the top or bottom |
 
-Opened for the game they get a copy of its data; **Back to the game editor** takes the changes into the game (one undo step). Under **Tools → … (own files)** they work on their own files.
+They always work on the data of the game: **Back to the game editor** takes the changes into the game (one undo step), **Ctrl+S** saves the game, files are imported and exported in their **File** menu.
 
 ## Building
 

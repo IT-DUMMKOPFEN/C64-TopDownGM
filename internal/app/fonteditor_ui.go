@@ -121,13 +121,15 @@ func (a *App) fntMenus() []*Menu {
 	f := e.f
 	return []*Menu{
 		{Title: "File", Items: []MenuItem{
-			item("New …", "", func() { a.later(func() { a.modal = &fntNewDialog{} }) }),
-			item("Open … (.c64font, .bin, .64c)", "Ctrl+O", func() { a.later(a.fntOpen) }),
-			item("Save …", "Ctrl+S", func() { a.later(a.fntSave) }),
+			item("Save the game", "Ctrl+S", func() { a.later(func() { a.edSaveGame(linkChars) }) }),
+			sep(),
+			item("Import a character set from a file … (.c64font, .bin, .64c)", "Ctrl+O", func() { a.later(a.fntOpen) }),
+			item("Start again from a C64 character set …", "", func() { a.later(func() { a.modal = &fntNewDialog{} }) }),
 			item("Import characters …", "", func() { a.later(a.fntOpenImport) }),
 			item("Picture → characters + map …", "", func() { a.later(a.fntOpenPicImport) }),
 			sep(),
 			head("Export"),
+			item("Character set file (.c64font) …", "", func() { a.later(a.fntSave) }),
 			item("ACME source (.asm) …", "", func() { a.later(func() { a.fntExport("asm") }) }),
 			item("Raw character set (.bin, 2048 bytes) …", "", func() { a.later(func() { a.fntExport("bin") }) }),
 			item("PNG of all 256 characters …", "", func() { a.later(func() { a.fntExport("png") }) }),

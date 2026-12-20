@@ -65,6 +65,8 @@ Fixed
 - HUD characters in the HUD view are 3x as big (8 per row).
 
 Changed
+- New program icon in the style of the other C64 tools (rounded C64
+  frame, C64 rainbow): a top-down room with the hero and a C64 joystick.
 - One sprite, character and PETSCII editor each: they always work on the
   data of the game (the "own files" entries are gone). Files come in with
   File -> Import and go out with File -> Export. Ctrl+S in an editor

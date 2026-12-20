@@ -39,6 +39,17 @@ New
   about multicolour. Both tutorials have new steps for the own enemy
   speed and the sound generator.
 
+Fixed
+- Sprites for the player, enemies and shots: the sprites to choose from
+  are now shown right in "Player, enemies, shots" (2x); the places are
+  2x as big; a place can also be clicked first, then a sprite.
+- Changes in the character editor (opened for the game) reach the map
+  at once, after every change, however one goes back.
+- Pickups and doors: the chosen character takes its colour from the
+  map and shows next to extra energy, extra life and open door (it was
+  black on black). The list shows the characters in their colours.
+- HUD characters in the HUD view are 3x as big (8 per row).
+
 Changed
 - The Quit button at the top right is gone (File -> Quit).
 - Help (EN/DE): new topics "Hires and multicolor" and "Sound generator";

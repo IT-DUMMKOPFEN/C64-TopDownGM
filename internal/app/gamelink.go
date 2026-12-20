@@ -70,7 +70,9 @@ func (a *App) edCloseLabel(label string) string {
 // edClosed: an editor has been closed; give linked data back, tell where we are.
 func (a *App) edClosed(k int) {
 	if a.gameLinked(k) {
-		if a.gameLinkBack(k) {
+		live := k == linkChars && a.ge.liveFnt
+		a.ge.liveFnt = false
+		if a.gameLinkBack(k) || live {
 			a.setStatus(T("Changes taken into the game (undo: Ctrl+Z)"))
 		} else {
 			a.setStatus(T("Back to the game editor (no changes)"))
@@ -85,6 +87,17 @@ func (a *App) edClosed(k int) {
 		a.ge.linkFnt = false
 	case linkHUD:
 		a.ge.linkPet = false
+	}
+}
+
+// gameLiveChars: the linked character editor gives its characters to the game after every change
+// (when the mouse is up), so the map shows them however one goes back.
+func (a *App) gameLiveChars() {
+	if !a.gameLinked(linkChars) || a.fnt.drawing || a.in.Down[0] || a.in.Down[1] {
+		return
+	}
+	if a.gameLinkBack(linkChars) {
+		a.ge.liveFnt = true
 	}
 }
 
@@ -163,7 +176,7 @@ func (a *App) gameEditChars() {
 	n.path, n.dirty = "", false
 	n.cmap, n.cmapName = nil, ""
 	n.selA, n.selB = n.cur, n.cur
-	e.linkFnt = true
+	e.linkFnt, e.liveFnt = true, false
 	if mp.N() > 256 {
 		a.setStatus(fmt.Sprintf(T("Character editor: characters 0–255 of %d – close it to take the changes into the game"), mp.N()))
 	} else {

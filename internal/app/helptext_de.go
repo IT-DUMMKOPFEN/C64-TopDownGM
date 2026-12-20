@@ -183,7 +183,7 @@ Das Spiel hat Platz für etwa **158 Sprites**, gespiegelte mitgezählt.
 
 ## Figuren
 
-Unter **Spieler, Gegner, Schüsse** wählst du eine Figur, klickst ein Sprite in der Leiste an und dann einen Platz:
+Unter **Spieler, Gegner, Schüsse** wählst du eine Figur, klickst eines der dort gezeigten Sprites an und dann einen Platz (oder erst den Platz, dann das Sprite; die Plätze zeigen die Sprites doppelt groß):
 
 - Jede Richtung (hoch, hoch rechts, rechts, runter rechts, runter, runter links, links, hoch links, **Stillstand**) hat **3 Bilder**, gespielt **1 2 3 2**.
 - Leere Plätze nehmen die Sprites einer anderen Richtung.
@@ -232,7 +232,7 @@ Eine **Tür** ist eine Mauer, bis ihr Story-Punkt erreicht ist. Dann zeigt jede 
 - **Extra-Leben** gibt ein Leben.
 - Beide gibt es **einmal**; danach zeigt die Zelle ein Ersatz-Zeichen.
 
-Unter **Pickups und Türen** wählst du für **Extra-Energie**, **Extra-Leben** und die **offene Tür** das Zeichen und die Farbe, die die Zelle danach zeigt: Knopf anklicken, dann ein Zeichen der Liste, dann eine Farbe.
+Unter **Pickups und Türen** wählst du für **Extra-Energie**, **Extra-Leben** und die **offene Tür** das Zeichen und die Farbe, die die Zelle danach zeigt: Knopf anklicken, dann ein Zeichen der Liste – es übernimmt seine Farbe aus der Karte – und die Farbe nach Wunsch ändern.
 
 > Tipp: Zeichne Pickups als einzelne Zeichen (8 × 8). Ein Pickup aus 2 × 2 Zeichen braucht auf jeder seiner Zellen eine Aktion.
 `},

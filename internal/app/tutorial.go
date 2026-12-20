@@ -755,7 +755,8 @@ func tutSteps() []tutStep {
 				e := a.ge
 				e.push()
 				e.p.EnergyChar, e.p.LifeChar, e.p.DoorChar = byte(d.Empty), byte(d.Empty), byte(d.DoorChar)
-				e.p.DoorColor = 11
+				cl := e.p.Map.Colors
+				e.p.EnergyColor, e.p.LifeColor, e.p.DoorColor = cl[d.Empty]&15, cl[d.Empty]&15, cl[d.DoorChar]&15
 			}},
 		{title: tx("18. The lake", "18. Der See"), target: "ge_k5", view: 1, cells: append(append([][2]int{}, tutMiceC...), tutSlimeC),
 			text: tx("Two mice that run away (type 4, “Flee from the player”) and a slime (type 1, “Chase the player”) guard the lake. Place them. Tip: the water is deadly – only the bridge leads across.",

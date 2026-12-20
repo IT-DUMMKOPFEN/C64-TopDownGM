@@ -1,0 +1,97 @@
+package app
+
+import (
+	"testing"
+
+	"c64topdowngm/internal/game"
+)
+
+// click: a left click at (x, y) as the host sends it (press, then release in the next frame).
+func click(a *App, x, y int) {
+	a.in.MX, a.in.MY = x, y
+	a.Frame()
+	a.in.Pressed[0], a.in.Down[0] = true, true
+	a.Frame()
+	a.in.Down[0], a.in.Released[0] = false, true
+	a.Frame()
+	a.RunDeferred()
+	a.Frame()
+}
+
+func openOnly(a *App, sections ...string) {
+	a.collapsed = map[string]bool{}
+	for _, s := range []string{"ge.Game", "ge.Memory", "ge.Props", "ge.Sprites", "ge.Figures", "ge.Story", "ge.Pick", "ge.Sounds", "ge.Media", "ge.Build", "ge.HUDPos", "ge.HUDFields", "ge.HUDChars"} {
+		a.collapsed[s] = true
+	}
+	for _, s := range sections {
+		a.collapsed[s] = false
+	}
+	a.Frame()
+	a.Frame()
+}
+
+// Sprites for the figures: sprite first, then the place – and the place first, then the sprite.
+func TestFigureSprites(t *testing.T) {
+	a := newTestApp(t)
+	a.ge.p.Sprites = tutSprites()
+	openOnly(a, "ge.Figures")
+	pick, ok := a.ui.marks["ge_sprpick"]
+	if !ok {
+		t.Fatal("no sprite picker")
+	}
+	slot := a.ui.marks["ge_sl0_0"].r // up, frame 1
+	if slot.W < 48 {
+		t.Fatalf("places too small: %+v", slot)
+	}
+	// the place first
+	click(a, slot.X+10, slot.Y+10)
+	click(a, pick.r.X+54*3+10, pick.r.Y+10) // sprite 3
+	if got := a.ge.p.Player.Frames[game.DirUp][0]; got != 3 {
+		t.Fatalf("place first: frame = %d, want 3", got)
+	}
+	// the sprite first
+	click(a, pick.r.X+54+10, pick.r.Y+10) // sprite 1
+	s2 := a.ui.marks["ge_sl0_1"].r
+	click(a, s2.X+10, s2.Y+10)
+	if got := a.ge.p.Player.Frames[game.DirUp][1]; got != 1 {
+		t.Fatalf("sprite first: frame = %d, want 1", got)
+	}
+}
+
+// A replacement character takes the colour of the character on the map and is shown.
+func TestPickupChar(t *testing.T) {
+	a := newTestApp(t)
+	a.tutLoadMap()
+	openOnly(a, "ge.Pick")
+	r := a.ui.marks["ge_pickchars"].r
+	cell := r.W / 10
+	click(a, r.X+5*cell+cell/2, r.Y+cell/2) // character 5
+	p := a.ge.p
+	if p.EnergyChar != 5 || p.EnergyColor != p.Map.Colors[5]&15 {
+		t.Fatalf("energy char %d colour %d, want 5 / %d", p.EnergyChar, p.EnergyColor, p.Map.Colors[5]&15)
+	}
+}
+
+// Changes in the linked character editor reach the map at once.
+func TestCharsLive(t *testing.T) {
+	a := newTestApp(t)
+	a.tutLoadMap()
+	a.Frame()
+	c := int(a.ge.p.Map.Map[0])
+	a.gameEditChars()
+	a.fnt.cur = c
+	a.Frame()
+	cv := a.fnt.canvas
+	before := a.ge.p.Map.Chars[c]
+	click(a, cv.X+cv.W/2+3, cv.Y+cv.H/2+3)
+	if !a.fnt.open {
+		t.Fatal("editor closed")
+	}
+	if a.ge.p.Map.Chars[c] == before {
+		t.Fatal("the map did not get the change while the editor is open")
+	}
+	a.closeFontEditor()
+	if a.ge.p.Map.Chars[c] == before || a.status != T("Changes taken into the game (undo: Ctrl+Z)") {
+		t.Fatalf("after closing: %q", a.status)
+	}
+}

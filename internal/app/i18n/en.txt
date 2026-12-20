@@ -848,3 +848,7 @@
 3111	Sound on (M)
 3112	Cursor keys = joystick · Ctrl or Enter = fire · M = sound on/off · Space ends · Esc closes
 3113	Welcome to C64 TopDown GM %s! Press F1 for help.
+3114	Click a sprite, then a place below (or a place first, then a sprite). Right click empties a place.
+3115	No sprites yet: load them under “Sprites” or paint them (F6).
+3116	Now click a sprite above for this place
+3117	Click a character below (it takes its colour from the map); change the colour underneath.

@@ -58,8 +58,10 @@ type gameEditor struct {
 	stroke     bool
 	section    int // section shown in the screen view
 	// sprites and figures
-	sprSel   int // sprite chosen in the strip
-	figure   int // 0 player, 1..5 enemies, 6 shot, 7 enemy shot
+	sprSel   int    // sprite chosen in the strip
+	slotPend string // a figure place clicked before a sprite ("" none)
+	slotPick bool   // … and a sprite has been clicked for it
+	figure   int    // 0 player, 1..5 enemies, 6 shot, 7 enemy shot
 	slotDir  int
 	slotN    int
 	storyN   int
@@ -82,7 +84,8 @@ type gameEditor struct {
 	memErr string
 	// linked editors (gamelink.go)
 	linkSpr, linkFnt, linkPet bool
-	tests, exports            int // games tested and exported (for the tutorial)
+	liveFnt                   bool // changes of the linked character editor already taken over
+	tests, exports            int  // games tested and exported (for the tutorial)
 }
 
 func (a *App) openGameEditor() {

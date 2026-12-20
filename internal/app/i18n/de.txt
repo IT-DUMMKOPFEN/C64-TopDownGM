@@ -843,3 +843,7 @@
 3111	Ton an (M)
 3112	Cursortasten = Joystick · Strg oder Enter = Feuer · M = Ton an/aus · Leertaste beendet · Esc schließt
 3113	Willkommen bei C64 TopDown GM %s! F1 öffnet die Hilfe.
+3114	Klick ein Sprite an, dann einen Platz darunter (oder erst den Platz, dann das Sprite). Rechtsklick leert einen Platz.
+3115	Noch keine Sprites: lade sie unter „Sprites“ oder male sie (F6).
+3116	Klick jetzt oben ein Sprite für diesen Platz an
+3117	Klick unten ein Zeichen an (es übernimmt seine Farbe aus der Karte); die Farbe änderst du darunter.

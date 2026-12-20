@@ -189,7 +189,6 @@ func (a *App) gameLeftHUD(x, y, w int) int {
 	m := a.img
 	th := a.th
 	p := e.p
-	pal := a.pal.Colors
 	var open bool
 	if y, open = a.edSection("ge.HUDPos", "HUD position", y, 0); open {
 		for pos, name := range []string{"Top (40 × 5)", "Bottom (40 × 5)", "Right (10 × 25)", "Left (10 × 25)"} {
@@ -215,29 +214,33 @@ func (a *App) gameLeftHUD(x, y, w int) int {
 		if side {
 			n = min(256, p.Map.N())
 		}
-		cell := w / 16
-		s := max(1, (cell-1)/8)
+		per := 8
+		cell := w / per
+		s := max(1, (cell-2)/8)
 		for i := 0; i < n; i++ {
-			cx, cy := x+(i%16)*cell, y+(i/16)*cell
-			g := a.gameGlyph(byte(i), side)
-			for yy := 0; yy < 8; yy++ {
-				for xx := 0; xx < 8; xx++ {
-					col := pal[p.BG&15]
-					if g[yy]&(0x80>>uint(xx)) != 0 {
-						col = pal[e.hudColor&15]
-					}
-					m.Fill(gfx.Rect{X: cx + xx*s, Y: cy + yy*s, W: s, H: s}, col)
-				}
+			cx, cy := x+(i%per)*cell, y+(i/per)*cell
+			col := e.hudColor & 15
+			mc := false
+			if side && p.Map.Multi {
+				mc = col >= 8
+			} else if p.Map.Multi {
+				col &= 7 // the C64 letters stay hires
 			}
+			a.drawGlyph(gfx.Rect{X: cx + 1, Y: cy + 1, W: 8 * s, H: 8 * s}, a.gameGlyph(byte(i), side), col, mc)
 			cr := gfx.Rect{X: cx, Y: cy, W: cell, H: cell}
 			if byte(i) == e.hudChar {
 				m.Frame(cr, 0xFFFFFF)
+				m.Frame(cr.Inset(-1), 0)
 			}
-			if u.hover(cr) && a.in.Pressed[0] && !u.blocked {
-				e.hudChar, e.tool = byte(i), geHUDChar
+			if u.hover(cr) {
+				u.Tip("ge_hudc", cr, fmt.Sprintf("$%02X", i))
+				if a.in.Pressed[0] {
+					e.hudChar, e.tool = byte(i), geHUDChar
+				}
 			}
 		}
-		y += ((n+15)/16)*cell + 6
+		u.mark("ge_hudchars", gfx.Rect{X: x, Y: y, W: per * cell, H: ((n + per - 1) / per) * cell})
+		y += ((n+per-1)/per)*cell + 6
 		y = a.panelText(x, y, w, "Colour:", true)
 		y += a.toolPalette("ge_hcol", x, y, w, int(e.hudColor), func(v int) { e.hudColor = byte(v) }) + 4
 		_ = th
@@ -357,11 +360,13 @@ func (a *App) gameRight(x, y, w int) int {
 				label = "E-shot"
 			}
 			if u.ButtonEx("ge_fig"+itoa(i), r, label, e.figure == i, true) {
-				e.figure = i
+				e.figure, e.slotPend = i, ""
 			}
 			u.Tip("ge_fig"+itoa(i), r, n)
 		}
 		y += 52
+		y = a.panelText(x, y, w, "Click a sprite, then a place below (or a place first, then a sprite). Right click empties a place.", true)
+		y = a.gameSpritePicker(x, y, w)
 		y = a.gameFigure(x, y, w)
 	}
 	if y, open = a.edSection("ge.Story", "Story and dialogs", y, 0); open {
@@ -396,14 +401,15 @@ func (a *App) gameRight(x, y, w int) int {
 				ch, col = &p.DoorChar, &p.DoorColor
 			}
 			lab(n)
-			r := gfx.Rect{X: x + 122, Y: y, W: 22, H: 22}
+			r := gfx.Rect{X: x + 122, Y: y, W: 26, H: 26}
 			a.gameCharBox(r, uint16(*ch), *col)
-			if u.ButtonEx("ge_pick"+itoa(i), gfx.Rect{X: x + 148, Y: y, W: w - 148, H: 22}, fmt.Sprintf("$%02X", *ch), e.pickFor == i, true) {
+			if u.ButtonEx("ge_pick"+itoa(i), gfx.Rect{X: x + 152, Y: y + 2, W: w - 152, H: 22}, fmt.Sprintf("$%02X", *ch), e.pickFor == i, true) {
 				e.pickFor = i
 			}
-			y += 26
+			y += 30
 			_ = col
 		}
+		y = a.panelText(x, y, w, "Click a character below (it takes its colour from the map); change the colour underneath.", true)
 		y = a.gameCharPicker(x, y, w)
 		y = a.panelText(x, y, w, "Colour:", true)
 		cp := []*byte{&p.EnergyColor, &p.LifeColor, &p.DoorColor}[e.pickFor]
@@ -540,10 +546,10 @@ func (a *App) gameFigure(x, y, w int) int {
 		}
 		y = a.panelText(x, y, w, "Up to 4 sprites, played in a loop:", true)
 		for k := 0; k < 4; k++ {
-			r := gfx.Rect{X: x + k*30, Y: y, W: 28, H: 26}
+			r := gfx.Rect{X: x + k*54, Y: y, W: 52, H: 46}
 			a.gameSlot(r, &sh.Frames[k], "ge_shf"+itoa(k))
 		}
-		y += 32
+		y += 52
 		m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 120, H: 22}, "Speed", th.Text)
 		if v := u.Spinner("ge_shs", gfx.Rect{X: x + 122, Y: y, W: w - 122, H: 22}, sh.Speed, 1, 7, 1, ""); v != sh.Speed {
 			e.push()
@@ -568,12 +574,13 @@ func (a *App) gameFigure(x, y, w int) int {
 	}
 	y = a.panelText(x, y, w, "Sprites per direction (3 frames: 1 2 3 2). Empty: taken from another direction.", true)
 	for d := 0; d < game.Dirs; d++ {
-		m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 90, H: 26}, game.DirNames[d], th.Text)
+		m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 90, H: 46}, game.DirNames[d], th.Text)
+		lx := x + max(70, w-3*54)
 		for k := 0; k < 3; k++ {
-			r := gfx.Rect{X: x + 92 + k*30, Y: y, W: 28, H: 26}
+			r := gfx.Rect{X: lx + k*54, Y: y, W: 52, H: 46}
 			a.gameSlot(r, &ac.Frames[d][k], fmt.Sprintf("ge_sl%d_%d", d, k))
 		}
-		y += 28
+		y += 50
 	}
 	if v := u.Checkbox("ge_mirror", gfx.Rect{X: x, Y: y, W: w, H: 20}, "Left directions: mirror the right ones", ac.Mirror); v != ac.Mirror {
 		e.push()
@@ -602,21 +609,40 @@ func (a *App) gameFigure(x, y, w int) int {
 	return y
 }
 
-// gameSlot: a place for a sprite; click puts the chosen sprite, right click empties it
+// gameSlot: a place for a sprite (shown at 2×); click puts the chosen sprite, right click empties it.
+// Without a chosen sprite the place waits for the next click on a sprite.
 func (a *App) gameSlot(r gfx.Rect, v *int, id string) {
 	e := a.ge
 	u := &a.ui
 	m := a.img
+	u.mark(id, r)
 	m.Fill(r, a.pal.Colors[e.p.BG&15])
 	m.Frame(r, a.th.BtnBorder)
 	if *v >= 0 && *v < len(e.p.Sprites) {
-		a.gameDrawSprite(&e.p.Sprites[*v], r.X+2, r.Y+2, 1)
+		a.gameDrawSprite(&e.p.Sprites[*v], r.X+2, r.Y+2, 2)
 	}
-	if u.hover(r) && !u.blocked {
-		m.Frame(r, 0xFFFFFF)
-		if a.in.Pressed[0] && e.sprSel >= 0 {
+	if e.slotPend == id {
+		// a sprite was clicked for this place
+		if e.sprSel >= 0 && e.sprSel < len(e.p.Sprites) && e.slotPick {
 			e.push()
 			*v = e.sprSel
+			e.slotPend, e.slotPick = "", false
+		} else {
+			m.Frame(r.Inset(-1), a.th.Accent)
+			m.Frame(r.Inset(-2), a.th.Accent)
+		}
+	}
+	if u.hover(r) {
+		m.Frame(r, 0xFFFFFF)
+		if a.in.Pressed[0] {
+			if e.sprSel >= 0 && e.sprSel < len(e.p.Sprites) {
+				e.push()
+				*v = e.sprSel
+				e.slotPend = ""
+			} else {
+				e.slotPend, e.slotPick = id, false
+				a.setStatus(T("Now click a sprite above for this place"))
+			}
 		}
 		if a.in.Pressed[1] {
 			e.push()
@@ -626,24 +652,81 @@ func (a *App) gameSlot(r gfx.Rect, v *int, id string) {
 	}
 }
 
+// gameSpritePicker: the sprites of the game to choose from (2× when there are not too many).
+func (a *App) gameSpritePicker(x, y, w int) int {
+	e := a.ge
+	u := &a.ui
+	m := a.img
+	p := e.p
+	if len(p.Sprites) == 0 {
+		return a.panelText(x, y, w, "No sprites yet: load them under “Sprites” or paint them (F6).", true)
+	}
+	z, cw, ch := 2, 54, 48
+	if len(p.Sprites) > 30 {
+		z, cw, ch = 1, 30, 26
+	}
+	per := max(1, w/cw)
+	for i := range p.Sprites {
+		r := gfx.Rect{X: x + (i%per)*cw, Y: y + (i/per)*ch, W: cw - 2, H: ch - 2}
+		m.Fill(r, a.pal.Colors[p.BG&15])
+		a.gameDrawSprite(&p.Sprites[i], r.X+(r.W-24*z)/2, r.Y+(r.H-21*z)/2, z)
+		if e.sprSel == i {
+			m.Frame(r.Inset(-1), 0xFFFFFF)
+			m.Frame(r, a.th.Accent)
+		}
+		if u.hover(r) {
+			m.Frame(r, 0xFFFFFF)
+			u.Tip("ge_spk", r, fmt.Sprintf(T("Sprite %d"), i))
+			if a.in.Pressed[0] {
+				e.sprSel = i
+				if e.slotPend != "" {
+					e.slotPick = true // the waiting place takes it when it is drawn
+				}
+			}
+		}
+	}
+	rows := (len(p.Sprites) + per - 1) / per
+	u.mark("ge_sprpick", gfx.Rect{X: x, Y: y, W: per * cw, H: rows * ch})
+	return y + rows*ch + 6
+}
+
 // gameCharBox: a character of the map in its colour
 func (a *App) gameCharBox(r gfx.Rect, c uint16, col byte) {
 	m := a.img
 	p := a.ge.p
-	pal := a.pal.Colors
-	m.Fill(r, pal[p.BG&15])
-	if int(c) >= p.Map.N() {
-		return
+	m.Fill(r, a.pal.Colors[p.BG&15])
+	if int(c) < p.Map.N() {
+		s := max(1, (r.W-2)/8)
+		a.drawGlyph(gfx.Rect{X: r.X + (r.W-8*s)/2, Y: r.Y + (r.H-8*s)/2, W: 8 * s, H: 8 * s}, p.Map.Chars[c], col&15, p.Map.Multi && col&15 >= 8)
 	}
+	m.Frame(r, a.th.BtnBorder)
+}
+
+// drawGlyph draws 8 × 8 character bits into r (a multiple of 8) on the background of the game:
+// hires in colour col, or multicolour (background, MC1, MC2, col & 7).
+func (a *App) drawGlyph(r gfx.Rect, g [8]byte, col byte, mc bool) {
+	m := a.img
+	p := a.ge.p
+	pal := a.pal.Colors
 	s := max(1, r.W/8)
 	for y := 0; y < 8; y++ {
 		for x := 0; x < 8; x++ {
-			if p.Map.Chars[c][y]&(0x80>>uint(x)) != 0 {
-				m.Fill(gfx.Rect{X: r.X + x*s, Y: r.Y + y*s, W: s, H: s}, pal[col&15])
+			c := p.BG & 15
+			if mc {
+				switch g[y] >> (6 - uint(x&6)) & 3 {
+				case 1:
+					c = p.Map.MC1 & 15
+				case 2:
+					c = p.Map.MC2 & 15
+				case 3:
+					c = col & 7
+				}
+			} else if g[y]&(0x80>>uint(x)) != 0 {
+				c = col & 15
 			}
+			m.Fill(gfx.Rect{X: r.X + x*s, Y: r.Y + y*s, W: s, H: s}, pal[c])
 		}
 	}
-	m.Frame(r, a.th.BtnBorder)
 }
 
 // gameCharPicker: the characters of the map for the replacement chosen
@@ -652,23 +735,32 @@ func (a *App) gameCharPicker(x, y, w int) int {
 	u := &a.ui
 	p := e.p
 	n := min(256, p.Map.N())
-	cell := max(10, w/16)
-	per := w / cell
+	per := 10
+	cell := w / per
+	cur := int([]byte{p.EnergyChar, p.LifeChar, p.DoorChar}[clampI(e.pickFor, 0, 2)])
 	for i := 0; i < n; i++ {
-		r := gfx.Rect{X: x + (i%per)*cell, Y: y + (i/per)*cell, W: cell - 1, H: cell - 1}
-		a.gameCharBox(r, uint16(i), 1)
-		if u.hover(r) && a.in.Pressed[0] && !u.blocked {
-			e.push()
-			switch e.pickFor {
-			case 0:
-				p.EnergyChar = byte(i)
-			case 1:
-				p.LifeChar = byte(i)
-			default:
-				p.DoorChar = byte(i)
+		r := gfx.Rect{X: x + (i%per)*cell, Y: y + (i/per)*cell, W: cell - 2, H: cell - 2}
+		a.gameCharBox(r, uint16(i), p.Map.Colors[i])
+		if i == cur {
+			a.img.Frame(r.Inset(-1), 0xFFFFFF)
+		}
+		if u.hover(r) {
+			u.Tip("ge_pickc", r, fmt.Sprintf("$%02X", i))
+			if a.in.Pressed[0] {
+				e.push()
+				col := p.Map.Colors[i] & 15 // the colour the character has on the map
+				switch e.pickFor {
+				case 0:
+					p.EnergyChar, p.EnergyColor = byte(i), col
+				case 1:
+					p.LifeChar, p.LifeColor = byte(i), col
+				default:
+					p.DoorChar, p.DoorColor = byte(i), col
+				}
 			}
 		}
 	}
+	u.mark("ge_pickchars", gfx.Rect{X: x, Y: y, W: per * cell, H: ((n + per - 1) / per) * cell})
 	return y + ((n+per-1)/per)*cell + 4
 }
 

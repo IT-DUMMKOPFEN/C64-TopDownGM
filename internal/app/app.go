@@ -379,6 +379,7 @@ func (a *App) frameOnce() *gfx.Image {
 		}
 		a.gameFrame()
 	}
+	a.gameLiveChars()
 	a.img.ResetClip()
 	if blocked {
 		a.in.Pressed, a.in.Released, a.in.Wheel, a.in.Double = saved.Pressed, saved.Released, saved.Wheel, saved.Double

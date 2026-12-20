@@ -184,7 +184,7 @@ The game has room for about **158 sprites**, mirrored ones included.
 
 ## Figures
 
-Under **Player, enemies, shots** choose a figure, click a sprite in the strip and then a place:
+Under **Player, enemies, shots** choose a figure, click one of the sprites shown there and then a place (or a place first, then a sprite; the places show the sprites at 2×):
 
 - Every direction (up, up right, right, down right, down, down left, left, up left, **standing**) has **3 frames**, played **1 2 3 2**.
 - Empty places take the sprites of another direction.
@@ -233,7 +233,7 @@ A **door** is a wall until its story point is reached. Then every door cell show
 - **Extra life** gives a life.
 - Both are collected **once**; afterwards the cell shows a replacement character.
 
-Under **Pickups and doors** choose for **extra energy**, **extra life** and the **open door** the character and colour the cell shows afterwards: click the button, then a character of the list, then a colour.
+Under **Pickups and doors** choose for **extra energy**, **extra life** and the **open door** the character and colour the cell shows afterwards: click the button, then a character of the list – it takes the colour it has on the map – and change the colour if you like.
 
 > Tip: draw pickups as single characters (8 × 8). A pickup of 2 × 2 characters needs an action on each of its cells.
 `},

@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
 // --- Sprite editor --------------------------------------------------------------------
@@ -68,14 +68,13 @@ type sprEditor struct {
 	// last rotation
 	rotDeg int
 	rotCW  bool
-	// sprite group (1.2)
+	// sprite group
 	groupView   bool
 	pickSlot    int
 	groupBefore *c64.SpriteBank
 }
 
 func (a *App) openSprites() {
-	a.commitOrCancelForHistory()
 	a.menuOpen = -1
 	if a.spr == nil {
 		a.spr = &sprEditor{bank: c64.NewSpriteBank(), slot: 1, grid: true, overlay: 1, pickSlot: -1}
@@ -211,7 +210,7 @@ func (a *App) sprKeys() {
 		case k.Key == KeySpace:
 			e.togglePlay(a)
 		case k.Key == KeyF1:
-			a.openHelp("sprites")
+			a.openHelp("spritesed")
 		}
 	}
 	for _, c := range a.in.Chars {
@@ -516,28 +515,9 @@ func (a *App) drawSpriteComposite(n, x, y, z int) {
 	draw(s)
 }
 
-// sprUseAsBrush hands the current multicolor sprite to the painter as brush.
-func (a *App) sprUseAsBrush() {
-	e := a.spr
-	s := e.sp()
-	if !s.Multi && !a.hires() {
-		return
-	}
-	// multicolor picture: 12 wide pixels; hires picture: 24 pixels
-	w := 24 / asp
-	br := &CustomBrush{W: w, H: c64.SpriteH, Pix: make([]int8, w*c64.SpriteH)}
-	for y := 0; y < c64.SpriteH; y++ {
-		for x := 0; x < w; x++ {
-			br.Pix[y*w+x] = int8(e.bank.ColorAt(s, x*asp, y))
-		}
-	}
-	a.closeSprites()
-	a.useBrush(br, true, fmt.Sprintf("Sprite %d as brush – click to place it", e.cur))
-}
-
 // --- files -------------------------------------------------------------------------
 
-var sprFilters = []Filter{{Name: "C64 DPainter sprites (*.c64sprites)", Pattern: "*.c64sprites"}}
+var sprFilters = []Filter{{Name: "C64 sprites (*.c64sprites)", Pattern: "*.c64sprites"}}
 
 func (a *App) sprNew() {
 	e := a.spr
@@ -555,16 +535,11 @@ func (a *App) sprName() string {
 }
 
 func (a *App) sprOpen() {
-	p, ok := a.host.OpenFile("Open sprites", sprFilters, a.workDir())
+	p, ok := a.host.OpenFile("Open sprites", []Filter{{Name: "Sprites (*.c64sprites, *.spd, *.bin, *.prg)", Pattern: "*.c64sprites;*.spd;*.spr;*.bin;*.raw;*.prg"}, {Name: "All files", Pattern: "*"}}, a.workDir())
 	if !ok {
 		return
 	}
-	data, err := a.host.ReadFile(p)
-	if err != nil {
-		a.host.Info(AppName, "Cannot open the file:\n"+err.Error())
-		return
-	}
-	a.sprLoad(p, data)
+	a.sprOpenPath(p)
 }
 
 func (a *App) sprLoad(p string, data []byte) {
@@ -576,7 +551,6 @@ func (a *App) sprLoad(p string, data []byte) {
 	e := a.spr
 	e.push()
 	e.bank, e.cur, e.path, e.dirty = b, 0, p, false
-	a.addRecent(p)
 }
 
 func (a *App) sprSave() {
@@ -672,8 +646,8 @@ type sprImportDialog struct {
 }
 
 func (a *App) sprOpenImport() {
-	d := &sprImportDialog{src: a.pictureIndexes(), name: "the multicolor picture", snap: true,
-		o: c64.SpriteImport{Cols: 1, Rows: 1, Multi: true, BG: int(a.pic.BG)}}
+	d := &sprImportDialog{src: a.pictureIndexes(), name: "the title picture", snap: true,
+		o: c64.SpriteImport{Cols: 1, Rows: 1, Multi: true, BG: int(a.pictureBG())}}
 	a.modal = d
 }
 
@@ -782,9 +756,9 @@ func (d *sprImportDialog) Draw(a *App, r gfx.Rect) {
 		d.o.X, d.o.Y = clampI(px, 0, 319), clampI(py, 0, 199)
 	}
 	m.Text(font.UI, r.X, pr.Bottom()+8, "Source: "+d.name+"   ·   click or drag to place the frame, arrow keys move it", th.TextDim)
-	if u.Button("si_s0", gfx.Rect{X: r.X, Y: pr.Bottom() + 28, W: 200, H: 24}, "Use the multicolor picture") {
-		d.src, d.name, d.key = a.pictureIndexes(), "the multicolor picture", ""
-		d.o.BG = int(a.pic.BG)
+	if u.Button("si_s0", gfx.Rect{X: r.X, Y: pr.Bottom() + 28, W: 200, H: 24}, "Use the title picture") {
+		d.src, d.name, d.key = a.pictureIndexes(), "the title picture", ""
+		d.o.BG = int(a.pictureBG())
 	}
 	if u.Button("si_s1", gfx.Rect{X: r.X + 206, Y: pr.Bottom() + 28, W: 200, H: 24}, "Load an image (320×200) …") {
 		a.later(func() {

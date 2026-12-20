@@ -5,6 +5,32 @@ A top view game maker for the Commodore 64 (test version)
 for Windows 11, macOS (Apple silicon) and Linux.
 
 
+Version 0.4
+-----------
+
+Cleaned up: C64 TopDown GM is now a program of its own
+- The paint program and all other tools of C64 DPainter are gone (code,
+  menus, translations): about 81 700 -> 26 300 lines. Left: the game
+  editor, the sprite, character and PETSCII editors, the game test.
+- Module and program "c64topdowngm"; settings of their own; interface
+  English and German.
+- Own program icon (also in the Windows .exe).
+- The editors take pictures from the title picture of the game or from
+  an image file. The sprite editor also opens SpritePad (.spd) and raw
+  sprites.
+
+New
+- Interactive tutorial (Help -> Tutorial, also offered at the first
+  start): 39 steps build "PIXEL QUEST", a game of six rooms, and show
+  every function. Each step marks the place on the screen, ticks itself
+  off when done, can do its work ("Show me") and is remembered.
+  All tiles, figures and pictures of the tutorial are drawn for this
+  program (tools/tutorial_art.py) and free to use in own games.
+- "All walls" / "All deadly" / "Remove …": with the Select tool, one
+  click puts walls or deadly cells on every cell of a map character.
+- Help and info page written new (EN/DE): every function of this app,
+  the built-in editors, keys, files, limits, technical background.
+
 Version 0.3
 -----------
 

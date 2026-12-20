@@ -1,4 +1,4 @@
-// Package game is the C64 Game Editor (hires, top view): the project (map, action layer,
+// Package game is the game of C64 TopDown GM (hires, top view): the project (map, action layer,
 // sprites, enemies, story, HUD, sounds, pictures, music) and the generator that turns it into a
 // C64 program and its ACME source.
 package game
@@ -8,8 +8,8 @@ import (
 	"errors"
 	"fmt"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/charmap"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/charmap"
 )
 
 // HUD positions.
@@ -353,7 +353,7 @@ func Load(data []byte) (*Project, error) {
 		return nil, err
 	}
 	if p.Format != formatName || p.Map == nil {
-		return nil, errors.New("not a C64 Game Editor project")
+		return nil, errors.New("not a C64 TopDown GM project (.c64game)")
 	}
 	for len(p.Story) < 100 {
 		p.Story = append(p.Story, "")
@@ -373,4 +373,37 @@ func (p *Project) Clone() *Project {
 	d, _ := json.Marshal(p)
 	q, _ := Load(d)
 	return q
+}
+
+// CountChar: the number of map cells showing character c.
+func (p *Project) CountChar(c uint16) int {
+	n := 0
+	for _, v := range p.Map.Map {
+		if v == c {
+			n++
+		}
+	}
+	return n
+}
+
+// FillChar puts a wall or deadly cell (kind; ActNone removes them) on every map cell that shows
+// character c. Cells with another action keep it. It returns the number of cells changed.
+func (p *Project) FillChar(c uint16, kind int) int {
+	n := 0
+	for i, v := range p.Map.Map {
+		if v != c {
+			continue
+		}
+		x, y := i%p.Map.W, i/p.Map.W
+		old := p.ActionAt(x, y)
+		if old != nil && old.Kind != ActWall && old.Kind != ActDeath {
+			continue
+		}
+		if (old == nil && kind == ActNone) || (old != nil && old.Kind == kind) {
+			continue
+		}
+		p.SetAction(Action{X: x, Y: y, Kind: kind})
+		n++
+	}
+	return n
 }

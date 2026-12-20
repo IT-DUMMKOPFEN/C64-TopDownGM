@@ -1,8 +1,8 @@
 package app
 
 import (
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/gfx"
 )
 
 // --- PETSCII editor 1.2: selection and the 2 × 2 block pen --------------------------

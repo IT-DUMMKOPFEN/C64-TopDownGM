@@ -3,12 +3,12 @@ package app
 import (
 	"fmt"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
-// --- Sprite editor: rotate by any angle (1.1) --------------------------------------
+// --- Sprite editor: rotate by any angle --------------------------------------
 //
 // The direction and the angle (1–359°) are free. Optionally the turn becomes
 // an animation: the following sprites get the sprite turned one, two, three …

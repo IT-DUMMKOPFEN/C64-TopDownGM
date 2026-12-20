@@ -7,7 +7,7 @@ import (
 	"image/draw"
 	"image/png"
 
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/gfx"
 )
 
 //go:embed logo16.png

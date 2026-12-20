@@ -3,9 +3,9 @@ package app
 import (
 	"fmt"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
 // Modal ist ein Dialogfenster innerhalb des Programms.
@@ -113,105 +113,9 @@ func (a *App) modalRect(md Modal, w, h int) gfx.Rect {
 
 // --- Gitter ----------------------------------------------------------------------
 
-type gridDialog struct{}
-
-func (a *App) openGridDialog() { a.modal = &gridDialog{} }
-
-func (d *gridDialog) Title() string          { return "Grid settings" }
-func (d *gridDialog) Size(a *App) (int, int) { return 460, 500 }
-func (d *gridDialog) Draw(a *App, r gfx.Rect) {
-	u := &a.ui
-	m := a.img
-	th := a.th
-	x, y, w := r.X, r.Y, r.W
-	m.Text(font.UI, x, y, "Sizes in screen pixels (320×200). A multicolor pixel is", th.TextDim)
-	y += 16
-	m.Text(font.UI, x, y, "2 screen pixels wide. 8×8 = exactly one color cell.", th.TextDim)
-	y += 26
-	a.set.GridOn = u.Checkbox("g_on", gfx.Rect{X: x, Y: y, W: w, H: 20}, "Show grid (G)", a.set.GridOn)
-	y += 30
-	lbl := func(s string) { u.Label(gfx.Rect{X: x, Y: y, W: 160, H: 24}, s, false) }
-	lbl("Width")
-	a.set.GridW = u.Spinner("g_w", gfx.Rect{X: x + 170, Y: y, W: 140, H: 24}, a.set.GridW, 2, 320, 2, " px")
-	y += 30
-	lbl("Height")
-	a.set.GridH = u.Spinner("g_h", gfx.Rect{X: x + 170, Y: y, W: 140, H: 24}, a.set.GridH, 1, 200, 1, " px")
-	y += 30
-	lbl("Horizontal offset")
-	a.set.GridOX = u.Spinner("g_ox", gfx.Rect{X: x + 170, Y: y, W: 140, H: 24}, a.set.GridOX, 0, 318, 2, " px")
-	y += 30
-	lbl("Vertical offset")
-	a.set.GridOY = u.Spinner("g_oy", gfx.Rect{X: x + 170, Y: y, W: 140, H: 24}, a.set.GridOY, 0, 199, 1, " px")
-	y += 34
-	a.set.GridAlpha = u.Slider("g_a", gfx.Rect{X: x, Y: y, W: w, H: 22}, "Opacity", a.set.GridAlpha, 5, 100, " %")
-	y += 30
-	u.Label(gfx.Rect{X: x, Y: y, W: w, H: 18}, "Color (A = automatic, inverted)", false)
-	y += 20
-	sw := (w - 17) / 17
-	for i := 0; i <= 16; i++ {
-		cr := gfx.Rect{X: x + i*(sw+1), Y: y, W: sw, H: 20}
-		if i == 0 {
-			m.Fill(cr, th.Btn)
-			m.TextC(font.UIB, cr, "A", th.Text)
-		} else {
-			m.Fill(cr, a.pal.Colors[i-1])
-		}
-		if a.set.GridColor == i {
-			m.Frame(cr.Inset(-1), th.Accent)
-			m.Frame(cr, th.Accent)
-		}
-		if c, _ := u.press("g_c"+itoa(i), cr, 0); c {
-			a.set.GridColor = i
-		}
-	}
-	y += 32
-	u.Label(gfx.Rect{X: x, Y: y, W: w, H: 18}, "Presets:", true)
-	y += 20
-	pre := []struct {
-		n    string
-		w, h int
-	}{{"8×8 cell", 8, 8}, {"16×16", 16, 16}, {"32×32", 32, 32}, {"2×1 pixel", 2, 1}, {"4×4", 4, 4},
-		{"Sprite 24×21 (multicolor 12×21)", 24, 21}}
-	pw := (w - 4*4) / 5
-	for i, p := range pre {
-		br := gfx.Rect{X: x + i*(pw+4), Y: y, W: pw, H: 24}
-		if i >= 5 {
-			br = gfx.Rect{X: x, Y: y + 28, W: w, H: 24}
-		}
-		if u.Button("g_p"+itoa(i), br, p.n) {
-			a.set.GridW, a.set.GridH, a.set.GridOX, a.set.GridOY = p.w, p.h, 0, 0
-			a.set.GridOn = true
-		}
-	}
-	if u.Button("g_ok", gfx.Rect{X: r.Right() - 110, Y: r.Bottom() - 28, W: 110, H: 28}, "Close") {
-		a.saveSettings()
-		a.closeModal(false)
-	}
-}
-
-// toggleSpriteGrid switches between the sprite grid (24×21 screen pixels =
-// 12×21 multicolor pixels) and the cell grid.
-func (a *App) toggleSpriteGrid() {
-	if a.set.GridOn && a.set.GridW == 24 && a.set.GridH == 21 {
-		a.set.GridW, a.set.GridH = 8, 8
-	} else {
-		a.set.GridW, a.set.GridH, a.set.GridOn = 24, 21, true
-	}
-	a.set.GridOX, a.set.GridOY = 0, 0
-	a.saveSettings()
-}
-
-// --- Palette ----------------------------------------------------------------------
-
 type paletteDialog struct {
 	orig   int
 	scroll int
-}
-
-func (a *App) openPaletteDialog() {
-	d := &paletteDialog{orig: a.palIdx}
-	d.scroll = max(0, a.palIdx-4) * 28
-	a.modal = d
 }
 
 func (d *paletteDialog) Title() string {
@@ -295,116 +199,3 @@ func (d *paletteDialog) Draw(a *App, r gfx.Rect) {
 }
 
 // --- Transformieren ------------------------------------------------------------------
-
-type transformDialog struct{}
-
-func (a *App) openTransformDialog() {
-	if a.sel.state == selNone {
-		return
-	}
-	a.modal = &transformDialog{}
-}
-func (d *transformDialog) Title() string { return "Rotate, scale, shear and perspective" }
-func (d *transformDialog) NoDim()        {}
-func (d *transformDialog) Size(a *App) (int, int) {
-	if a.sel.persp.on {
-		return 420, 460
-	}
-	return 420, 410
-}
-func (d *transformDialog) Draw(a *App, r gfx.Rect) {
-	m := a.img
-	m.Text(font.UI, r.X, r.Y, "Changes are shown in the picture right away. The color", a.th.TextDim)
-	m.Text(font.UI, r.X, r.Y+16, "cell rules also apply to the result.", a.th.TextDim)
-	a.transformControls(r.X, r.Y+40, r.W, "d")
-	if a.ui.ButtonEx("td_ok", gfx.Rect{X: r.Right() - 110, Y: r.Bottom() - 28, W: 110, H: 28}, "Close", true, true) {
-		a.closeModal(false)
-	}
-}
-
-// --- About ------------------------------------------------------------------------------
-
-type aboutDialog struct{}
-
-func (a *App) openAbout() {
-	a.menuOpen = -1
-	a.modal = &aboutDialog{}
-}
-
-func (d *aboutDialog) Title() string          { return "About " + AppName }
-func (d *aboutDialog) Size(a *App) (int, int) { return 640, min(760, a.H-20) }
-func (d *aboutDialog) Key(a *App, k KeyEvent) {
-	if k.Key == KeyEnter {
-		a.closeModal(false)
-	}
-}
-
-// aboutSources: sources and thanks (also in the help page "About").
-var aboutSources = [][2]string{
-	{"Palettes", "c64gfx.com palette collection (two missing colors from Pepto's palette)"},
-	{"C64 basics", "C64-Wiki and retro-programming.de"},
-	{"Font", "DejaVu Sans (Bitstream Vera / DejaVu fonts license)"},
-	{"macOS", "purego by Ebitengine (Apache 2.0)"},
-	{"Linux", "xgb by BurntSushi and jezek (BSD)"},
-	{"Windows", "rsrc by akavel (MIT) for the icon resource"},
-	{"Language", "Go and its standard library (BSD), The Go Authors"},
-	{"Dithering", "pixelparmesan.com, pixel-editor.com, pixnote.net, divoom.com, pixie.haus"},
-	{"Dither styles", "16 hand-pixelled C64 scene pictures, analyzed pattern by pattern"},
-	{"Gradients", "color ramp table by IT-Dummköpfen, extended"},
-	{"File formats", "OCP and AMI details from RECOIL by Piotr Fusik"},
-	{"Import", "color matching ideas from Retropixels by Michel de Bree (MIT)"},
-	{"PETSCII", "Petmate (MIT), petsciirender, ventti/petscii (WTFPL), Image-to-PETSCII"},
-	{"Sprites & fonts", "Spritemate, MagSpriteEd, Sprite Studio 64, KANJI, C64 BDF font editor (MIT)"},
-	{"Characters", "C64 character ROM © Commodore"},
-	{"FLI converter", "FlipperJ, C64GfxLib by nanzee73 (PolyForm Noncommercial) – thank you!"},
-	{"NUFLI/MUIFLI converter", "Mufflon 3.0 by Bitbreaker, Crossbow, DeeKay, enthusi, daddlerTL (free to use) – thank you!"},
-	{"Inspiration", "Deluxe Paint (Electronic Arts, 1985), PyDPainter and Multipaint (Marq/Kameli)"},
-}
-
-func (d *aboutDialog) Draw(a *App, r gfx.Rect) {
-	defer a.trOff()()
-	m := a.img
-	th := a.th
-	// logo: the program icon as big pixel art
-	lr := gfx.Rect{X: r.X + (r.W-64)/2, Y: r.Y + 4, W: 64, H: 64}
-	drawBigLogo(m, lr)
-	y := lr.Bottom() + 12
-	center := func(f *font.Face, s string, c uint32, gap int) {
-		m.Text(f, r.X+(r.W-f.Width(s))/2, y, s, c)
-		y += f.Height + gap
-	}
-	center(font.H1, AppName, th.Text, 6)
-	center(font.BodyB, "Version "+AppVersion, th.Accent, 10)
-	center(font.Body, "Created by "+AppAuthor, th.Text, 4)
-	center(font.Body, AppLicense, th.Text, 12)
-	center(font.UI, "A paint program for the C64 bitmap modes (multicolor and hires) for", th.TextDim, 4)
-	center(font.UI, "Windows 11 (Windows 10 may crash) · macOS (Apple silicon and Intel) · Linux", th.TextDim, 10)
-	center(font.UI, "Inspired by Deluxe Paint (Electronic Arts, 1985), PyDPainter and Multipaint.", th.Text, 4)
-	center(font.UI, "I was also inspired by many comments from users. Thank you so much! \u2764", th.Text, 14)
-	// sources and thanks
-	m.HLine(r.X, r.Right()-1, y, th.Border)
-	y += 8
-	center(font.UIB, "Sources & thanks", th.Text, 4)
-	center(font.UI, "Thank you all for making your work available and letting us use it.", th.TextDim, 8)
-	kw := 0
-	for _, s := range aboutSources {
-		kw = max(kw, font.UIB.Width(s[0]))
-	}
-	for _, s := range aboutSources {
-		if y+font.UI.Height > r.Bottom()-36 {
-			break
-		}
-		m.Text(font.UIB, r.X+8, y, s[0], th.Text)
-		m.Text(font.UI, r.X+8+kw+12, y, gfx.Elide(font.UI, s[1], r.W-kw-28), th.TextDim)
-		y += font.UI.Height + 4
-	}
-	by := r.Bottom() - 28
-	if a.ui.Button("ab_help", gfx.Rect{X: r.X, Y: by, W: 120, H: 28}, "More in Help") {
-		a.modal = nil
-		a.openHelp("about")
-		return
-	}
-	if a.ui.ButtonEx("ab_ok", gfx.Rect{X: r.Right() - 110, Y: by, W: 110, H: 28}, "Close", true, true) {
-		a.closeModal(false)
-	}
-}

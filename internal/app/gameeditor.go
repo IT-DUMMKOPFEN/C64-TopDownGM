@@ -6,21 +6,15 @@ import (
 	"strings"
 	"time"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/c64emu"
-	"c64dpainter/internal/charmap"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/game"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/c64emu"
+	"c64topdowngm/internal/charmap"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/game"
+	"c64topdowngm/internal/gfx"
 )
 
-// --- C64 TopDown GM (hires, top view) ------------------------------------------------------------
-//
-// StartTool = "game" (set at build time) makes the program the stand-alone game editor.
-var StartTool = ""
-
-// GameEditorVersion: the version of the stand-alone game editor.
-const GameEditorVersion = "0.3"
+// --- The game editor (hires, top view) -------------------------------------------------------------
 
 // tools of the game editor
 const (
@@ -82,10 +76,10 @@ type gameEditor struct {
 	memErr string
 	// linked editors (gamelink.go)
 	linkSpr, linkFnt, linkPet bool
+	tests, exports            int // games tested and exported (for the tutorial)
 }
 
 func (a *App) openGameEditor() {
-	a.commitOrCancelForHistory()
 	a.menuOpen = -1
 	if a.ge == nil {
 		a.ge = &gameEditor{p: game.New(), zoom: 2, selX: -1, selY: -1, kind: game.ActWall, tool: gePaint,
@@ -97,15 +91,7 @@ func (a *App) openGameEditor() {
 	a.setStatus("C64 TopDown GM")
 }
 
-func (a *App) closeGameEditor() {
-	if StartTool == "game" {
-		a.later(a.cmdQuit)
-		return
-	}
-	a.ge.open = false
-	a.modal = nil
-	a.setStatus("Back to the picture")
-}
+func (a *App) closeGameEditor() { a.later(a.cmdQuit) }
 
 func (e *gameEditor) push() {
 	e.gen++
@@ -190,7 +176,7 @@ func (a *App) gameFrame() {
 	fw, fh := game.FieldSize(e.p.HUD.Pos)
 	right := fmt.Sprintf(T("%d × %d characters · %d × %d sections of %d × %d · zoom %d×"), e.p.Map.W, e.p.Map.H, nsx, nsy, fw, fh, e.zoom)
 	a.edStatus(L.status, left, mid, right)
-	a.edMenus("C64 TopDown GM "+GameEditorVersion, "gameeditor", a.gameMenus(), gameCloseLabel(), a.closeGameEditor)
+	a.edMenus("C64 TopDown GM "+AppVersion, "start", a.gameMenus(), gameCloseLabel(), a.closeGameEditor)
 	a.edEnd()
 }
 
@@ -224,7 +210,7 @@ func (a *App) gameToolBtns() []toolBtn {
 		edToolBtn("ge_peted", "charonly", "PETSCII editor: HUD of the game (F8)", nil, func() { a.later(a.gameEditHUD) }),
 		toolBtn{},
 		edToolBtn("ge_play", "play", "Test the game in the C64 (F5)", nil, func() { a.later(a.gameTest) }),
-		edToolBtn("ge_help", "help", "Game editor help (F1)", nil, func() { a.openHelp("gameeditor") }))
+		edToolBtn("ge_help", "help", "Help (F1)", nil, func() { a.openHelp("start") }))
 	return b
 }
 
@@ -280,8 +266,18 @@ func (a *App) gameMenus() []*Menu {
 			item("PETSCII editor (own files) …", "", func() { a.later(a.openPetscii) }),
 		}},
 		{Title: "Help", Items: []MenuItem{
-			item("Game editor help", "F1", func() { a.openHelp("gameeditor") }),
-			item("About the game editor", "", func() { a.openHelp("gameinfo") }),
+			item("Help", "F1", func() { a.openHelp("start") }),
+			item("Tutorial: make a game step by step …", "", func() { a.later(a.startTutorial) }),
+			item("Start the tutorial again from the beginning", "", func() {
+				a.later(func() {
+					a.tut = nil
+					a.set.TutorialStep = 0
+					a.startTutorial()
+				})
+			}),
+			sep(),
+			item("Keyboard shortcuts", "", func() { a.openHelp("keys") }),
+			item("Info: version, credits", "", func() { a.openHelp("info") }),
 		}},
 	}
 }
@@ -321,7 +317,7 @@ func (a *App) gameKeys() {
 		case m.Ctrl && k.Key == 'O':
 			a.later(a.gameOpen)
 		case k.Key == KeyF1:
-			a.openHelp("gameeditor")
+			a.openHelp("start")
 		case k.Key == KeyF2:
 			e.view = 0
 			e.tool = gePaint
@@ -782,7 +778,8 @@ func (a *App) gameTest() {
 	if !ok {
 		return
 	}
-	a.modal = &mapViewerDialog{m: c64emu.New(prg, prgStart(prg)), last: time.Now(), title: "Game test (as on the C64)", game: true,
+	a.ge.tests++
+	a.modal = &emuDialog{m: c64emu.New(prg, prgStart(prg)), last: time.Now(), title: "Game test (as on the C64)", game: true,
 		hint: "Cursor keys = joystick · Ctrl or Enter = fire (hold: aim and shoot) · Esc closes"}
 }
 
@@ -816,6 +813,7 @@ func (a *App) gameExport(kind string) {
 		a.host.Info(AppName, err.Error())
 		return
 	}
+	e.exports++
 	a.setStatus(fmt.Sprintf(T("Saved: %s (%d bytes)"), filepath.Base(p), len(data)))
 }
 

@@ -4,7 +4,7 @@
 
 A **top view game maker for the Commodore 64** for Windows 11, macOS (Apple silicon) and Linux. It turns a CharPad map, sprites and a few settings into a complete C64 game: a C64 program (**.prg**) and its **ACME source**. The sprite, character and PETSCII editors of [C64 DPainter](https://github.com/IT-DUMMKOPFEN/C64DPainter) are built in.
 
-Version 0.3 (test version) · Created by IT-Dummköpfen · Free for private use. Interface in German and English.
+Version 0.4 (test version) · Created by IT-Dummköpfen · Free for private use. Interface in German and English.
 
 ## Download
 
@@ -26,7 +26,11 @@ The programs are not signed: on Windows click **More info → Run anyway**; on m
 - **Sound effects** (library of 14), **SID music**, title / game over / won pictures.
 - **Test** in the built-in C64 emulator, **export** .prg and ACME .asm, memory display.
 
-### Built-in editors (new in 0.3)
+### Interactive tutorial (new in 0.4)
+
+Help → Tutorial builds "PIXEL QUEST", a game of six rooms, in 39 steps and shows every function: each step marks the place on the screen, ticks itself off when done and can do its work for you ("Show me"). Its graphics were drawn for this program and may be used freely in your own games.
+
+### Built-in editors
 
 | Editor | Key | Linked to the game |
 |---|---|---|
@@ -34,7 +38,7 @@ The programs are not signed: on Windows click **More info → Run anyway**; on m
 | Character editor | F7 | the first 256 characters of the map |
 | PETSCII editor | F8 | the HUD at the top or bottom |
 
-Opened for the game they get a copy of its data; **Back to the game editor** takes the changes into the game (one undo step). Under **Tools → … (own files)** they work on their own files as in C64 DPainter.
+Opened for the game they get a copy of its data; **Back to the game editor** takes the changes into the game (one undo step). Under **Tools → … (own files)** they work on their own files.
 
 ## Building
 
@@ -45,4 +49,8 @@ go test ./internal/...
 DIST=dist tools/build-topdowngm.sh        # MAC_INTEL=1 also builds macOS Intel
 ```
 
-The program is the C64 DPainter code started as the game editor (`-X c64dpainter/internal/app.StartTool=game`). See `docs/GAMEEDITOR-HANDOVER.md` for the structure of the code and the 6502 engine.
+`docs/HANDOVER.md` describes the code and the 6502 engine. The tutorial data (`internal/app/tutdata`) is made by `tools/maketutorial.py` from the artwork in `tools/tutorial_art.py`.
+
+## Credits
+
+Made from the game editor of [C64 DPainter](https://github.com/IT-DUMMKOPFEN/C64DPainter). Full credits on the info page in the program (Help → Info).

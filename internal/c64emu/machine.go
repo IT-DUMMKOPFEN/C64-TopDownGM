@@ -6,14 +6,14 @@
 package c64emu
 
 import (
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/m6502"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/m6502"
 )
 
 const (
 	CyclesPerLine = 63
 	Lines         = 312
-	FrameCycles   = CyclesPerLine * Lines
+
 	// Display picture: 384 × 272 pixels (32 pixels of border left and right, lines 16..287)
 	ScreenW   = 384
 	ScreenH   = 272
@@ -247,17 +247,6 @@ func (m *Machine) Run(frames int) {
 	}
 }
 
-// RunCycles executes at least n cycles.
-func (m *Machine) RunCycles(n uint64) {
-	end := m.cyc + n
-	for m.cyc < end && !m.Stopped {
-		m.CPU.Step()
-		if m.CPU.Jammed {
-			m.Stopped = true
-		}
-	}
-}
-
 // --- display -------------------------------------------------------------------------------------
 
 func (m *Machine) vicRead(a uint16) byte {
@@ -423,12 +412,5 @@ func (m *Machine) drawSprites(line int, win []byte, left int, scr uint16) {
 				}
 			}
 		}
-	}
-}
-
-// Skip lets n cycles pass without the CPU (to start programs at another raster phase in tests).
-func (m *Machine) Skip(n int) {
-	for i := 0; i < n; i++ {
-		m.tick()
 	}
 }

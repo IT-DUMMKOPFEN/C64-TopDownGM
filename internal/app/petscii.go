@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
 // --- PETSCII editor ------------------------------------------------------------------
@@ -73,7 +73,7 @@ type petEditor struct {
 	canvas    gfx.Rect
 	zoom      int
 	hoverCell int
-	// selection (1.2)
+	// selection
 	sel                        bool
 	selX0, selY0, selX1, selY1 int
 	moving                     bool
@@ -85,10 +85,9 @@ type petEditor struct {
 }
 
 func (a *App) openPetscii() {
-	a.commitOrCancelForHistory()
 	a.menuOpen = -1
 	if a.pet == nil {
-		s := c64.NewPetscii(a.pic.BG, a.pic.Border)
+		s := c64.NewPetscii(0, 0)
 		a.pet = &petEditor{scr: *s, ch: 81, color: 1, cursor: -1, grid: false}
 	}
 	a.pet.open = true
@@ -567,7 +566,6 @@ func (a *App) petLoad(p string, data []byte) {
 	a.pet.scr = *s
 	a.pet.path = p
 	a.pet.dirty = false
-	a.addRecent(p)
 }
 
 func (a *App) petSave() {
@@ -636,22 +634,10 @@ type petConvertDialog struct {
 	key     string
 }
 
-// pictureRGB renders the current multicolor picture as 320 × 200 RGB.
-func (a *App) pictureRGB() [][3]int {
-	out := make([][3]int, 320*200)
-	for y := 0; y < 200; y++ {
-		for x := 0; x < 320; x++ {
-			c := a.pal.Colors[a.pic.ColorAt(x/asp, y)]
-			out[y*320+x] = [3]int{int(c >> 16 & 255), int(c >> 8 & 255), int(c & 255)}
-		}
-	}
-	return out
-}
-
 func (a *App) petOpenConvert() {
 	o := a.set.Petscii
 	o.BG = clampI(o.BG, -1, 15)
-	a.modal = &petConvertDialog{src: a.pictureRGB(), name: "the multicolor picture", opts: o}
+	a.modal = &petConvertDialog{src: a.pictureRGB(), name: "the title picture", opts: o}
 }
 
 func (d *petConvertDialog) Title() string          { return "Convert to PETSCII" }
@@ -671,7 +657,7 @@ func (d *petConvertDialog) apply(a *App) {
 	e := a.pet
 	e.push()
 	e.scr = *d.preview
-	e.scr.Border = a.pic.Border
+	e.scr.Border = e.scr.Border & 15
 	a.closeModal(false)
 	a.setStatus("Converted " + d.name + " to PETSCII")
 }
@@ -705,7 +691,7 @@ func (d *petConvertDialog) Draw(a *App, r gfx.Rect) {
 		d.key = key
 		d.preview = c64.ConvertPetscii(c64.ApplyAdjust(d.src, d.adj), a.pal, d.opts)
 		if d.preview != nil {
-			d.preview.Border = a.pic.Border
+			d.preview.Border = a.pet.scr.Border
 		}
 	}
 	// preview (2×)

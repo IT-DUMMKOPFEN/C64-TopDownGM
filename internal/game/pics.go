@@ -4,10 +4,10 @@ import (
 	"errors"
 	"sort"
 
-	"c64dpainter/internal/fli"
+	"c64topdowngm/internal/fli"
 )
 
-// PictureFromFile reads a C64 picture (Koala, Art Studio, … – what the paint program opens).
+// PictureFromFile reads a C64 picture (Koala, Art Studio and other bitmap formats).
 func PictureFromFile(name string, data []byte) (*Picture, error) {
 	p, err := fli.ReadC64(name, data)
 	if err != nil {

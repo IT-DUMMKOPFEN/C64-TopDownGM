@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"c64dpainter/internal/c64"
+	"c64topdowngm/internal/c64"
 )
 
 // sprite reference: a sprite of the project, mirrored or not; idx < 0: a ready-made shape

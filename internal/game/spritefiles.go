@@ -5,10 +5,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"c64dpainter/internal/c64"
+	"c64topdowngm/internal/c64"
 )
 
-// LoadSprites reads sprites: C64 DPainter (.c64sprites), SpritePad (.spd / .spr) or raw data
+// LoadSprites reads sprites: .c64sprites, SpritePad (.spd / .spr) or raw data
 // (.bin, .raw, .prg: 64 bytes per sprite, the 64th with the multicolour flag and the colour).
 // It returns the sprites and the two common multicolours.
 func LoadSprites(name string, data []byte) ([]c64.Sprite, byte, byte, error) {

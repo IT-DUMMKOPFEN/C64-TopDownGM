@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/game"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/game"
 )
 
 // The sprite, character and PETSCII editors opened for the game: data in, data back, undo.
@@ -118,23 +118,21 @@ func TestGameLinkedEditors(t *testing.T) {
 	}
 }
 
-// Started as C64 TopDown GM: straight into the game editor, no paint-mode dialog.
-func TestTopDownStart(t *testing.T) {
-	old, oldName := StartTool, AppName
-	StartTool = "game"
-	defer func() { StartTool, AppName = old, oldName }()
+// The program starts in the game editor; the first start offers the tutorial.
+func TestStart(t *testing.T) {
 	dir := t.TempDir()
 	SettingsPath = func() string { return dir + "/s.json" }
 	a := New(nullHost{})
+	a.RunDeferred()
 	a.Resize(1360, 860)
-	a.Frame()
 	a.Frame()
 	if a.ge == nil || !a.ge.open {
 		t.Fatal("game editor not open")
 	}
-	if _, ok := a.modal.(*helpDialog); a.modal != nil && !ok {
-		t.Fatalf("unexpected dialog at the start: %T", a.modal)
+	if _, ok := a.modal.(*welcomeDialog); !ok {
+		t.Fatalf("no welcome dialog at the first start: %T", a.modal)
 	}
+	a.modal = nil
 	a.gameEditSprites()
 	a.Frame()
 	if a.edCloseLabel("x") != "Back to the game editor" || a.edTitle("Font editor", linkChars) != "Character editor" {

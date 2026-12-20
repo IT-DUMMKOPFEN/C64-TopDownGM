@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
 // Built-in dialogs: the file dialogs on Linux (unless the desktop's are chosen in Options).

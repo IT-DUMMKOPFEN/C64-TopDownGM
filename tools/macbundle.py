@@ -1,10 +1,10 @@
-# Builds "C64 DPainter.app" for Apple silicon (arm64) or Intel (x86_64) Macs on any OS.
+# Builds "C64 TopDown GM.app" for Apple silicon (arm64) or Intel (x86_64) Macs on any OS.
 # Usage: macbundle.py <binary> <icon-png> <out-dir> <version> [<app name> <executable> <bundle id>]
 import os, shutil, struct, sys
 from PIL import Image
 
 arm, icon, out, version = sys.argv[1:5]
-appname, exename, bundleid = 'C64 DPainter', 'C64DPainter', 'org.c64dpainter.app'
+appname, exename, bundleid = 'C64 TopDown GM', 'C64TopDownGM', 'org.itdummkopfen.c64topdowngm'
 if len(sys.argv) >= 8:
     appname, exename, bundleid = sys.argv[5:8]
 
@@ -32,16 +32,7 @@ canvas.paste(art, (96, 96), art)
 canvas.save(os.path.join(app, 'Contents', 'Resources', 'AppIcon.icns'),
             sizes=[(16, 16), (32, 32), (64, 64), (128, 128), (256, 256), (512, 512), (1024, 1024)])
 
-doc_types = [
-    ('C64 DPainter project', ['c64dp'], 'Editor'),
-] if exename == 'C64DPainter' else [
-    ('C64 game', ['c64game'], 'Editor'),
-]
-doc_types += [] if exename != 'C64DPainter' else [
-    ('Koala Painter picture', ['kla', 'koa'], 'Editor'),
-    ('PNG image', ['png'], 'Viewer'),
-    ('BMP image', ['bmp'], 'Viewer'),
-]
+doc_types = [('C64 TopDown GM game', ['c64game'], 'Editor')]
 dt = ''
 for name, exts, role in doc_types:
     e = ''.join(f'<string>{x}</string>' for x in exts)

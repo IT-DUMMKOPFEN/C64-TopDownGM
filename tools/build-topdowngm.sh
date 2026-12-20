@@ -1,24 +1,22 @@
 #!/bin/sh
 # Builds C64 TopDown GM for Windows 11, macOS (Apple silicon) and Linux into dist/.
-# It is the C64 DPainter code started as the game editor (app.StartTool = game), with the
-# sprite, character and PETSCII editors of C64 DPainter built in.
 #   DIST=/tmp/x tools/build-topdowngm.sh          Windows, macOS Silicon, Linux x86-64 + arm64
 #   MAC_INTEL=1 tools/build-topdowngm.sh          also macOS Intel
 set -eu
 cd "$(dirname "$0")/.."
 DIST=${DIST:-dist}
 WORK="$DIST/.tdwork"
-VNUM=$(sed -n 's/.*GameEditorVersion *= *"\([^"]*\)".*/\1/p' internal/app/*.go | head -n 1)
+VNUM=$(sed -n 's/^const AppVersion *= *"\([^"]*\)".*/\1/p' internal/app/app.go)
 APP="C64 TopDown GM"
 echo "$APP $VNUM"
 rm -rf "$WORK"
 mkdir -p "$WORK" "$DIST"
 export CGO_ENABLED=0
-LD="-s -w -X c64dpainter/internal/app.StartTool=game"
+LD="-s -w"
 
 echo "- Windows 11 (x86-64)"
 mkdir -p "$WORK/win"
-GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui $LD" -o "$WORK/win/C64TopDownGM.exe" ./cmd/c64dpainter
+GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H windowsgui $LD" -o "$WORK/win/C64TopDownGM.exe" ./cmd/c64topdowngm
 rm -f "$DIST/C64TopDownGM-Windows.zip"
 (cd "$WORK/win" && zip -qr "../../C64TopDownGM-Windows.zip" .)
 
@@ -28,9 +26,9 @@ for arch in x86_64:amd64 arm64:arm64; do
 	echo "- Linux ($name)"
 	pkg="$WORK/c64topdowngm-linux-$name"
 	mkdir -p "$pkg"
-	GOOS=linux GOARCH=$goarch go build -trimpath -ldflags "$LD" -o "$pkg/c64topdowngm" ./cmd/c64dpainter
+	GOOS=linux GOARCH=$goarch go build -trimpath -ldflags "$LD" -o "$pkg/c64topdowngm" ./cmd/c64topdowngm
 	cp packaging/topdowngm/README.txt packaging/topdowngm/c64topdowngm.desktop packaging/topdowngm/install.sh "$pkg/"
-	cp res/c64dpainter.png "$pkg/c64topdowngm.png"
+	cp res/c64topdowngm.png "$pkg/c64topdowngm.png"
 	chmod 755 "$pkg/c64topdowngm" "$pkg/install.sh"
 	tar -C "$WORK" -czf "$DIST/c64topdowngm-linux-$name.tar.gz" "c64topdowngm-linux-$name"
 done
@@ -43,8 +41,8 @@ for arch in $macs; do
 	name=${arch%%:*}
 	goarch=${arch##*:}
 	echo "- macOS ($name)"
-	GOOS=darwin GOARCH=$goarch go build -trimpath -ldflags "$LD" -o "$WORK/C64TopDownGM_$goarch" ./cmd/c64dpainter
-	python3 tools/macbundle.py "$WORK/C64TopDownGM_$goarch" res/c64dpainter.png "$WORK/mac-$name" "$VNUM" "$APP" C64TopDownGM org.itdummkopfen.c64topdowngm >/dev/null
+	GOOS=darwin GOARCH=$goarch go build -trimpath -ldflags "$LD" -o "$WORK/C64TopDownGM_$goarch" ./cmd/c64topdowngm
+	python3 tools/macbundle.py "$WORK/C64TopDownGM_$goarch" res/c64topdowngm.png "$WORK/mac-$name" "$VNUM" "$APP" C64TopDownGM org.itdummkopfen.c64topdowngm >/dev/null
 	cpu="Apple silicon / M chips"
 	[ "$name" = Intel ] && cpu="Intel"
 	sed -e "s|C64 DPainter|$APP|g" "packaging/macos/How to open.txt" | sed -e "s|{CPU}|$cpu|" -e "s|{OTHER}||" >"$WORK/mac-$name/How to open.txt"

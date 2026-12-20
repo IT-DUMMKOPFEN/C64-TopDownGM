@@ -9,11 +9,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
-// --- Languages (1.2) -----------------------------------------------------------------------
+// --- Languages -----------------------------------------------------------------------
 //
 // The interface is written in English. i18n/en.txt lists every text with a
 // number, the other files give the translation of the same numbers. Texts
@@ -29,10 +29,7 @@ var i18nFiles embed.FS
 type Language struct{ Code, Name string }
 
 // Languages: the interface languages.
-var Languages = []Language{
-	{"en", "English"}, {"de", "Deutsch"}, {"es", "Español"}, {"fr", "Français"}, {"nl", "Nederlands"},
-	{"it", "Italiano"}, {"da", "Dansk"}, {"no", "Norsk"}, {"fi", "Suomi"}, {"sv", "Svenska"},
-}
+var Languages = []Language{{"en", "English"}, {"de", "Deutsch"}}
 
 type trTemplate struct {
 	re  *regexp.Regexp
@@ -251,16 +248,6 @@ func (t *translator) find(s string, depth int) string {
 	return s
 }
 
-// trOff switches the translation off for texts that stay English (help and
-// About in languages other than German).
-func (a *App) trOff() func() {
-	if a.set.Lang == "de" {
-		return func() {}
-	}
-	tr.off++
-	return func() { tr.off-- }
-}
-
 // T translates a text now (for texts that are measured before they are drawn
 // in parts).
 func T(s string) string {
@@ -278,16 +265,6 @@ func (a *App) setLang(code string) {
 	a.set.Lang = code
 	tr.setLanguage(code)
 	a.saveSettings()
-	a.buildMenus()
-}
-
-func (a *App) langName() string {
-	for _, l := range Languages {
-		if l.Code == a.set.Lang || (a.set.Lang == "" && l.Code == "en") {
-			return l.Name
-		}
-	}
-	return "English"
 }
 
 // --- the language dialog -------------------------------------------------------------------

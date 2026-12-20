@@ -6,8 +6,8 @@ import (
 	"os"
 	"testing"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/c64emu"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/c64emu"
 )
 
 func savePNG(t *testing.T, m *c64emu.Machine, path string) {

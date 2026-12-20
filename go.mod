@@ -1,4 +1,4 @@
-module c64dpainter
+module c64topdowngm
 
 go 1.22
 

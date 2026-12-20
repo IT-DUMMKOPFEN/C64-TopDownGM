@@ -5,12 +5,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
-// --- Font editor: window in the look of the paint program (1.1) ------------------
+// --- Character editor: the window ------------------
 
 var fntToolTips = [fntToolCount]string{
 	"left: set (on a set pixel: clear), right: clear, Shift: straight line",
@@ -179,7 +179,7 @@ func (a *App) fntMenus() []*Menu {
 			{Label: "Compare with the C64 ROM", Key: "B", Check: func() bool { return e.compare }, Action: func() { e.compare = !e.compare && !f.Multi }, Enabled: func() bool { return !f.Multi }},
 		}},
 		{Title: "Help", Items: []MenuItem{
-			item("Font editor help", "F1", func() { a.openHelp("fonts") }),
+			item("Character editor help", "F1", func() { a.openHelp("fonts") }),
 		}},
 	}
 }

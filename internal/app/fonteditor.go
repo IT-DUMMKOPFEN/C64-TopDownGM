@@ -5,12 +5,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
-// --- Font editor ---------------------------------------------------------------------
+// --- Character editor (character sets of 256 characters) ---------------------------------------------------------------------
 //
 // A full-window editor for C64 character sets (256 hires characters of 8 × 8
 // pixels), with tiles of 2 × 1, 1 × 2 and 2 × 2 characters, the C64 ROM as
@@ -57,7 +57,7 @@ type fntEditor struct {
 	zx      int // pixel width on screen (twice z in multicolor)
 	hx, hy  int
 	textBox gfx.Rect
-	// selection in the character grid (1.2)
+	// selection in the character grid
 	selA, selB int
 	gridDrag   bool
 	clipChars  [][8]byte
@@ -66,13 +66,12 @@ type fntEditor struct {
 }
 
 func (a *App) openFontEditor() {
-	a.commitOrCancelForHistory()
 	a.menuOpen = -1
 	if a.fnt == nil {
 		a.fnt = &fntEditor{f: c64.NewFont(0), cur: 1, grid: true, slot: 1, tf: &textField{text: []rune("HELLO C64 DPAINTER 1234"), maxLen: 120}}
 	}
 	a.fnt.open = true
-	a.setStatus("Font editor")
+	a.setStatus("Character editor")
 }
 
 func (a *App) closeFontEditor() {
@@ -642,7 +641,7 @@ func (d *fntNewDialog) Draw(a *App, r gfx.Rect) {
 
 // --- files -------------------------------------------------------------------------
 
-var fntFilters = []Filter{{Name: "C64 DPainter font (*.c64font)", Pattern: "*.c64font"}}
+var fntFilters = []Filter{{Name: "Character set (*.c64font)", Pattern: "*.c64font"}}
 
 func (a *App) fntName() string {
 	if a.fnt.path != "" {
@@ -689,7 +688,6 @@ func (a *App) fntLoad(p string, data []byte) {
 	e.path = ""
 	if project {
 		e.path = p
-		a.addRecent(p)
 	}
 }
 
@@ -789,8 +787,8 @@ func romPicture(rom []byte) []int8 {
 }
 
 func (a *App) fntOpenImport() {
-	a.modal = &fntImportDialog{src: a.pictureIndexes(), name: "the multicolor picture",
-		o: c64.FontImport{Count: 256, BG: int(a.pic.BG), Multi: a.fnt.f.Multi}}
+	a.modal = &fntImportDialog{src: a.pictureIndexes(), name: "the title picture",
+		o: c64.FontImport{Count: 256, BG: int(a.pictureBG()), Multi: a.fnt.f.Multi}}
 }
 
 func (d *fntImportDialog) Title() string          { return "Import characters" }
@@ -847,8 +845,8 @@ func (d *fntImportDialog) Draw(a *App, r gfx.Rect) {
 		}
 		bx += w + 6
 	}
-	src("fi_s0", "Multicolor picture", func() {
-		d.src, d.name, d.o.BG = a.pictureIndexes(), "the multicolor picture", int(a.pic.BG)
+	src("fi_s0", "Title picture", func() {
+		d.src, d.name, d.o.BG = a.pictureIndexes(), "the title picture", int(a.pictureBG())
 	})
 	src("fi_s1", "Load an image (320×200) …", func() {
 		a.later(func() {

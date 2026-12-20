@@ -7,9 +7,9 @@ import (
 	"image/png"
 	"path/filepath"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
 // --- Shared parts of the full-window tools (PETSCII, sprite and font editor) ---
@@ -66,15 +66,48 @@ func (a *App) toolColorChoice(id string, x, y, w, cur int, autoTip string, pick 
 	}
 }
 
-// pictureIndexes returns the multicolor picture as 320 × 200 C64 colors.
+// pictureIndexes returns the title picture of the game as 320 × 200 C64 colors
+// (black when the game has none).
 func (a *App) pictureIndexes() []int8 {
 	out := make([]int8, 320*200)
-	for y := 0; y < 200; y++ {
-		for x := 0; x < 320; x++ {
-			out[y*320+x] = int8(a.pic.ColorAt(x/asp, y))
+	if a.ge != nil && a.ge.p.TitlePic != nil {
+		for i, c := range a.ge.p.TitlePic.Pixels() {
+			if i < len(out) {
+				out[i] = int8(c & 15)
+			}
 		}
 	}
 	return out
+}
+
+// pictureBG: the background colour of the title picture (0 without one).
+func (a *App) pictureBG() uint8 {
+	if a.ge != nil && a.ge.p.TitlePic != nil {
+		return a.ge.p.TitlePic.BG & 15
+	}
+	return 0
+}
+
+// pictureRGB returns the title picture of the game as 320 × 200 RGB.
+func (a *App) pictureRGB() [][3]int {
+	px := a.pictureIndexes()
+	out := make([][3]int, len(px))
+	for i, ci := range px {
+		c := a.pal.Colors[ci&15]
+		out[i] = [3]int{int(c >> 16 & 255), int(c >> 8 & 255), int(c & 255)}
+	}
+	return out
+}
+
+// pictureImage returns the title picture as an image.
+func (a *App) pictureImage() image.Image {
+	px := a.pictureIndexes()
+	img := image.NewRGBA(image.Rect(0, 0, 320, 200))
+	for i, ci := range px {
+		c := a.pal.Colors[ci&15]
+		img.SetRGBA(i%320, i/320, color.RGBA{uint8(c >> 16), uint8(c >> 8), uint8(c), 255})
+	}
+	return img
 }
 
 // loadIndexImage asks for an image and returns it as 320 × 200 C64 colors
@@ -112,36 +145,6 @@ func (a *App) drawIndexPicture(px []int8, x0, y0, z int) {
 			}
 		}
 	}
-}
-
-// fullEditorFrame runs the frame of an open full-window tool. It returns
-// false when none is open.
-func (a *App) fullEditorFrame() bool {
-	switch {
-	case a.pet != nil && a.pet.open:
-		a.petFrame()
-	case a.spr != nil && a.spr.open:
-		a.sprFrame()
-	case a.fnt != nil && a.fnt.open:
-		a.fntFrame()
-	case a.cyc != nil && a.cyc.open:
-		a.cycFrame()
-	case a.fj != nil && a.fj.open:
-		a.fjFrame()
-	case a.ig != nil && a.ig.open:
-		a.introFrame()
-	case a.mp != nil && a.mp.open:
-		a.mapFrame()
-	case a.dk != nil && a.dk.open:
-		a.diskFrame()
-	case a.ge != nil && a.ge.open:
-		a.gameFrame()
-	case a.mf != nil && a.mf.open:
-		a.mufFrame()
-	default:
-		return false
-	}
-	return true
 }
 
 // encodePNG writes a gfx image as PNG.

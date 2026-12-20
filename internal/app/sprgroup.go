@@ -3,12 +3,12 @@ package app
 import (
 	"fmt"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
-// --- Sprite groups (1.2) ----------------------------------------------------------------
+// --- Sprite groups ----------------------------------------------------------------
 //
 // Several sprites side by side (1 × 2 up to 4 × 4) are edited as one large
 // picture in the middle; strokes run across the sprite borders. The group

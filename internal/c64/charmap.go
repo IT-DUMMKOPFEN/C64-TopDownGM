@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// --- Picture → character set + screen map (1.1) -----------------------------------------
+// --- Picture → character set + screen map -----------------------------------------
 //
 // A 320 × 200 picture is cut into 40 × 25 cells of 8 × 8 pixels. Every cell
 // becomes a character; equal characters are stored once. When more than the
@@ -307,7 +307,7 @@ func asmBytes(w *strings.Builder, label, comment string, data []byte, per int) {
 func (cm *CharMap) DataACME(name string) string {
 	var w strings.Builder
 	f := cm.Font
-	fmt.Fprintf(&w, "; %s – character set, screen map and colors (made with C64 DPainter)\n", name)
+	fmt.Fprintf(&w, "; %s – character set, screen map and colors (made with C64 TopDown GM)\n", name)
 	mode := "hires"
 	if f.Multi {
 		mode = "multicolor"
@@ -330,7 +330,7 @@ func (cm *CharMap) DataACME(name string) string {
 // !source (inline: the data text is put in its place).
 func (cm *CharMap) ProgramACME(name, dataFile string, inline string) string {
 	var w strings.Builder
-	fmt.Fprintf(&w, "; %s – shows a picture made of characters (made with C64 DPainter)\n", name)
+	fmt.Fprintf(&w, "; %s – shows a picture made of characters (made with C64 TopDown GM)\n", name)
 	fmt.Fprintf(&w, "; assemble: acme --cpu 6510 --format cbm --outfile %s.prg %s.asm\n", name, name)
 	w.WriteString("; Space resets the C64.\n\n!cpu 6510\n* = $0801\n")
 	w.WriteString("        !byte $0b,$08,$ea,$07,$9e,$32,$30,$36,$31,$00,$00,$00 ; 2026 SYS2061\n\n* = $080d\n")

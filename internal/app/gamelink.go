@@ -2,23 +2,21 @@ package app
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/game"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/game"
 )
 
 // --- C64 TopDown GM: the PETSCII, sprite and character editors inside the game editor ----------
 //
-// The three full-window editors of C64 DPainter open on top of the game editor (they come
-// first in fullEditorFrame) and lead back to it when they are closed. Opened "for the game"
+// The three full-window editors open on top of the game editor (they come first in
+// frameOnce) and lead back to it when they are closed. Opened "for the game"
 // they are linked: they get a copy of the game's data and give it back when they are closed
 // (one undo step in the game editor):
 //   - sprite editor:     the sprites of the game (and multicolour 1 and 2)
-//   - character editor:  the first 256 characters of the map (the font editor of C64 DPainter)
+//   - character editor:  the first 256 characters of the map
 //   - PETSCII editor:    the HUD when it is at the top or bottom (C64 letters and graphics)
-// Opened "free" they work on their own files, as in C64 DPainter.
+// Opened "free" they work on their own files.
 
 const (
 	linkNone = iota
@@ -27,22 +25,8 @@ const (
 	linkHUD
 )
 
-// sprMax: the most sprites the sprite editor holds (more in the game editor: the game has room for 158).
-var sprMax = c64.MaxSprites
-
-func init() {
-	if StartTool == "game" {
-		sprMax = game.MaxSprites
-		// settings of their own, apart from C64 DPainter
-		SettingsPath = func() string {
-			d, err := os.UserConfigDir()
-			if err != nil {
-				return ""
-			}
-			return filepath.Join(d, "C64TopDownGM", "settings.json")
-		}
-	}
-}
+// sprMax: the most sprites the sprite editor holds (the game has room for 158).
+var sprMax = game.MaxSprites
 
 // gameLinked tells whether an editor (linkSprites, linkChars, linkHUD) is linked to the game.
 func (a *App) gameLinked(k int) bool {
@@ -62,7 +46,7 @@ func (a *App) gameLinked(k int) bool {
 
 // edTitle: the title of an editor, with what it is linked to.
 func (a *App) edTitle(title string, k int) string {
-	if k == linkChars && StartTool == "game" {
+	if k == linkChars {
 		title = "Character editor"
 	}
 	if a.gameLinked(k) {
@@ -80,18 +64,11 @@ func (a *App) edTitle(title string, k int) string {
 
 // edCloseLabel: the close item of an editor ("Back to the game editor" in the game editor).
 func (a *App) edCloseLabel(label string) string {
-	if a.ge != nil && a.ge.open {
-		return "Back to the game editor"
-	}
-	return label
+	return "Back to the game editor"
 }
 
 // edClosed: an editor has been closed; give linked data back, tell where we are.
 func (a *App) edClosed(k int) {
-	if a.ge == nil || !a.ge.open {
-		a.setStatus("Back to the picture")
-		return
-	}
 	if a.gameLinked(k) {
 		if a.gameLinkBack(k) {
 			a.setStatus(T("Changes taken into the game (undo: Ctrl+Z)"))
@@ -357,10 +334,5 @@ func gameDropMissingSprites(p *game.Project) {
 	}
 }
 
-// gameCloseLabel: closing the game editor quits C64 TopDown GM.
-func gameCloseLabel() string {
-	if StartTool == "game" {
-		return "Quit"
-	}
-	return "Close the game editor"
-}
+// gameCloseLabel: closing the game editor quits the program.
+func gameCloseLabel() string { return "Quit" }

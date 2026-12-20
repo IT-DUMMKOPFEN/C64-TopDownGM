@@ -1,6 +1,6 @@
 package app
 
-import "c64dpainter/internal/gfx"
+import "c64topdowngm/internal/gfx"
 
 // Theme enthält alle Farben der Oberfläche.
 type Theme struct {

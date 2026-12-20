@@ -56,11 +56,6 @@ func (f *Font) RefROM() []byte {
 	return CharsetUpper
 }
 
-// Pixel reports whether pixel (x, y) of character c is set.
-func (f *Font) Pixel(c, x, y int) bool {
-	return f.Data[(c&255)*8+y]&(0x80>>x) != 0
-}
-
 // SetPixel changes one pixel.
 func (f *Font) SetPixel(c, x, y int, on bool) {
 	i := (c&255)*8 + y
@@ -359,7 +354,7 @@ func (f *Font) Marshal() ([]byte, error) {
 func LoadFont(data []byte) (*Font, error) {
 	var ff fontFile
 	if err := json.Unmarshal(data, &ff); err != nil || ff.Format != fontFormat {
-		return nil, errors.New("not a C64 DPainter font file")
+		return nil, errors.New("not a .c64font file")
 	}
 	d, err := hex.DecodeString(ff.Data)
 	if err != nil {
@@ -420,7 +415,7 @@ func (f *Font) ACME(name string, addr int) string {
 	var w strings.Builder
 	label := asmLabel(name)
 	tw, th := f.TileSize()
-	fmt.Fprintf(&w, "; Character set %q – made with C64 DPainter\n", name)
+	fmt.Fprintf(&w, "; Character set %q – made with C64 TopDown GM\n", name)
 	if f.Multi {
 		w.WriteString("; 256 characters, multicolor (4 × 8 double wide pixels), 2048 bytes\n")
 		w.WriteString("; bit pairs: %00 $d021, %01 $d022, %10 $d023, %11 character color (color RAM 8-15)\n")

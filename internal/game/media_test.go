@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"c64dpainter/internal/asm6502"
-	"c64dpainter/internal/c64emu"
+	"c64topdowngm/internal/asm6502"
+	"c64topdowngm/internal/c64emu"
 )
 
 func fakeSID(load int) ([]byte, int) {

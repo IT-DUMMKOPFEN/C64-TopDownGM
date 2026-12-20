@@ -1,16 +1,15 @@
 package app
 
 import (
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
-// --- The look of the main window for the full-window tools (1.1) -------------------
+// --- The window parts of the editors ----------------------------------------------
 //
-// The PETSCII, sprite and font editor use the same parts as the paint
-// program: a menu bar with drop-down menus, the light / dark switch and the
-// help button, side panels with foldable sections, a column of tool icons on
-// the right and the status bar.
+// The game editor and the PETSCII, sprite and character editors use the same parts: a menu bar
+// with drop-down menus, the language, light / dark and help buttons, side panels with foldable
+// sections, a column of tool icons on the right and the status bar.
 
 const edMenuH, edStatusH, edToolsW, edLeftW, edRightW = 24, 24, 70, 236, 300
 
@@ -97,7 +96,9 @@ func (a *App) edPanel(id string, r gfx.Rect, left bool, body func(x, y, w int) i
 	}
 	w := r.W - 22
 	a.edPanelR = r
+	a.ui.panel = id
 	y := body(x, r.Y-scroll, w)
+	a.ui.panel = ""
 	a.edContent[id] = y + scroll - r.Y + 8
 	if a.edContent[id] > r.H {
 		track := gfx.Rect{X: r.Right() - 8, Y: r.Y + 2, W: 5, H: r.H - 4}
@@ -117,7 +118,7 @@ func (a *App) edPanel(id string, r gfx.Rect, left bool, body func(x, y, w int) i
 }
 
 // edSection draws a foldable section header in the current panel. key keeps
-// the folded state apart from the paint program's sections; ctrlW is the
+// the folded state of each section; ctrlW is the
 // width of controls on the right of the header. It returns the y below the
 // header and whether the section is open.
 func (a *App) edSection(key, title string, y, ctrlW int) (int, bool) {
@@ -211,7 +212,7 @@ func (a *App) edStatus(r gfx.Rect, left, mid, right string) {
 	m.TextL(f, gfx.Rect{X: r.X + 8, Y: r.Y, W: end - r.X - 8, H: r.H}, gfx.Elide(f, left, end-r.X-18), th.Text)
 }
 
-// edCanvasBack fills the work area like the paint program's background.
+// edCanvasBack fills the work area behind the canvas.
 func (a *App) edCanvasBack(r gfx.Rect) {
 	a.img.Fill(r, a.th.Bg)
 }

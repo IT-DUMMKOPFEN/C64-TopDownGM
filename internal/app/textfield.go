@@ -1,8 +1,8 @@
 package app
 
 import (
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
 // --- Text field ----------------------------------------------------------------------
@@ -19,12 +19,6 @@ type textField struct {
 	scroll int // horizontal scroll in pixels
 	maxLen int // 0 = no limit
 	drag   bool
-}
-
-func newTextField(s string, maxLen int) *textField {
-	t := &textField{text: []rune(s), maxLen: maxLen, focus: true}
-	t.SelectAll()
-	return t
 }
 
 func (t *textField) String() string { return string(t.text) }
@@ -158,6 +152,7 @@ func (t *textField) Draw(a *App, id string, r gfx.Rect) bool {
 	m := a.img
 	th := a.th
 	f := font.UI
+	u.mark(id, r)
 	m.Fill(r, th.Popup)
 	if t.focus {
 		m.Frame(r, th.Accent)

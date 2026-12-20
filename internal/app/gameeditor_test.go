@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"c64dpainter/internal/asm6502"
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/game"
+	"c64topdowngm/internal/asm6502"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/game"
 )
 
 func shotApp(a *App, path string) {
@@ -87,7 +87,7 @@ func TestGameEditor(t *testing.T) {
 	shotApp(a, os.Getenv("GE_SHOT2"))
 	// test in the emulator
 	a.gameTest()
-	d, ok := a.modal.(*mapViewerDialog)
+	d, ok := a.modal.(*emuDialog)
 	if !ok {
 		t.Fatalf("no test dialog (%s)", e.report)
 	}

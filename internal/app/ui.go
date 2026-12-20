@@ -3,8 +3,8 @@ package app
 import (
 	"fmt"
 
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
 // Tasten (Buchstaben und Ziffern = ASCII-Großbuchstabe, Sondertasten ab 0x1000).
@@ -92,6 +92,23 @@ type UI struct {
 	dragStartVal   int
 	dragStartX     int
 	wheelUsed      bool
+	// where the widgets were drawn in this frame (for the tutorial's highlight)
+	marks map[string]uiMark
+	panel string // the side panel being drawn
+}
+
+// uiMark: a widget's rectangle, the visible area around it and its side panel.
+type uiMark struct {
+	r, clip gfx.Rect
+	panel   string
+}
+
+// mark remembers where a widget is drawn.
+func (u *UI) mark(id string, r gfx.Rect) {
+	if u.marks == nil {
+		u.marks = map[string]uiMark{}
+	}
+	u.marks[id] = uiMark{r, u.img.Clip, u.panel}
 }
 
 func (u *UI) hover(r gfx.Rect) bool {
@@ -127,6 +144,7 @@ func (u *UI) bevelBox(r gfx.Rect, fill uint32, down bool) {
 
 // press prüft Drücken/Loslassen; liefert (geklickt, gedrückt gehalten).
 func (u *UI) press(id string, r gfx.Rect, btn int) (clicked, held bool) {
+	u.mark(id, r)
 	h := u.hover(r)
 	if h && u.in.Pressed[btn] && u.active == "" {
 		u.active = fmt.Sprintf("%s#%d", id, btn)
@@ -151,6 +169,7 @@ func (u *UI) Button(id string, r gfx.Rect, label string) bool {
 func (u *UI) ButtonEx(id string, r gfx.Rect, label string, selected, enabled bool) bool {
 	th := u.th
 	clicked, held := false, false
+	u.mark(id, r)
 	if enabled {
 		clicked, held = u.press(id, r, 0)
 	}
@@ -295,6 +314,7 @@ func (u *UI) Spinner(id string, r gfx.Rect, val, lo, hi, step int, unit string) 
 		val += step
 	}
 	mid := gfx.Rect{X: r.X + bw, Y: r.Y, W: r.W - 2*bw, H: r.H}
+	u.mark(id, r)
 	u.img.Fill(mid, th.PanelAlt)
 	u.img.Frame(mid, th.BtnBorder)
 	if u.hover(mid) && u.in.Wheel != 0 && !u.wheelUsed {

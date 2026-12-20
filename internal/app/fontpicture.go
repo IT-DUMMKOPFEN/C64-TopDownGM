@@ -5,12 +5,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
-// --- Font editor: picture → character set + screen map (1.1) -----------------------
+// --- Character editor: picture → character set + screen map -----------------------
 //
 // A 320 × 200 picture (an image file or the current picture) becomes a
 // character set plus a 40 × 25 map and the cell colors. Equal characters are
@@ -36,8 +36,8 @@ type fntPicDialog struct {
 func (a *App) fntOpenPicImport() {
 	d := &fntPicDialog{name: "picture", bgAuto: true, mcAuto: true, fit: c64.FitContain}
 	d.o = c64.CharMapOptions{Multi: a.fnt.f.Multi, BG: -1, MC1: -1, MC2: -1, Limit: 256}
-	// start with the current picture
-	d.src = c64.ResampleScreen(a.pic.ToImage(a.pal, c64.PNG320), c64.FitStretch)
+	// start with the title picture of the game
+	d.src = c64.ResampleScreen(a.pictureImage(), c64.FitStretch)
 	a.modal = d
 }
 
@@ -134,8 +134,8 @@ func (d *fntPicDialog) Draw(a *App, r gfx.Rect) {
 	if u.Button("fp_load", gfx.Rect{X: x, Y: y, W: bw, H: 24}, "Load image …") {
 		a.later(func() { d.loadImage(a) })
 	}
-	if u.Button("fp_pic", gfx.Rect{X: x + bw + 4, Y: y, W: bw, H: 24}, "Current picture") {
-		d.src = c64.ResampleScreen(a.pic.ToImage(a.pal, c64.PNG320), c64.FitStretch)
+	if u.Button("fp_pic", gfx.Rect{X: x + bw + 4, Y: y, W: bw, H: 24}, "Title picture") {
+		d.src = c64.ResampleScreen(a.pictureImage(), c64.FitStretch)
 		d.name = "picture"
 		d.key = ""
 	}

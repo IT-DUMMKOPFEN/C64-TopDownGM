@@ -1,16 +1,10 @@
 package app
 
 import (
-	"fmt"
 	"os"
-	"path/filepath"
-	"regexp"
-	"strconv"
-	"strings"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
 // --- Working folder and quick save (F2) ----------------------------------------------
@@ -43,29 +37,6 @@ func (a *App) setWorkDir(d string) {
 	a.set.LastDir = d
 	a.saveSettings()
 	a.setStatus("Working folder: " + d)
-}
-
-// askWorkDir shows the working folder window (only when the front end can
-// choose folders). then runs after it was closed.
-func (a *App) askWorkDir(then func()) {
-	if _, ok := a.host.(FolderChooser); !ok {
-		if then != nil {
-			then()
-		}
-		return
-	}
-	a.menuOpen = -1
-	a.modal = &workDirDialog{dir: a.workDir(), then: then}
-}
-
-func (a *App) chooseWorkDir() {
-	fc, ok := a.host.(FolderChooser)
-	if !ok {
-		return
-	}
-	if d, ok := fc.ChooseFolder("Choose the working folder", a.workDir()); ok && d != "" {
-		a.setWorkDir(d)
-	}
 }
 
 type workDirDialog struct {
@@ -123,60 +94,4 @@ func (d *workDirDialog) Draw(a *App, r gfx.Rect) {
 	if u.ButtonEx("wd_ok", gfx.Rect{X: r.Right() - 120, Y: by, W: 120, H: 28}, "OK", true, true) {
 		d.ok(a)
 	}
-}
-
-var quickRe = regexp.MustCompile(`^(.*)_(\d{4,})\.png$`)
-
-// quickBase returns the file name stem for quick saves.
-func (a *App) quickBase() string {
-	if p := a.filePath[a.page]; p != "" {
-		b := strings.TrimSuffix(filepath.Base(p), filepath.Ext(p))
-		if m := quickRe.FindStringSubmatch(filepath.Base(p)); m != nil {
-			b = m[1]
-		}
-		if b != "" {
-			return b
-		}
-	}
-	return "picture"
-}
-
-// nextQuickPath finds the next free numbered file name in the folder.
-func nextQuickPath(dir, base string) string {
-	n := 0
-	if ents, err := os.ReadDir(dir); err == nil {
-		for _, e := range ents {
-			m := quickRe.FindStringSubmatch(e.Name())
-			if m == nil || !strings.EqualFold(m[1], base) {
-				continue
-			}
-			if v, err := strconv.Atoi(m[2]); err == nil && v > n {
-				n = v
-			}
-		}
-	}
-	for {
-		n++
-		p := filepath.Join(dir, fmt.Sprintf("%s_%04d.png", base, n))
-		if _, err := os.Stat(p); err != nil {
-			return p
-		}
-	}
-}
-
-// quickSave (F2) saves the picture as a numbered PNG (320 × 200) into the
-// working folder.
-func (a *App) quickSave() {
-	a.commitOrCancelForHistory()
-	dir := a.workDir()
-	p := nextQuickPath(dir, a.quickBase())
-	data, err := a.pic.SavePNG(a.pal, c64.PNG320)
-	if err == nil {
-		err = a.host.WriteFile(p, data)
-	}
-	if err != nil {
-		a.host.Info(AppName, "Quick save failed:\n"+err.Error())
-		return
-	}
-	a.setStatus("Saved " + filepath.Base(p) + " in " + dir)
 }

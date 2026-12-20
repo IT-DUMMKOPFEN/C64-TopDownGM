@@ -1,11 +1,11 @@
-C64 DPainter for macOS ({CPU}, macOS 11 or newer)
+C64 TopDown GM for macOS ({CPU}, macOS 11 or newer)
 {OTHER}
 
-1. Drag "C64 DPainter.app" into your Applications folder.
+1. Drag "C64 TopDown GM.app" into your Applications folder.
 2. The app is not notarized by Apple, so macOS blocks it the first time.
    Open Terminal and run this once:
 
-       xattr -cr "/Applications/C64 DPainter.app"
+       xattr -cr "/Applications/C64 TopDown GM.app"
 
    Then start the app normally.
 

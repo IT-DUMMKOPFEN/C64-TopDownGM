@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
-// --- PETSCII editor: window in the look of the paint program (1.1) ---------------
+// --- PETSCII editor: the window -----------------------------------------------------
 
 func (a *App) petFrame() {
 	e := a.pet
@@ -94,7 +94,7 @@ func (a *App) petMenus() []*Menu {
 	return []*Menu{
 		{Title: "File", Items: []MenuItem{
 			item("New (empty screen)", "", func() { a.later(a.petNew) }),
-			item("Convert the picture or an image …", "", func() { a.later(a.petOpenConvert) }),
+			item("Convert the title picture or an image …", "", func() { a.later(a.petOpenConvert) }),
 			item("Open … (.petmate)", "Ctrl+O", func() { a.later(a.petOpen) }),
 			item("Save … (.petmate)", "Ctrl+S", func() { a.later(a.petSave) }),
 			sep(),

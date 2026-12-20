@@ -1,20 +1,10 @@
 package charmap
 
 import (
-	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"strings"
 )
-
-// CharPad project files (.ctm). Versions 4 and 5 come from CharPad 2.x, version 9
-// from CharPad Pro / CharPad Free 2.8. The layout follows the loader of VChar64
-// (Ricardo Quesada, Apache License 2.0); reading and writing are our own code.
-//
-// The map of a project is made of characters. A CharPad file with blocks stores
-// a map of block numbers; on loading it is expanded into characters, on saving
-// it is cut into blocks again (see CutTiles).
 
 // Report tells what happened when a file was read.
 type Report struct {
@@ -104,7 +94,7 @@ func build(rep *Report, chars []byte, nChars int, charCol []byte, tw, th int, ti
 	if mw < 1 || mh < 1 {
 		return nil, errors.New("the map has no size")
 	}
-	p := &Project{BG: bg & 15, Border: border & 15, Empty: 32, TileW: 1, TileH: 1, Multi: rep.Multi, MC1: mc1 & 15, MC2: mc2 & 15, Game: DefaultGame()}
+	p := &Project{BG: bg & 15, Border: border & 15, Empty: 32, TileW: 1, TileH: 1, Multi: rep.Multi, MC1: mc1 & 15, MC2: mc2 & 15}
 	nChars = min(nChars, MaxChars)
 	p.SetCount(nChars)
 	for i := range p.CharFlags {
@@ -430,189 +420,6 @@ func readCTM9(data []byte, rep *Report) (*Project, error) {
 		p.TileFlags, p.TileNames = tags, names
 	}
 	return p, err
-}
-
-// CutTiles cuts the map into blocks of the block size: the blocks of the project are used
-// where they fit, other parts become new blocks (appended). The map is padded with empty
-// cells to whole blocks. It returns the blocks, the map of block numbers (mw × mh) and the
-// number of new blocks.
-func (p *Project) CutTiles() (tiles [][]uint16, mapv []int, mw, mh, added int) {
-	tw, th := p.TileW, p.TileH
-	mw, mh = (p.W+tw-1)/tw, (p.H+th-1)/th
-	index := map[string]int{}
-	key := func(t []uint16) string {
-		b := make([]byte, 2*len(t))
-		for i, c := range t {
-			b[2*i], b[2*i+1] = byte(c), byte(c>>8)
-		}
-		return string(b)
-	}
-	for k, t := range p.Tiles {
-		tiles = append(tiles, append([]uint16(nil), t...))
-		if _, ok := index[key(t)]; !ok {
-			index[key(t)] = k
-		}
-	}
-	mapv = make([]int, mw*mh)
-	cell := make([]uint16, tw*th)
-	for my := 0; my < mh; my++ {
-		for mx := 0; mx < mw; mx++ {
-			for y := 0; y < th; y++ {
-				for x := 0; x < tw; x++ {
-					cell[y*tw+x] = p.At(mx*tw+x, my*th+y)
-				}
-			}
-			ck := key(cell)
-			k, ok := index[ck]
-			if !ok {
-				k = len(tiles)
-				tiles = append(tiles, append([]uint16(nil), cell...))
-				index[ck] = k
-				added++
-			}
-			mapv[my*mw+mx] = k
-		}
-	}
-	return
-}
-
-// WriteCTM writes the project as a CharPad file of version 5 or 9 (hires, one colour per
-// character). With blocks larger than 1×1 the map is saved as blocks (see CutTiles), otherwise
-// as characters. added is the number of blocks that were made from the map.
-func (p *Project) WriteCTM(version int) (data []byte, added int, err error) {
-	n := p.UsedChars()
-	if version == 5 && n > SetChars {
-		if p.Wide() {
-			return nil, 0, fmt.Errorf("CharPad 5 holds at most 256 characters, the map uses %d: save as CharPad 9", p.HighChar()+1)
-		}
-		n = SetChars // the characters above 255 are not used: CharPad 2.x gets one set
-	}
-	useTiles := p.TileW*p.TileH > 1
-	var tiles [][]uint16
-	var mapv []int
-	mw, mh := p.W, p.H
-	if useTiles {
-		tiles, mapv, mw, mh, added = p.CutTiles()
-		if len(tiles) > 65536 {
-			return nil, 0, errors.New("more than 65536 blocks")
-		}
-	} else {
-		mapv = make([]int, len(p.Map))
-		for i, c := range p.Map {
-			mapv[i] = int(c)
-		}
-	}
-	var b bytes.Buffer
-	u16 := func(v int) { binary.Write(&b, binary.LittleEndian, uint16(v)) }
-	if n > p.N() { // characters used on the map beyond the set: grow the set of a copy
-		q := p.Clone()
-		q.SetCount(n)
-		p = q
-	}
-	chars := func() {
-		for i := 0; i < n; i++ {
-			b.Write(p.Chars[i][:])
-		}
-	}
-	tileData := func() {
-		for _, t := range tiles {
-			for _, c := range t {
-				u16(int(c))
-			}
-		}
-	}
-	mapData := func() {
-		for _, v := range mapv {
-			u16(v)
-		}
-	}
-	switch version {
-	case 5:
-		b.WriteString("CTM")
-		b.WriteByte(5)
-		b.Write([]byte{p.BG & 15, p.MC1 & 15, p.MC2 & 15, 14}) // background, MC1, MC2, colour RAM
-		b.WriteByte(2)                                         // colour per character
-		flags := byte(0)
-		if useTiles {
-			flags = 1 // tile system, not expanded
-		}
-		if p.Multi {
-			flags |= 4
-		}
-		b.WriteByte(flags)
-		u16(n - 1)
-		if useTiles {
-			u16(len(tiles) - 1)
-			b.Write([]byte{byte(p.TileW), byte(p.TileH)})
-		} else {
-			u16(0)
-			b.Write([]byte{0, 0})
-		}
-		u16(mw)
-		u16(mh)
-		chars()
-		for i := 0; i < n; i++ {
-			b.WriteByte(p.Colors[i]&15 | p.CharFlag(uint16(i))<<4) // attribute: material, colour
-		}
-		if useTiles {
-			tileData()
-		}
-		mapData()
-	case 9:
-		b.WriteString("CTM")
-		b.WriteByte(9)
-		mode := byte(0) // hires text mode
-		if p.Multi {
-			mode = 1 // multicolour text mode
-		}
-		b.WriteByte(mode)
-		b.WriteByte(2) // colour per character
-		flags := byte(0)
-		if useTiles {
-			flags = 1
-		}
-		b.WriteByte(flags)
-		u16(max(p.TileW, 1)) // flexi grid
-		u16(max(p.TileH, 1))
-		b.WriteByte(0)
-		b.Write([]byte{p.BG & 15, p.MC1 & 15, p.MC2 & 15, 0}) // $D021..$D024
-		b.Write([]byte{14, 0, 0})                             // project colours (not used with colour per character)
-		idx := 0
-		mark := func() { b.Write([]byte{0xDA, 0xB0 | byte(idx)}); idx++ }
-		mark()
-		u16(n - 1)
-		chars()
-		mark()
-		for i := 0; i < n; i++ {
-			b.WriteByte(p.CharFlag(uint16(i)) & 15) // materials
-		}
-		mark()
-		for i := 0; i < n; i++ {
-			b.WriteByte(p.Colors[i] & 15)
-		}
-		if useTiles {
-			mark()
-			u16(len(tiles) - 1)
-			b.Write([]byte{byte(p.TileW), byte(p.TileH)})
-			tileData()
-			mark()
-			for k := range tiles { // tags: the 8 flags of each block
-				b.WriteByte(p.TileFlag(k))
-			}
-			mark()
-			for k := range tiles { // names, each ends with 0
-				b.WriteString(strings.ReplaceAll(p.TileName(k), "\x00", ""))
-				b.WriteByte(0)
-			}
-		}
-		mark()
-		u16(mw)
-		u16(mh)
-		mapData()
-	default:
-		return nil, 0, fmt.Errorf("CharPad version %d cannot be written (5 and 9 can)", version)
-	}
-	return b.Bytes(), added, nil
 }
 
 // highNibbles: the materials of CharPad 2.x attribute bytes.

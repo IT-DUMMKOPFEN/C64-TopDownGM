@@ -2,16 +2,11 @@
 package gfx
 
 import (
-	"image"
-	"image/color"
-
-	"c64dpainter/internal/font"
+	"c64topdowngm/internal/font"
 )
 
 // Rect ist ein Rechteck mit X,Y,W,H.
 type Rect struct{ X, Y, W, H int }
-
-func R(x, y, w, h int) Rect { return Rect{x, y, w, h} }
 
 func (r Rect) Contains(x, y int) bool {
 	return x >= r.X && y >= r.Y && x < r.X+r.W && y < r.Y+r.H
@@ -287,18 +282,6 @@ func Elide(f *font.Face, s string, w int) string {
 	return ""
 }
 
-// ToRGBA wandelt in ein image.RGBA (für PNG-Tests).
-func (m *Image) ToRGBA() *image.RGBA {
-	im := image.NewRGBA(image.Rect(0, 0, m.W, m.H))
-	for y := 0; y < m.H; y++ {
-		for x := 0; x < m.W; x++ {
-			r, g, b := Split(m.Pix[y*m.W+x])
-			im.SetRGBA(x, y, color.RGBA{uint8(r), uint8(g), uint8(b), 255})
-		}
-	}
-	return im
-}
-
 func abs(a int) int {
 	if a < 0 {
 		return -a
@@ -320,13 +303,5 @@ func (m *Image) FrameA(r Rect, c uint32, a int) {
 		if r.W > 1 {
 			m.FillA(Rect{X: r.Right() - 1, Y: r.Y + 1, W: 1, H: r.H - 2}, c, a)
 		}
-	}
-}
-
-// Blit copies an image to (x, y), clipped.
-func (m *Image) Blit(src *Image, x, y int) {
-	r := Rect{X: x, Y: y, W: src.W, H: src.H}.Intersect(m.Clip)
-	for yy := r.Y; yy < r.Bottom(); yy++ {
-		copy(m.Pix[yy*m.W+r.X:yy*m.W+r.Right()], src.Pix[(yy-y)*src.W+r.X-x:])
 	}
 }

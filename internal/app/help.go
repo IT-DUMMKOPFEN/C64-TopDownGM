@@ -3,9 +3,9 @@ package app
 import (
 	"strings"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
 type helpDialog struct {
@@ -19,9 +19,6 @@ type helpDialog struct {
 }
 
 func (a *App) openHelp(topic string) {
-	if strings.HasPrefix(topic, "tool_") {
-		topic = "tools"
-	}
 	if topic == "" {
 		topic = "start"
 		if h, ok := a.modal.(*helpDialog); ok {
@@ -73,7 +70,8 @@ func (h *helpDialog) back() {
 }
 
 func (h *helpDialog) Draw(a *App, r gfx.Rect) {
-	defer a.trOff()()
+	// the help texts and topic titles exist in both languages: no translation for them
+	tr.off++
 	u := &a.ui
 	m := a.img
 	th := a.th
@@ -157,7 +155,8 @@ func (h *helpDialog) Draw(a *App, r gfx.Rect) {
 		ty := tr.Y + (tr.H-thh)*h.scroll/max(1, maxS)
 		m.Fill(gfx.Rect{X: tr.X, Y: ty, W: tr.W, H: thh}, th.Accent)
 	}
-	// Fußzeile
+	tr.off--
+	// footer
 	by := r.Bottom() - 26
 	if u.ButtonEx("h_back", gfx.Rect{X: r.X - 4, Y: by, W: 100, H: 28}, "← Back", false, len(h.history) > 0) {
 		h.back()
@@ -359,76 +358,24 @@ func renderHelp(a *App, h *helpDialog, body string, x, y, w int) int {
 				h.go2(id)
 			}
 			y += font.Body.Height + 8
-		case t == "@cells":
-			flush()
-			y = drawCellDiagram(a, x, y, w)
 		case t == "@palette":
 			flush()
 			y = drawPaletteTable(a, x, y, w)
-		case t == "@tools":
+		case t == "@tutorial":
 			flush()
-			y = drawToolTable(a, x, y, w)
+			bw := font.UIB.Width(T("Start the tutorial")) + 40
+			br := gfx.Rect{X: x, Y: y, W: bw, H: 30}
+			if u.ButtonEx("h_tut", br, T("Start the tutorial"), true, true) {
+				a.closeModal(false)
+				a.later(a.startTutorial)
+			}
+			y += 42
 		default:
 			para = append(para, t)
 		}
 	}
 	flush()
 	return y
-}
-
-// drawCellDiagram zeigt, wie eine 4×8-Zelle aus Bitpaaren ihre Farben bezieht.
-func drawCellDiagram(a *App, x, y, w int) int {
-	m := a.img
-	th := a.th
-	pal := a.pal
-	// Beispielzelle
-	cols := [4]uint8{0, 2, 7, 5} // Schwarz, Rot, Gelb, Grün
-	pattern := []string{
-		"0110",
-		"1221",
-		"1221",
-		"0330",
-		"0330",
-		"3333",
-		"0120",
-		"1001",
-	}
-	ps := 22
-	gx, gy := x, y+4
-	for yy, row := range pattern {
-		for xx, ch := range row {
-			s := int(ch - '0')
-			r := gfx.Rect{X: gx + xx*ps*2, Y: gy + yy*ps, W: ps * 2, H: ps}
-			m.Fill(r, pal.Colors[cols[s]])
-			m.Frame(r, th.Border)
-			tc := uint32(0xFFFFFF)
-			if luma(pal.Colors[cols[s]]) > 140 {
-				tc = 0
-			}
-			m.TextC(font.Mono, r, []string{"00", "01", "10", "11"}[s], tc)
-		}
-	}
-	// Legende
-	lx := gx + 4*ps*2 + 30
-	ly := gy
-	leg := []struct{ bits, src, note string }{
-		{"%00", "Background $D021", "the same for the whole picture"},
-		{"%01", "Screen RAM bits 4–7", "free choice per cell"},
-		{"%10", "Screen RAM bits 0–3", "free choice per cell"},
-		{"%11", "Color RAM $D800", "free choice per cell"},
-	}
-	for i, l := range leg {
-		sw := gfx.Rect{X: lx, Y: ly, W: 28, H: 28}
-		m.Fill(sw, pal.Colors[cols[i]])
-		m.Frame(sw, th.Border)
-		m.Text(font.MonoB, lx+38, ly, l.bits, th.Text)
-		m.Text(font.BodyB, lx+80, ly, l.src, th.Text)
-		m.Text(font.Body, lx+80, ly+16, l.note+" – here: "+c64.ColorNames[cols[i]], th.TextDim)
-		ly += 42
-	}
-	m.Text(font.Body, lx, ly+6, "One cell = 4 × 8 multicolor pixels = 8 × 8 screen pixels.", th.TextDim)
-	m.Text(font.Body, lx, ly+24, "40 × 25 cells make up the 160 × 200 pixel picture.", th.TextDim)
-	return gy + max(8*ps, 4*42+46) + 18
 }
 
 func drawPaletteTable(a *App, x, y, w int) int {
@@ -457,24 +404,6 @@ func gfxHex(c uint32) string {
 		c >>= 4
 	}
 	return string(b)
-}
-
-func drawToolTable(a *App, x, y, w int) int {
-	m := a.img
-	th := a.th
-	for _, tb := range a.toolButtons() {
-		box := gfx.Rect{X: x, Y: y, W: 26, H: 24}
-		m.Fill(box, th.Btn)
-		m.Frame(box, th.BtnBorder)
-		if tb.alt != "" {
-			drawSplitIcon(m, tb.icon, tb.alt, box.X+5, box.Y+4, th.Text, th.Text)
-		} else {
-			drawIcon(m, tb.icon, box.X+5, box.Y+4, th.Text, th.Accent)
-		}
-		m.Text(font.Body, x+36, y+4, tb.tip, th.Text)
-		y += 28
-	}
-	return y + 6
 }
 
 type helpTopic struct {

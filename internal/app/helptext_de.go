@@ -1,253 +1,547 @@
 package app
 
-// helpTopicsDE: die Hilfe auf Deutsch (gleiche ids wie helpTopics).
-var helpTopicsDE = joinHelp(helpDE1, helpDE2, helpDE3)
+// helpDE: die deutsche Hilfe (gleiche Themen und Auszeichnung wie helpEN).
+var helpDE = []helpTopic{
+	{id: "start", group: "Erste Schritte", title: "Willkommen", body: `
+# Willkommen bei C64 TopDown GM
 
-func joinHelp(parts ...[]helpTopic) []helpTopic {
-	var out []helpTopic
-	for _, p := range parts {
-		out = append(out, p...)
-	}
-	return out
-}
+**C64 TopDown GM** baut komplette **Draufsicht-Spiele für den Commodore 64**. Du bringst eine Karte aus CharPad und Sprites mit (oder malst sie in den eingebauten Editoren), setzt Mauern, Gegner, Story-Punkte, Türen und Pickups auf die Karte, wählst HUD, Sounds, Bilder und Musik – und bekommst ein fertiges C64-Programm (**.prg**) samt **ACME-Quelltext** (.asm).
 
-var helpDE1 = []helpTopic{
-	{id: "start", group: "Erste Schritte", title: "Erste Schritte", body: `
-# Willkommen bei C64 DPainter
+Die Karte scrollt nicht: Das Spiel zeigt sie **Raum für Raum** (Flip-Screen). Erreicht der Spieler den Rand eines Raums, erscheint der nächste Kartenabschnitt.
 
-C64 DPainter ist ein Malprogramm für Bilder in den **Bitmap-Modi** des Commodore 64: **Multicolor**, **Hires** und **Hires frei**. Alles, was du malst, hält sich automatisch an die Regeln des Grafikchips VIC-II. Was du auf dem Bildschirm siehst, kann ein echter C64 genau so anzeigen.
+## Der schnellste Einstieg
 
-Beim Start und mit **Datei → Neu** wählst du den Modus (siehe „Grafikmodi“).
+Das Tutorial baut das Spiel „PIXEL QUEST“ mit sechs Räumen Schritt für Schritt und zeigt dabei jede Funktion. Es markiert bei jedem Schritt die Stelle auf dem Bildschirm, hakt erledigte Schritte ab und kann jeden Schritt für dich erledigen.
 
-## Dein erstes Bild in fünf Schritten
+@tutorial
 
-- Wähle rechts in der Werkzeugleiste ein Werkzeug, zum Beispiel **Freihand** (Taste ` + "`D`" + `).
-- Klicke mit der **linken** Maustaste eine Farbe in der Palette unten rechts an – das ist **Farbe 1**. Die **rechte** Maustaste wählt **Farbe 2**.
-- Male mit der linken Maustaste in Farbe 1, mit der rechten in Farbe 2.
-- Das Mausrad zoomt hinein und heraus. Halte die **Leertaste** und ziehe, um die Ansicht zu verschieben.
-- Speichere mit ` + "`Strg+S`" + ` als Koala-Datei (.kla) oder nutze **Datei → Exportieren** für PNG oder ein startbares C64-Programm (.prg).
+## Ein Spiel in zehn Schritten
 
-> **Wichtig:** Jede Zelle aus 4×8 Pixeln kann höchstens 4 Farben enthalten, und eine davon ist die Hintergrundfarbe, die das ganze Bild teilt. Ist eine Zelle voll und du malst eine fünfte Farbe, blinkt die Zelle rot. Siehe „Multicolor-Regeln“.
+- **Karte**: Datei → Karte laden (CharPad .ctm).
+- **Mauern und tödliche Felder**: Zelle auswählen, „Alles Mauern“ / „Alles tödlich“.
+- **Start 1**: hier beginnt das Spiel.
+- **Testen** mit F5 – jederzeit.
+- **Sprites** und **Figuren**: Spieler, 5 Gegnerarten, Schüsse.
+- **Gegner** mit Verhalten auf die Karte.
+- **Story-Punkte**, Dialoge und Türen.
+- **HUD**: Energie, Leben, Punkte, Story-Punkt.
+- **Sounds, Bilder, Musik**.
+- **Speichern** (.c64game) und **exportieren** (.prg, .asm).
 
-{MACNOTE}
-
--> rules | Die Multicolor-Regeln verstehen
--> modes | Multicolor, Hires und Hires frei
--> import | Ein 320×200-Bild importieren und umwandeln
--> ui | Die Oberfläche im Überblick
--> keys | Alle Tastenkürzel
+-> map | Die Karte
+-> actions | Die Aktions-Ebene
+-> sprites | Sprites und Figuren
+-> enemies | Gegner-Verhalten
+-> story | Story und Dialoge
+-> hud | Das HUD
+-> media | Sounds, Bilder, Musik
+-> test | Testen und Export
+-> screen | Der Bildschirm
+-> info | Info: Version und Danksagungen
 `},
-	{id: "ui", title: "Die Oberfläche", body: `
-# Die Oberfläche
+	{id: "tutorial", title: "Das Tutorial", body: `
+# Das interaktive Tutorial
 
-Der Aufbau folgt **Deluxe Paint** und **PyDPainter**: oben die Menüleiste, rechts die Werkzeugleiste mit der Palette, in der Mitte die Zeichenfläche. Links liegt eine Seitenleiste mit allen Einstellungen (ein- und ausblenden mit ` + "`Tab`" + `).
+Das Tutorial baut **PIXEL QUEST**: einen Helden, sechs Räume (Dorf, Wald, See, Ruinen, Verlies, Halle des Schlüssels), fünf Gegnerarten, vier Story-Punkte mit Dialogen, zwei Türen, zwei Portale, Pickups, ein HUD, Titelbilder und Sounds. Dabei nutzt es jede Funktion des Programms, auch den Sprite-, Zeichen- und PETSCII-Editor, Test, Speichern und Export.
+
+@tutorial
+
+## So funktioniert es
+
+- Ein Fenster über der Karte zeigt den Schritt: worum es geht und was zu tun ist. Verschiebe es an der Titelleiste; **–** klappt es ein, **×** schließt es.
+- Die Stelle zum Klicken ist mit einem blinkenden Rahmen **markiert**: ein Knopf, ein Abschnitt einer Seitenleiste (er öffnet und scrollt sich von selbst) oder Zellen der Karte (die Karte fährt dorthin).
+- Hast du den Schritt erledigt, steht dort **Geschafft!** und „Weiter“ leuchtet. Du kannst jederzeit vor und zurück.
+- **Zeig es mir** erledigt den Schritt für dich – praktisch bei langen Arbeiten wie allen Mauern.
+- Das Tutorial merkt sich den Schritt. Schließe es, wann du willst; **Hilfe → Tutorial** macht dort weiter. **Hilfe → Tutorial von vorn beginnen** startet ein neues Tutorial-Spiel.
+
+> Das Tutorial beginnt mit einem **neuen Spiel**. Hat dein aktuelles Spiel Änderungen, wirst du vorher gefragt, ob du es speichern willst.
+
+## Die Grafiken
+
+Alle Grafiken von PIXEL QUEST wurden für C64 TopDown GM gezeichnet: 16 × 16-Kacheln (je 2 × 2 Hires-C64-Zeichen) und Figuren als Hires-Sprites. Du darfst sie frei in eigenen Spielen verwenden – ändere sie im Zeichen- und Sprite-Editor.
+`},
+	{id: "screen", title: "Der Bildschirm", body: `
+# Der Bildschirm
 
 ## Menüleiste
 
-Befehle für Datei, Bearbeiten, Auswahl, Ebenen, Pinsel, Animation, Werkzeuge und Ansicht, die Optionen (Palette, Malmodi, Farbkonflikte, Thema, Größe der Oberfläche) und diese Hilfe. Das Sonne/Mond-Symbol oben rechts wechselt zwischen hellem und dunklem Thema.
+**Datei** (neu, öffnen, speichern, Karte und Sprites laden, exportieren), **Bearbeiten** (rückgängig, wiederholen), **Ansicht** (Karte / Bildschirm mit HUD, Zoom, Test), **Werkzeuge** (Sprite-, Zeichen- und PETSCII-Editor) und **Hilfe**. Rechts: die Sprache (EN/DE), Hell/Dunkel, Hilfe und **Beenden**.
 
-## Sprache
+## Zwei Ansichten
 
-Der Knopf mit dem Sprachkürzel oben rechts (zum Beispiel **DE**) links neben dem Sonne/Mond-Symbol wählt die Sprache der Oberfläche: English, Deutsch, Español, Français, Nederlands, Italiano, Dansk, Norsk, Suomi oder Svenska. Die Wahl wird gespeichert. Die Hilfe und das Fenster „Über“ sind auf Deutsch, wenn Deutsch gewählt ist, und für alle anderen Sprachen auf Englisch.
+- **Karte und Aktionen (F2)**: die ganze Karte mit der **Aktions-Ebene** darüber. Gestrichelte Linien zeigen die Räume (Abschnitte). Farbige Buchstaben markieren Aktionen (S Start, G Ziel, E Gegner, * Story-Punkt, D Tür, + Energie, L Leben), Mauern sind schraffiert, tödliche Felder rot.
+- **Bildschirm mit HUD (F3)**: ein Raum, wie der C64 ihn zeigt, mit HUD. Hier malst du das HUD und setzt seine Felder. „Gezeigter Abschnitt“ wählt den Raum.
 
-**Optionen → Größe der Oberfläche** macht die ganze Oberfläche 100 %, 200 % oder 300 % groß; das Fenster passt sich an. Größen, die nicht auf deinen Bildschirm passen, sind ausgegraut.
+## Seitenleisten
 
-## Werkzeugleiste (rechts)
+- **Links**: was du malst – die Aktionen und ihre Einstellungen (Kartenansicht) oder HUD-Position, Zeichen und Felder (HUD-Ansicht). Mit dem Auswahl-Werkzeug: die Einstellungen der gewählten Zelle und ihr Kartenzeichen.
+- **Rechts**: das Spiel – Karte, Titel, Leben, Energie, Farben, Speicher, Sprites, Figuren, Story, Pickups und Türen, Sounds, Bilder und Musik, Test und Export.
+- Jeder Abschnitt klappt per Klick auf seinen Titel ein und aus. Die Leisten scrollen mit dem Mausrad.
 
-- Oben: zwölf **Pinsel-Vorgaben** (rund, eckig und Raute, verschiedene Größen).
-- Darunter: die **Werkzeuge**. Geteilte Knöpfe (Rechteck, Kreis, Ellipse): die obere linke Hälfte für die Umrandung, die untere rechte Hälfte für die gefüllte Form.
-- Ein **Rechtsklick** auf einen Werkzeugknopf öffnet seine Hilfe oder Einstellungen (Raster, Vorlage, Zoom, Farbverlauf).
-- Die Anzeige von **Farbe 1 / Farbe 2**. Ein Klick darauf tauscht beide Farben.
-- Die **Palette** mit den 16 C64-Farben. „B“ markiert die Hintergrundfarbe (Strg+Klick auf eine Farbe macht sie zum Hintergrund).
+## Werkzeuge (ganz rechts)
 
-## Seitenleiste (links)
+= 1  Auswahl | Zelle anklicken: ihre Aktion ändern oder alle Zellen mit ihrem Zeichen zu Mauern / tödlich machen
+= 2  Malen | die links gewählte Aktion malen (Mauern und tödliche Felder per Ziehen)
+= 3  Radierer | Aktionen entfernen (auch rechte Maustaste)
+= 4  Ränder | Rand eines Raums schließen oder öffnen: nahe am Rand klicken
+= 5  Hand | Ansicht verschieben (auch mittlere Maustaste oder Leertaste + Ziehen)
 
-- **Auswahl** (nur mit dem Auswahlwerkzeug): drehen, skalieren, scheren.
-- **Symmetrie** (solange sie an ist): Achsen und Spiegelmodus.
-- **Dither-Pinsel** / **Verschmieren** / **Schattieren** / **Farbverlauf** (nur mit diesen Werkzeugen): ihre Einstellungen.
-- **Klick auf einen Abschnittstitel** (Pinsel, Muster, Farben, Ebenen, Zelle unter der Maus, Navigator …) klappt den Abschnitt ein und aus. Das spart Platz und bringt Ruhe; bei jedem Start sind alle Abschnitte offen.
-- **Pinsel**: Form (rund, eckig, Raute, eigener), Größe 1–16, Vorschau, Einstellungen der Sprühdose.
-- **Muster**: Füllmuster für alle Werkzeuge, eine rollbare Liste mit deinen eigenen Mustern am Ende (beim Dither-Pinsel ausgeblendet).
-- **Farben**: Hintergrund ($D021), Rahmen ($D020) und das Verhalten bei Farbkonflikten.
-- **Ebenen**: die Vorlage (Ebene 1) und bis zu 15 Malebenen (Klick = darauf malen, Auge = zeigen/verbergen, **F** = freie Ebene); Knöpfe für neu, löschen, duplizieren, nach oben/unten, zusammenfügen und umbenennen.
-- **Zelle unter der Maus**: die vier Farben der Zelle und welche Bitpaare frei sind.
-- **Navigator**: das ganze Bild in klein; klicken oder ziehen wählt den sichtbaren Bereich.
+Darunter: rückgängig, wiederholen, Sprite-/Zeichen-/PETSCII-Editor (F6, F7, F8), Test (F5) und Hilfe.
 
-## Dialogfenster
+## Bewegen
 
-Alle Dialogfenster (Hilfe, Über, Palette, Raster, Import, Transformieren …) lassen sich im Programmfenster verschieben: an der **Titelleiste** ziehen. Ein **Doppelklick** auf die Titelleiste zentriert das Fenster wieder. Jedes Fenster merkt sich seinen Platz, bis du das Programm beendest.
-
-**Textfelder** (Textwerkzeug, Testtext des Schrift-Editors, das eingebaute Dateifenster): Klick setzt den Cursor, Ziehen oder ` + "`Umschalt+Pfeile`" + ` markiert, Doppelklick markiert alles; ` + "`Home`" + ` / ` + "`End`" + `, ` + "`Backspace`" + `, ` + "`Del`" + ` und ` + "`Strg+A`" + ` funktionieren wie gewohnt.
-
-Das Fenster **Drehen, skalieren und scheren** dunkelt das Bild nicht ab – du kannst es zur Seite schieben und zusehen, wie sich die Auswahl ändert.
-
-## Verlauf der Schritte
-
-**Bearbeiten → Verlauf der Schritte …** zeigt die letzten Schritte als kleine Bilder, den ältesten oben. Ein Klick auf einen Zustand geht dorthin zurück – oder wieder vor: graue Einträge sind rückgängig gemachte Schritte, die du wiederherstellen kannst. Solange du nichts Neues malst, geht kein Schritt verloren.
-
-## Statusleiste (unten)
-
-Links stehen Hinweise zum aktiven Werkzeug oder Meldungen. In der Mitte: Position, Zelle, Bitpaar und Farbe unter der Maus. Rechts: Ebene, Zoom, Palette und Konfliktmodus.
+Mausrad scrollt hoch und runter, Umschalt + Mausrad seitwärts, Strg + Mausrad zoomt (auch + und −). Die Statuszeile zeigt die Zelle unter der Maus, ihren Raum und ihre Aktion.
 `},
-	{id: "rules", title: "Multicolor-Regeln", body: `
-# Die Multicolor-Regeln
+	{id: "map", group: "Ein Spiel bauen", title: "Die Karte", body: `
+# Die Karte
 
-Im Multicolor-Bitmap-Modus hat das Bild **160 × 200 Pixel**. Jeder Pixel besteht aus zwei Bits (einem **Bitpaar**) und ist deshalb doppelt so breit wie hoch. Das Bild ist in **40 × 25 Zellen** zu je **4 × 8 Pixeln** eingeteilt.
+## CharPad-Karten
 
-Das Bitpaar eines Pixels entscheidet, **woher** seine Farbe kommt:
+**Datei → Karte laden (CharPad .ctm)** (oder der Knopf unter **Spiel**) liest ein **CharPad**-Projekt der Versionen 4, 5, 7 und 9 in **Hires** (eine Farbe pro Zeichen). Übernommen werden die Karte, die Zeichen und die Farbe jedes Zeichens. Blöcke (Tiles) werden in Zeichen aufgelöst.
 
-@cells
+- Das Spiel nutzt **einen Zeichensatz**: höchstens **256 verschiedene Zeichen** auf der Karte (235 mit HUD links oder rechts, weil Ziffern, Energiebalken und Herz dazukommen).
+- Jedes Zeichen hat **seine eigene Farbe** (Farb-RAM); Hintergrund ($D021) und Rahmen stellst du unter **Spiel** ein.
+- Das Aussehen der Zeichen änderst du jederzeit im **Zeichen-Editor** (F7).
+-> fonts | Zeichen-Editor
 
-- ` + "`%00`" + ` – Hintergrundfarbe aus Register **$D021**. Sie gilt für das ganze Bild.
-- ` + "`%01`" + ` – Bits 4–7 des passenden Bytes im **Bildschirmspeicher** (normalerweise $0400–$07E7).
-- ` + "`%10`" + ` – Bits 0–3 desselben Bytes im Bildschirmspeicher.
-- ` + "`%11`" + ` – das passende Byte im **Farb-RAM** ($D800–$DBE7).
+## Räume (Abschnitte)
 
-Also: **Jede Zelle kann höchstens 4 Farben haben** – die gemeinsame Hintergrundfarbe und drei frei gewählte Farben.
+Mit HUD oben oder unten ist ein Raum **40 × 20 Zeichen** groß, mit HUD links oder rechts **30 × 25**. Eine Karte von 120 × 40 Zeichen hat also 3 × 2 = sechs Räume. Höchstens **255 Räume**.
 
-## Wie das Programm die Regeln einhält
+- **Open World**: Der Spieler läuft an den Rändern von Raum zu Raum.
+- **Geschlossene Ränder** (Rand-Werkzeug, 4) sind Wände zwischen Räumen; mit **Zielen** und **Starts** als Ausgängen baust du Level.
+-> sections | Räume, Ränder und Level
 
-Du malst einfach mit einer der 16 Farben. Das Programm findet für jeden Pixel automatisch das passende Bitpaar:
+## Farben
 
-- Ist die Farbe die Hintergrundfarbe, wird ` + "`%00`" + ` verwendet.
-- Gehört die Farbe schon zu einem Bitpaar der Zelle, wird dieses Bitpaar verwendet.
-- Ist ein Bitpaar frei (kein anderer Pixel der Zelle benutzt es), bekommt es die neue Farbe.
-- Sonst ist die Zelle **voll**. Was dann passiert, stellst du unter „Farbkonflikte“ ein.
-
-> Übermalst du den einzigen Pixel, der eine Farbe benutzt, wird sein Bitpaar frei. So kannst du eine Farbe immer „tauschen“, indem du alle ihre Pixel in der Zelle übermalst.
-
-## Die Hintergrundfarbe ändern
-
-Die Hintergrundfarbe stellst du links unter **Farben** ein (oder ` + "`Strg`" + `+Klick auf eine Palettenfarbe). Wie auf einem echten C64 ändern sich dabei **alle** Pixel mit dem Bitpaar ` + "`%00`" + ` auf einmal.
-
--> conflict | Einstellungen für Farbkonflikte
--> tech | Technischer Hintergrund (Speicher, Register)
+@palette
 `},
-	{id: "modes", title: "Grafikmodi: Hires", body: `
-# Grafikmodi: Multicolor, Hires und Hires frei
+	{id: "actions", title: "Die Aktions-Ebene", body: `
+# Die Aktions-Ebene
 
-Beim Programmstart und mit **Datei → Neu** fragt ein Fenster nach dem Modus des neuen Bildes. Drücke **1**, **2** oder **3** oder klicke eine Karte an. Jede Seite hat ihren eigenen Modus; beim Öffnen einer Datei gilt der Modus der Datei.
+Über der Karte liegt eine zweite Ebene: **eine Aktion pro Zelle**. Wähle links eine Aktion und klicke in die Karte (Malen, 2). Mauern und tödliche Felder lassen sich ziehen. Die rechte Maustaste oder der Radierer (3) entfernt. Mit **Auswahl (1)** klickst du eine Zelle an, um ihre Einstellungen zu ändern.
 
-= Multicolor | 160 × 200 Pixel, doppelt so breit; 4 × 8-Zellen mit dem Hintergrund und 3 Farben (siehe „Multicolor-Regeln“)
-= Hires | 320 × 200 Pixel; 8 × 8-Zellen mit je **2 Farben**
-= Hires frei | 320 × 200 Pixel mit **allen 16 Farben überall**
+## Mauern und tödliche Felder aus einem Zeichen
 
-## Hires (Standard-Bitmap-Modus)
+Am schnellsten: **Auswahl (1)**, Zelle anklicken – links unter **Kartenzeichen $xx**: **Alles Mauern** oder **Alles tödlich** setzt die Aktion auf jede Zelle der Karte, die dieses Zeichen zeigt (Bäume, Wasser …). **Mauern und tödliche Felder dort entfernen** nimmt sie wieder weg. Zellen mit anderen Aktionen behalten sie.
 
-Im Standard-Bitmap-Modus des C64 ist jeder Pixel ein Bit. Jede 8 × 8-Zelle holt ihre zwei Farben aus dem Bildschirmspeicher: das obere Nibble für die gesetzten Bits, das untere für die gelöschten. Eine gemeinsame Hintergrundfarbe gibt es nicht.
+## Die Aktionen
 
-- Die Farbe **Papier** (in der Seitenleiste dort, wo Multicolor den Hintergrund zeigt) ist die Farbe leerer Pixel – wo keine Ebene etwas gemalt hat. Sie zählt als eine der zwei Farben einer Zelle, solange die Zelle noch leere Pixel hat.
-- Hat eine Zelle schon zwei Farben, wird eine dritte wie bei Multicolor behandelt: **blockieren**, **die seltenste Farbe ersetzen** oder **die ähnlichste Farbe nehmen** (Seitenleiste oder Optionen). Das Papier wird nie ersetzt; **Andere Ebenen schützen** wirkt auch hier.
-- Der Radierer entfernt einen Pixel nur, wenn die Papierfarbe noch in die Zelle passt.
-- Die Regeln zählen alle Ebenen zusammen, als wären alle sichtbar.
-- Alle Werkzeuge, Muster, die Auswahl mit allen Transformationen und der Perspektive, Text, Farbverläufe, Verschmieren, Schattieren, Symmetrie, Vorlagen und der Import funktionieren in Hires. **Auto-Dithering** und der **Dither-Pinsel** gibt es nur für Multicolor-Bilder.
+- **Mauer**: Spieler und Gegner kommen nicht darüber.
+- **Tod**: Berührung kostet sofort ein Leben.
+- **Start** (Nummer 1–32): Start 1 ist der Spielbeginn und der Ort, an den der Spieler nach einem verlorenen Leben zurückkehrt. **Zurück zu Ziel**: Wer diesen Start erneut betritt, kommt zurück zu diesem Ziel – so kann der Spieler in den Kartenteil zurück, aus dem er kam.
+- **Ziel** (Nummer 1–32): **Führt zu Start** schickt den Spieler zu diesem Start (ein anderer Kartenteil, ein „Portal“). Ein Ziel mit Start **0** gewinnt das Spiel.
+- **Gegner**: Startpunkt eines Gegners: Typ 1–5 und Verhalten. Höchstens **6 Gegner pro Raum**; sie kommen zurück, wenn der Spieler den Raum wieder betritt.
+-> enemies | Gegner-Verhalten
+- **Story-Punkt** (1–100): wirkt nur direkt nach dem Story-Punkt davor. Er zeigt seinen Dialog und öffnet die Türen seiner Nummer.
+-> story | Story und Dialoge
+- **Tür**: eine Mauer, bis Story-Punkt x erreicht ist; dann zeigt sie das Zeichen „offene Tür“.
+- **Extra-Energie** / **Extra-Leben**: einmal einsammelbar; danach zeigt die Zelle das unter **Pickups und Türen** gewählte Zeichen.
 
-## Hires frei
+> Starts, Ziele, Gegner, Story-Punkte, Türen und Pickups zählen: **36 pro Raum** (Mauern und tödliche Felder zählen nicht).
+`},
+	{id: "sections", title: "Räume, Ränder und Level", body: `
+# Räume, Ränder und Level
 
-Male mit allen 16 Farben ohne Zellregeln – praktisch für Skizzen und für Bilder, an denen du noch arbeitest. Nichts wird markiert oder blockiert; die Zellinfo in der Seitenleiste zeigt die Farben der Zelle unter der Maus.
+## Open World
 
-Beim Export für den C64 (Art Studio, Doodle, PRG) behält jede Zelle ihre zwei häufigsten Farben; die anderen Pixel bekommen die nähere der beiden. PNG und die Projektdatei behalten alle Farben. Den **Zellen-Reparaturpinsel** kannst du nutzen, um vorher selbst zu entscheiden, wo welche Farben bleiben.
+Am Anfang sind alle Ränder zwischen den Räumen **offen**. Läuft der Spieler über den Bildschirmrand und gibt es auf dieser Seite einen Raum, erscheint er.
+
+## Geschlossene Ränder
+
+Das **Rand-Werkzeug (4)**: nahe am Rand eines Raums klicken. Eine **rote Linie** zeigt einen geschlossenen Rand – dort ist Schluss. Ein weiterer Klick öffnet ihn. Das Schließen gilt für beide Seiten (der Nachbarraum bekommt denselben Rand). Die äußeren Kartenränder sind immer geschlossen.
+
+## Level mit Ausgängen
+
+- Ein Level ist eine Gruppe von Räumen mit geschlossenen Rändern darum.
+- Sein **Ausgang** ist ein **Ziel**, das zum **Start** des nächsten Levels führt.
+- Ein Start mit **Zurück zu Ziel** lässt den Spieler zurück: Wer diesen Start betritt, kommt zum Ziel zurück.
+- Ein Ziel mit Start **0** gewinnt das Spiel.
+
+Im Tutorial ist die Halle des Schlüssels abgeschlossen; nur das Portal (Ziel 1 → Start 2) führt hinein, und Start 2 führt zurück zum Portal.
+`},
+	{id: "sprites", title: "Sprites und Figuren", body: `
+# Sprites und Figuren
+
+## Sprites
+
+**Sprites → Laden …** liest **SpritePad** (.spd, .spr), **.c64sprites** (die Dateien des Sprite-Editors) und **rohe Sprites** (.bin, .raw, .prg: 64 Bytes pro Sprite, das 64. Byte enthält Multicolor-Flag und Farbe). **Hinzufügen …** hängt weitere an. Hires- und Multicolor-Sprites lassen sich mischen; Multicolor 1 und 2 teilen sich alle Sprites.
+
+**Im Sprite-Editor malen … (F6)** öffnet den eingebauten Editor mit den Sprites des Spiels.
+-> spritesed | Sprite-Editor
+
+Das Spiel hat Platz für etwa **158 Sprites**, gespiegelte mitgezählt.
+
+## Figuren
+
+Unter **Spieler, Gegner, Schüsse** wählst du eine Figur, klickst ein Sprite in der Leiste an und dann einen Platz:
+
+- Jede Richtung (hoch, hoch rechts, rechts, runter rechts, runter, runter links, links, hoch links, **Stillstand**) hat **3 Bilder**, gespielt **1 2 3 2**.
+- Leere Plätze nehmen die Sprites einer anderen Richtung.
+- **Spiegeln**: die linken Richtungen entstehen aus den rechten.
+- **Tempo**: 1–3 Pixel pro Bild.
+- Gegner haben zusätzlich **Name**, **nötige Treffer**, **Schaden** (Energie bei Berührung), **Punkte** und **schießt auf den Spieler**.
+- **Schuss** und **Gegnerschuss**: bis zu 4 Sprites im Wechsel und das Tempo.
+
+Ohne Sprites zeigt das Spiel Kreise.
+`},
+	{id: "enemies", title: "Gegner-Verhalten", body: `
+# Gegner-Verhalten
+
+Jeder Gegner auf der Karte hat einen **Typ** (1–5: Sprites, Tempo, Treffer, Schaden, Punkte, Schießen) und ein **Verhalten**:
+
+- **Verfolgt den Spieler** – läuft auf den Spieler zu.
+- **Läuft zufällig** – läuft in zufälligen Richtungen hin und her.
+- **Läuft und wartet** – läuft zufällig und bleibt dann stehen, abwechselnd.
+- **Flieht vor dem Spieler** – läuft weg.
+- **Story (Dialog)** – steht still; Berührung wirkt wie sein **Story-Punkt** und zeigt dessen Dialog. Man kann ihn nicht abschießen – gut für einen Weisen, eine Wache oder einen Händler.
+
+Gegner vom Typ „schießt auf den Spieler“ feuern ab und zu Gegnerschüsse. Berührt der Spieler einen Gegner oder einen Gegnerschuss, kostet das Energie (er blinkt kurz und ist so lange unverwundbar).
+`},
+	{id: "story", title: "Story und Dialoge", body: `
+# Story und Dialoge
+
+## Story-Punkte
+
+Die Story ist eine Kette von Punkten **1 bis 100**. Ein Story-Punkt (auf der Karte oder eine Figur mit Verhalten „Story“) wirkt nur **direkt nach dem davor**: 2 nach 1, 3 nach 2 … Wird er erreicht,
+
+- erscheint sein **Dialog**,
+- gehen alle **Türen** seiner Nummer auf.
+
+## Dialoge
+
+Unter **Story und Dialoge** wählst du den Story-Punkt und tippst seinen Text. Der Dialog erscheint in einer Box mitten im Bild: Seiten mit **5 Zeilen à 36 Zeichen**. **Feuer** zeigt die nächste Seite. **//** beginnt eine neue Seite. Buchstaben erscheinen als Großbuchstaben; ä ö ü ß werden zu AE OE UE SS.
+
+## Türen
+
+Eine **Tür** ist eine Mauer, bis ihr Story-Punkt erreicht ist. Dann zeigt jede Türzelle das Zeichen „offene Tür“ (Pickups und Türen).
+`},
+	{id: "pickups", title: "Pickups und Türen", body: `
+# Pickups und Türen
+
+- **Extra-Energie** gibt die unter **Spiel** eingestellte Energie („Extra-Energie“).
+- **Extra-Leben** gibt ein Leben.
+- Beide gibt es **einmal**; danach zeigt die Zelle ein Ersatz-Zeichen.
+
+Unter **Pickups und Türen** wählst du für **Extra-Energie**, **Extra-Leben** und die **offene Tür** das Zeichen und die Farbe, die die Zelle danach zeigt: Knopf anklicken, dann ein Zeichen der Liste, dann eine Farbe.
+
+> Tipp: Zeichne Pickups als einzelne Zeichen (8 × 8). Ein Pickup aus 2 × 2 Zeichen braucht auf jeder seiner Zellen eine Aktion.
+`},
+	{id: "hud", title: "Das HUD", body: `
+# Das HUD
+
+Drücke **F3** (Bildschirm mit HUD). Unter **HUD-Position** wählst du:
+
+- **Oben** oder **unten**, 40 × 5 Zeichen: die **C64-Buchstaben und -Grafikzeichen** (ein eigener Zeichensatz, umgeschaltet vom Raster-Interrupt).
+- **Rechts** oder **links**, 10 × 25 Zeichen: die **Zeichen der Karte** (das Programm fügt Ziffern, Energiebalken und ein Herz hinzu).
+
+## Malen
+
+Wähle links ein Zeichen und eine Farbe und male mit dem HUD-Werkzeug (rechte Taste nimmt auf). Viel bequemer: **Im PETSCII-Editor malen … (F8)** öffnet das HUD (oben oder unten) im PETSCII-Editor an seinem Platz auf dem Bildschirm.
+-> petscii | PETSCII-Editor
+
+## Felder
+
+**Felder** füllt das Spiel: links eines wählen und ins HUD klicken (rechte Taste entfernt):
+
+- **Energiebalken** – pixelgenau, Länge 1–30.
+- **Leben (Zahl)** und **Leben (Herzen)** – ein Herz pro Leben, Länge = höchstens so viele Herzen.
+- **Punkte** – 6 Ziffern.
+- **Story-Punkt** – 3 Ziffern.
+`},
+	{id: "media", title: "Sounds, Bilder, Musik", body: `
+# Sounds, Bilder, Musik
+
+## Sounds
+
+Jedes Ereignis – Schuss, Gegner getroffen, Gegner besiegt, Spieler getroffen, Leben verloren, Extra-Energie, Extra-Leben, Tür geht auf, Story-Punkt, nächste Dialogseite, nächster Raum, Ziel – bekommt einen Sound aus der Bibliothek mit **14 fertigen Effekten**. Klick auf einen Knopf wählt den nächsten Sound („keiner“ schaltet ihn ab). Die Effekte nutzen SID-Stimme 3.
+
+## Bilder
+
+**Titel**, **Game Over** und **Gewonnen** können C64-Bilder sein: Koala, Art Studio und andere C64-Bitmap-Formate (Hires oder Multicolor). Ohne Bild zeigt das Spiel einen Textbildschirm (den Titel, „GAME OVER“, „WELL DONE!“).
+
+## Musik
+
+**Musik (SID) → Laden …** nimmt eine **PSID**-Melodie (einmal pro Bild aufgerufen, z. B. aus GoatTracker). Sie spielt im ganzen Spiel; die Engine liegt im Speicher dahinter. **Song** wählt einen Song der Melodie (0 = ihr Start-Song). Die Soundeffekte nutzen Stimme 3 – eine Melodie, die Stimme 3 frei lässt, klingt am besten.
+`},
+	{id: "memory", title: "Speicher", body: `
+# Speicher
+
+Unter **Speicher** zeigt das Programm, wie der C64-Speicher genutzt wird: **Engine**, **Zeichensätze**, **Sprites**, **Räume**, **Dialoge**, **Bilder**, **Musik** – und wie viel noch frei ist. Alles muss unter **$B000** enden.
+
+- Die Kartenansicht zeigt die **gepackte Größe jedes Raums**; die größten Räume werden aufgelistet.
+- Räume mit wiederkehrenden Objekten (Bäume, Mauern) packen gut – typisch 100–400 Bytes pro Raum.
+- Bilder brauchen am meisten (je mehrere KB); lange Dialoge summieren sich.
+
+Ist das Spiel zu groß: weniger oder ruhigere Räume, kürzere Dialoge, weniger Bilder.
+`},
+	{id: "test", title: "Testen und Export", body: `
+# Testen und Export
+
+## Testen (F5)
+
+**F5**, der Play-Knopf oder **Spiel testen** baut das Programm und startet es im **eingebauten C64-Emulator**:
+
+= Cursortasten | Joystick in Port 2
+= Strg oder Enter | Feuer (halten: zielen ohne zu laufen)
+= Esc | Test beenden
+
+## Export
+
+- **Export .prg** schreibt das fertige C64-Programm. LOAD und RUN auf dem C64 oder im Emulator (VICE).
+- **Export .asm** schreibt den kompletten **ACME-Quelltext**: acme --cpu 6510 -f cbm -o game.prg game.asm
+
+## Speichern
+
+**Datei → Speichern** (Strg+S) sichert das ganze Projekt als **.c64game** (Karte, Aktionen, Ränder, Sprites, Figuren, Story, HUD, Sounds, Bilder, Musik). Eine .c64game- oder Sprite-Datei auf das Fenster ziehen öffnet sie bzw. fügt sie hinzu.
+
+-> play | So spielt sich das Spiel
+`},
+	{id: "play", title: "So spielt sich das Spiel", body: `
+# So spielt sich das Spiel
+
+- **Titel** (Bild oder Text) – Feuer startet.
+- Der Spieler beginnt an **Start 1**. Joystick in Port 2: **8 Richtungen**. **Feuer** schießt in die Blickrichtung; solange Feuer gehalten wird, bleibt er stehen und dreht sich, so zielt er in alle 8 Richtungen.
+- Bis zu 3 Schüsse des Spielers und 3 Gegnerschüsse fliegen gleichzeitig; der **Sprite-Multiplexer** zeigt bis zu 13 Objekte.
+- Gegner und Gegnerschüsse kosten **Energie**. Keine Energie mehr oder ein **tödliches** Feld kostet ein **Leben**; der Spieler kehrt zu Start 1 zurück (oder zum letzten Start, über den er lief). Keine Leben mehr: **Game Over**.
+- Abgeschossene Gegner geben **Punkte**. **Story-Punkte** zeigen Dialoge (Feuer blättert) und öffnen Türen.
+- Am Rand eines Raums erscheint der nächste Raum (wenn der Rand offen ist). **Ziele** führen zu ihrem Start; Ziel → Start 0 heißt **gewonnen**.
+- Game Over und Gewonnen zeigen ihr Bild oder ihren Text; Feuer führt zurück zum Titel.
+`},
+	{id: "spritesed", group: "Eingebaute Editoren", title: "Sprite-Editor", body: `
+# Sprite-Editor
+
+**Werkzeuge → Sprite-Editor: Sprites des Spiels … (F6)** öffnet den Editor mit den **Sprites des Spiels** und Multicolor 1 und 2. **Zurück zum Game Editor** (Menü Datei oder oben rechts) übernimmt die Änderungen ins Spiel – ein Schritt, den Strg+Z zurücknimmt. Unveränderte Sprites erzeugen keinen Schritt. **Werkzeuge → Sprite-Editor (eigene Dateien) …** öffnet ihn ohne das Spiel.
+
+> Wer Sprites löscht, verschiebt die Nummern der Sprites dahinter. Plätze von Figuren, deren Sprite weg ist, werden leer.
+
+## Sprites auf dem C64
+
+Ein Sprite ist 24 × 21 Pixel groß (63 Bytes): **Hires** (24 × 21 in der Sprite-Farbe) oder **Multicolor** (12 × 21 doppelt breite Pixel: Sprite-Farbe plus Multicolor 1 und 2, die alle Sprites teilen). Transparente Pixel zeigen den Hintergrund.
+
+## Malen
+
+- Werkzeuge: **Stift** (D), **Linie** (L), **Rechteck** (R), **gefülltes Rechteck** (B), **Füllen** (F).
+- Linke Taste: die gewählte Farbe; rechte Taste: transparent. **Alt+Klick** nimmt eine Farbe auf, **Umschalt** zeichnet eine gerade Linie.
+- Farben **0 – 3**: transparent, Sprite-Farbe, Multicolor 1, Multicolor 2.
+- **Links/rechts spiegeln** (M) malt beide Hälften, **Überlagerung** (O) zeigt ein zweites Sprite blass dahinter.
+- **Bearbeiten**: spiegeln, verschieben (Alt+Pfeile), invertieren, löschen, kopieren und einfügen; **Drehen …** (Umschalt+R) um jeden Winkel, auch als Animation in die nächsten Sprites.
+
+## Sprite-Liste, Gruppen und Animation
+
+Rechts: alle Sprites – **Hinzufügen**, **Duplizieren**, **Löschen**, **Verschieben**. **Sprite-Gruppe** bearbeitet 1 × 2 bis 4 × 4 Sprites als ein großes Bild. Links: Vorschau 1× / 2× und die **Animation** (von, bis, Tempo, Ping-Pong; Leertaste spielt).
+
+## Import und Dateien
+
+- **Datei → Import aus dem Titelbild oder einem Bild …** schneidet Sprites aus dem Titelbild des Spiels oder einem Bild von 320 × 200 Pixeln (Rahmen, Raster aus Spalten × Zeilen, Hires/Multicolor, Hintergrund).
+- **Öffnen**: .c64sprites, SpritePad (.spd), rohe Sprites. **Speichern**: .c64sprites.
+- **Export**: ACME-Quelltext, Rohdaten (64 Bytes pro Sprite), PNG-Bogen.
+
+= D L R B F | Stift, Linie, Rechteck, gefülltes Rechteck, Füllen
+= 0 – 3 | Farbe
+= C | Hires / Multicolor
+= X / Y | spiegeln
+= I | invertieren
+= M / O / G | spiegeln beim Malen, Überlagerung, Raster
+= ← → | voriges / nächstes Sprite
+= Leertaste | Animation abspielen
+= Strg+Z / Strg+Y | rückgängig / wiederholen
+
+> Ideen aus Spritemate (Ingo Hinterding, MIT), MagSpriteEd (Magnar Harestad, MIT) und Sprite Studio 64 (Tobiasz Stamborski, MIT).
+`},
+	{id: "fonts", title: "Zeichen-Editor", body: `
+# Zeichen-Editor
+
+**Werkzeuge → Zeichen-Editor: Zeichen der Karte … (F7)** (oder **Zeichen bearbeiten …** unter **Spiel**) öffnet den Editor mit den **ersten 256 Zeichen der Karte**. **Zurück zum Game Editor** übernimmt das neue Aussehen ins Spiel – die Karte selbst bleibt gleich. Ein Schritt, den Strg+Z zurücknimmt. **Werkzeuge → Zeichen-Editor (eigene Dateien) …** arbeitet mit Zeichensatz-Dateien.
+
+> Das Spiel zeigt die Karte in **Hires**: eine Farbe pro Zeichen, festgelegt in CharPad.
+
+## Malen
+
+- Werkzeuge: **Stift** (D), **Linie** (L), **Rechteck** (R), **Füllen** (F). Linke Taste setzt Pixel (beginnt man auf einem gesetzten Pixel, löscht sie), rechte Taste löscht, **Umschalt** zeichnet eine gerade Linie.
+- Das Zeichen wählst du rechts oder mit den Pfeiltasten. Ziehen über das Raster wählt **mehrere Zeichen**: Löschen, Invertieren, Spiegeln, Kopieren und Einfügen wirken dann auf alle.
+- **Kachelgröße** 1×1, 2×1, 1×2, 2×2 bearbeitet mehrere Zeichen als eines – praktisch für 16 × 16-Kacheln.
+- **Bearbeiten**: spiegeln, drehen, invertieren, verschieben (Alt+Pfeile), kopieren, einfügen, löschen, **Original** (das Zeichen aus dem C64-ROM), **Vergleich mit dem ROM** (B).
+- **Testtext**: tippen und den Text in deinen Zeichen sehen.
+
+## Import und Dateien
+
+- **Datei → Zeichen importieren …**: aus dem Titelbild, einem Bild von 320 × 200 oder dem C64-Zeichensatz.
+- **Bild → Zeichen + Karte …** macht aus einem Bild einen Zeichensatz und eine Bildschirmkarte.
+- **Öffnen**: .c64font und rohe Zeichensätze (.bin, .64c). **Speichern**: .c64font.
+- **Export**: ACME-Quelltext, roher Zeichensatz (2048 Bytes), PNG, Bild aller Zeichen (PNG, Art Studio, Koala).
+
+= D L R F | Stift, Linie, Rechteck, Füllen
+= Pfeiltasten | Zeichen wählen
+= Alt+Pfeile | verschieben
+= X / Y / T | spiegeln / drehen
+= I | invertieren
+= B / G | Vergleich mit ROM, Raster
+= Strg+C / Strg+V | kopieren / einfügen
+= Strg+Z / Strg+Y | rückgängig / wiederholen
+
+> Ideen aus KANJI (AMID64, MIT) und dem C64 BDF font editor (garymeg, MIT).
+`},
+	{id: "petscii", title: "PETSCII-Editor", body: `
+# PETSCII-Editor
+
+**Werkzeuge → PETSCII-Editor: HUD des Spiels … (F8)** (oder **Im PETSCII-Editor malen …** in der HUD-Ansicht) öffnet das **HUD** – oben oder unten, 40 × 5 – an seinem Platz auf dem 40 × 25-Bildschirm. Nur die HUD-Zeilen werden mit **Zurück zum Game Editor** übernommen (ein Schritt, Strg+Z nimmt ihn zurück). Das HUD links oder rechts nutzt die Zeichen der Karte; die änderst du im Zeichen-Editor. **Werkzeuge → PETSCII-Editor (eigene Dateien) …** arbeitet mit Petmate-Dateien.
+
+## Werkzeuge
+
+= 1  Zeichnen | das Zeichen in der Farbe – rechte Taste radiert
+= 2  Einfärben | nur die Farbe
+= 3  Nur Zeichen | nur das Zeichen
+= 4  Radierer | Leerzeichen
+= 5  Pinsel | Rechteck ziehen zum Kopieren, Klick stempelt
+= 6  Text | Zelle anklicken und tippen
+= 7  Auswahl | ein Rechteck: invertieren, löschen, spiegeln, drehen, Pinsel; ziehen kopiert
+= 8  Blockstift 2 × 2 | malt mit Viertelblöcken (80 × 50 „Pixel“)
+
+- Alt+Klick nimmt Zeichen und Farbe auf, Umschalt zeichnet gerade Linien, Alt+Pfeile verschieben den Bildschirm.
+- Rechts: die 256 Zeichen in mehreren **Anordnungen** (ROM-Reihenfolge, nach Form, Buchstaben, Linien, Blöcke, Symbole). W A S D bewegen, F invertiert, Q / E wechseln die Farbe.
 
 ## Dateien
 
-- **Projekt (.c64dp)** behält den Modus, die Ebenen und die Vorlage.
-- **Art Studio Hires (.art, .aas, .hpi)**: 9009 Bytes, Ladeadresse $2000: Bitmap, Bildschirmspeicher und Rahmenfarbe.
-- **Doodle (.dd, .ddl)**: 9218 Bytes, Ladeadresse $5C00: Bildschirmspeicher bei $5C00, Bitmap bei $6000.
-- **PNG** 320 × 200, 384 × 272 mit Rahmen oder 2× / 4× größer.
-- **C64-Programm (.prg)**: ein Betrachter für das Hires-Bild (Bitmap bei $2000, Bildschirmspeicher bei $0400, $D016 = $08). Die **Leertaste** setzt den C64 zurück.
+- **Öffnen / Speichern**: Petmate-Dateien (.petmate).
+- **Titelbild oder ein Bild umwandeln …** macht aus einem Bild PETSCII.
+- **Export**: C64-Programm, ACME-Quelltext, PNG mit Rahmen.
 
-Koala und das PNG mit 160 × 200 gibt es nur für Multicolor-Bilder.
-
--> sideborder | Seitenrand-Sprites (Multicolor, experimentell)
+> Ideen aus Petmate (nurpax, MIT), petsciirender (gnacu), PETSCII editor (Marq, WTFPL) und Image-to-PETSCII (amb). Die Zeichen sind das C64-Zeichen-ROM © Commodore.
 `},
-	{id: "sideborder", title: "Seitenrand-Sprites (experimentell)", body: `
-# Seitenrand-Sprites (experimentell)
+	{id: "keys", group: "Nachschlagen", title: "Tastenkürzel", body: `
+# Tastenkürzel
 
-**Ebene → Seitenrand-Sprites** öffnet den Seitenrand eines Multicolor-Bildes: Links und rechts vom Bild kannst du in den Rahmen malen. Auf dem C64 geht das mit Sprites – ein Trick aus Demos. Die Funktion ist **experimentell** und läuft nur auf **PAL**-Rechnern.
+## Game Editor
 
-## Was du malen kannst
+= F1 | Hilfe
+= F2 / F3 | Karte und Aktionen / Bildschirm mit HUD
+= F5 | Spiel testen
+= F6 / F7 / F8 | Sprite- / Zeichen- / PETSCII-Editor
+= 1 – 5 | Auswahl, Malen, Radierer, Ränder, Hand
+= + / − | Zoom
+= Strg + Mausrad | Zoom
+= Umschalt + Mausrad | seitwärts scrollen
+= Leertaste + Ziehen / mittlere Taste | Ansicht verschieben
+= Strg+Z / Strg+Y | rückgängig / wiederholen
+= Strg+S / Strg+O | speichern / öffnen
 
-- Jede Seite hat einen Streifen von **12 × 200 Multicolor-Pixeln** (24 Bildschirmpixel breit, eine Spritebreite) direkt neben dem Bild.
-- Jeder Streifen besteht aus **10 Sprites** von 12 × 21 Pixeln untereinander. Das Raster zeigt diese Blöcke.
-- Jeder Block darf **3 Farben** benutzen: seine eigene Spritefarbe sowie **Multicolor 1** und **Multicolor 2**, die alle Sprites teilen. **Transparente** Pixel zeigen die **Hintergrundfarbe** ($D021) – der offene Rahmen zeigt den Hintergrund, nicht die Rahmenfarbe.
-- Malen mit der Hintergrundfarbe macht Pixel transparent; der Radierer ebenso.
-- Eine neue Farbe wird zuerst die eigene Farbe des Blocks. Eine Farbe, die andere Blöcke schon benutzen, wird eine gemeinsame Multicolor-Farbe, solange eine frei ist. Ist ein Block voll, entscheidet der Konfliktmodus (blockieren, die eigene Farbe des Blocks ersetzen oder die ähnlichste Farbe nehmen), und der Block blinkt rot.
-- Der Abschnitt **Seitenrand-Sprites** in der Seitenleiste zeigt die beiden gemeinsamen Farben: Klick setzt sie auf Farbe 1 (Rechtsklick: Farbe 2) – alle ihre Pixel ändern sich mit. Er zeigt auch die Farbe des Blocks unter der Maus.
-- Die allererste **Zeile des linken Streifens** kann der C64 nicht anzeigen (der Rahmen öffnet links eine Zeile später), sie bleibt also leer.
+## Spieltest
 
-Punkte, Freihand, Linien, Kurven, Formen, Füllen, Sprühdose, Radierer und Pipette funktionieren in den Streifen. Auswahl, Farbverläufe, Verschmieren, Schattieren, Dithering und Text wirken nur im Bild.
+= Cursortasten | Joystick in Port 2
+= Strg oder Enter | Feuer
+= Esc | beenden
 
-## Speichern und exportieren
+## Dialoge
 
-- **Projekt (.c64dp)** behält die Sprites; auch beim Schließen des Seitenrands bleiben sie erhalten.
-- **Datei → Exportieren → PNG 384 × 272 mit Rahmen** zeigt den offenen Rahmen genau wie der C64.
-- **Datei → Exportieren → C64-Programm mit Seitenrand (.prg)** – ein Programm, das das Bild mit offenem Rahmen zeigt. Starten wie das normale Programm; die **Leertaste** setzt den C64 zurück.
-- **Datei → Exportieren → ACME-Quelltext mit Seitenrand (.asm)** – dasselbe Programm als kommentierter Assembler-Quelltext: ` + "`acme --cpu 6510 --format cbm --outfile picture.prg picture.asm`" + `.
+= Esc | schließen
+= Enter | OK
 
-Koala, das normale PRG und die anderen PNGs enthalten nur das Bild.
-
-## So arbeitet das Programm
-
-= Speicher | VIC-Bank 1: Bildschirm $4000 und eine Kopie bei $4400, Sprites $4800, Bitmap $6000
-= Sprites | Sprite 2 bei x = 0 (links), Sprite 3 bei x = 344 (rechts), beide Multicolor
-= Multiplexer | beide Sprites werden alle 21 Zeilen nach unten versetzt und bekommen neue Zeiger und Farben
-= Timing | ein stabiler Raster-Interrupt startet zyklusgenauen Code für die Rasterzeilen 29–250
-= Rahmen | in jeder Zeile schaltet ` + "`sty $d016`" + ` in Zyklus 56 auf 38 Spalten und ` + "`stx $d016`" + ` zurück auf 40
-
-In Badlines hält der Prozessor mitten in ` + "`sty $d016`" + ` an und beendet den Befehl genau in Zyklus 56. Die Sprite-DMA hält den Prozessor am Ende jeder Zeile an, deshalb beginnt jede Zeile wieder in Zyklus 3. Das Programm wurde im Emulator VICE (x64sc) geprüft; bitte erzähl uns, wie es auf deinem echten C64 läuft.
+{MACNOTE}
 `},
-	{id: "conflict", title: "Farbkonflikte", body: `
-# Farbkonflikte
+	{id: "files", title: "Dateien", body: `
+# Dateien
 
-Ein Konflikt entsteht, wenn du eine **fünfte** Farbe in eine Zelle malen willst, die schon den Hintergrund und 3 Farben benutzt. Die Zelle blinkt rot. Unter **Optionen → Farbkonflikt** oder links unter **Farben** wählst du, was passiert:
+= .c64game | das Projekt: Karte, Aktionen, Ränder, Sprites, Figuren, Story, HUD, Sounds, Bilder, Musik (JSON)
+= .ctm | CharPad-Karte (Versionen 4, 5, 7, 9; Hires)
+= .spd / .spr | SpritePad-Sprites
+= .c64sprites | Sprites des Sprite-Editors
+= .bin / .raw / .prg | rohe Sprites (je 64 Bytes) oder ein roher Zeichensatz
+= .kla / .art / … | C64-Bilder für Titel, Game Over, Gewonnen
+= .sid | PSID-Musik
+= .c64font | Zeichensatz des Zeichen-Editors
+= .petmate | PETSCII-Bildschirm (Petmate)
+= .prg | das fertige Spiel
+= .asm | sein ACME-Quelltext
 
-## Blockieren (streng, Standard)
-
-Der Pixel wird **nicht** gesetzt. Sonst ändert sich nichts im Bild. Das ist die sicherste Einstellung, wenn du genau bestimmen willst, welche Farben in welcher Zelle landen.
-
-## Seltenste Zellfarbe ersetzen
-
-Die Farbe, die in der Zelle von den **wenigsten Pixeln** benutzt wird, wird durch die neue Farbe ersetzt. Die anderen Pixel dieser Farbe in der Zelle ändern sich mit. Praktisch zum schnellen Umfärben.
-
-## Ähnlichste Zellfarbe nehmen
-
-Statt der gewünschten Farbe wird die **ähnlichste** der vier vorhandenen Zellfarben gemalt. Gut zum Schattieren und für die Sprühdose.
-
-> Egal, was du wählst: Das Bild verletzt nie die Regeln. Der Modus entscheidet nur, wie der Konflikt gelöst wird.
-
-## Tipps gegen Konflikte
-
-- Nimm die häufigste Farbe deines Bildes als Hintergrund.
-- Schalte das 8×8-Raster ein (` + "`G`" + `). Jedes Quadrat ist genau eine Zelle.
-- Achte links auf **Zelle unter der Maus**: Du siehst sofort, welche Bitpaare noch frei sind.
-- Lege Farbübergänge möglichst auf Zellgrenzen.
-- Mit dem **Schablonen**-Modus (Optionen → Malmodi) schützt du fertige Farben vor dem Übermalen.
+Einstellungen: {SETTINGS}
 `},
-	{id: "colors", title: "Farben & Paletten", body: `
-# Farben und Paletten
+	{id: "limits", title: "Grenzen", body: `
+# Grenzen der Testversion
 
-Der C64 hat genau **16 feste Farben**. Andere Farben kann das Programm nicht verwenden.
+- Ein **Hires**-Zeichensatz für die Karte: höchstens 256 verschiedene Zeichen (235 mit HUD links oder rechts).
+- Etwa **158 Sprites** (gespiegelte mitgezählt).
+- **255 Räume**; 36 Aktionen pro Raum außer Mauern und tödlichen Feldern; **6 Gegner** pro Raum.
+- **32** Starts und Ziele, **100** Story-Punkte, **256** Pickups.
+- Dialoge: nur Großbuchstaben, eine Eingabezeile pro Story-Punkt („//“ = neue Seite).
+- Das Programm muss unter **$B000** enden.
+- Die Sounds sind im Editor nicht hörbar (nur im Test).
+- Getestet im eingebauten Emulator; der Raster-Split am HUD kann auf einem echten C64 eine Zeile versetzt sein.
+`},
+	{id: "tech", title: "Technischer Hintergrund", body: `
+# Technischer Hintergrund
 
-@palette
+Das erzeugte Programm ist eine 6502-Engine (etwa 7,7 KB) plus Tabellen und gepackte Daten.
 
-## Farbe 1 und Farbe 2
+## Speicher
 
-- **Linksklick** auf eine Palettenfarbe wählt Farbe 1 (gemalt mit der linken Maustaste).
-- **Rechtsklick** wählt Farbe 2 (gemalt mit der rechten Maustaste).
-- ` + "`Strg`" + `+Klick setzt die **Hintergrundfarbe** ($D021). Sie ist in der Palette mit **B** markiert.
-- ` + "`[`" + ` und ` + "`]`" + ` schalten Farbe 1 durch die Palette.
-- Die **Pipette** (` + "`,`" + ` oder ` + "`Alt`" + `+Klick) nimmt eine Farbe aus dem Bild.
+= $0801 | BASIC-Zeile (SYS)
+= $0810 … | Engine, Tabellen, gepackte Räume, Dialoge, Bilder (bis $AFFF); hinter einer SID im unteren Speicher
+= $B000 | Zeichen des aktuellen Raums
+= $B400 | Zellen-Flags (Mauer, Tod)
+= $B800 | Aktionen des Raums
+= $BC00 | eingesammelte Pickups, Objekt-Tabellen, Sprite-Listen
+= $C000 | Bildschirm (VIC-Bank 3)
+= $C800 | Karten-Zeichensatz
+= $D000 | System-Zeichensatz (HUD, Dialoge) unter dem I/O-Bereich
+= $D800 – $FF7F | Sprites
+= $E000 | Bitmap der Bilder
 
-## Paletten
+## Engine
 
-Die 16 Farben sehen auf jedem Fernseher und in jedem Emulator etwas anders aus. Deshalb gibt es viele **Deutungen** der Palette (Pepto, Colodore, VICE, CCS64 und viele mehr; Quelle: c64gfx.com). Wähle eine mit **Optionen → Palette wählen** oder der Taste ` + "`P`" + `. Die Pfeiltasten gehen durch die Liste und zeigen die Wirkung sofort.
+- **Flip-Screen**: Zeichen, Flags und Aktionen eines Raums werden beim Betreten entpackt (ein eigener LZ-Packer).
+- **Raster-Interrupt**: eine sortierte Ereignisliste pro Bild schaltet den Zeichensatz für HUD und Dialogbox um und verwendet Sprites mehrfach (Multiplexer: bis zu 13 Objekte).
+- Kollision mit der Karte über Punkte an den Kanten der Figurenbox, Bewegung in 1-Pixel-Schritten.
+- Soundeffekte auf Stimme 3; SID-Musik einmal pro Bild.
+- I/O an, keine ROMs ($01 = $35), eigene Interrupt-Vektoren.
+`},
+	{id: "tips", title: "Tipps", body: `
+# Tipps
 
-> Die Palette ändert nur die **Anzeige** und den **PNG-Export**. KLA- und PRG-Dateien speichern Farbnummern (0–15) – ein C64 zeigt immer seine eigenen Farben.
+- **Früh und oft testen** (F5) – sobald der Start gesetzt ist, läuft das Spiel.
+- **Mauern aus Zeichen**: Zeichne die Karte so, dass ein Zeichen „Mauer“ bedeutet (Bäume, Steine) – ein Klick macht alle zu Mauern.
+- Pickups als **einzelne Zeichen** zeichnen.
+- **Ruhige Räume** packen besser: wiederkehrende Kacheln brauchen wenig Speicher.
+- Gib jedem Raum **eine Idee**: ein Rätsel, eine Tür, eine Figur, die spricht.
+- Story-Figuren (Verhalten „Story“) kann man nicht abschießen – nutze sie für Hinweise.
+- Halte die Ränder eines Levels geschlossen und lass **Ziele** zum nächsten Level führen.
+- Der Sprite-Multiplexer zeigt 13 Objekte; zu viele in einer Zeile flackern.
+`},
+	{id: "info", title: "Info", body: `
+# C64 TopDown GM
 
-Beim **Import** von PNG/BMP wird mit der gewählten Palette verglichen. Ein PNG, das mit derselben Palette exportiert wurde, lässt sich deshalb ohne Verlust wieder öffnen.
+**Version ` + AppVersion + `** (Testversion) · von **` + AppAuthor + `** · Frei für den privaten Gebrauch.
 
-## Rahmenfarbe
+Ein Draufsicht-Spielbaukasten für den Commodore 64 für Windows, macOS und Linux. Er macht aus einer CharPad-Karte, Sprites und Einstellungen ein komplettes C64-Spiel – Programm und ACME-Quelltext. Sprite-, Zeichen- und PETSCII-Editor sind eingebaut. Oberfläche auf Deutsch und Englisch.
 
-Die Rahmenfarbe ($D020) gehört nicht zum Bild. Sie wird nur auf dem Bildschirm gezeigt und für den Export „PNG mit Rahmen“ und das C64-Programm (.prg) verwendet.
+## Was das erzeugte Spiel kann
+
+- Flip-Screen: die Karte Raum für Raum; Open World oder Level mit geschlossenen Rändern.
+- HUD oben, unten, links oder rechts mit Energiebalken, Leben, Punkten und Story-Punkt.
+- Spieler mit 8 Richtungen und Stillstand, je 3 Bilder; Schießen in 8 Richtungen.
+- 5 Gegnerarten mit 5 Verhalten, auf Wunsch schießend; bis zu 6 Gegner pro Raum.
+- Sprite-Multiplexer für bis zu 13 Objekte; Raster-Interrupt für HUD und Dialogbox.
+- Story-Punkte 1–100, Türen, Dialoge mit Seiten; Extra-Energie, Extra-Leben, tödliche Felder, Mauern, Starts und Ziele.
+- 14 Soundeffekte, SID-Musik, Titel-, Game-Over- und Gewonnen-Bild.
+- Gepackte Daten; das ganze Spiel in einem Programm, dazu sein ACME-Quelltext.
+
+## Grafiken des Tutorials
+
+Die Kacheln, Figuren und Bilder des Tutorial-Spiels „PIXEL QUEST“ wurden für C64 TopDown GM gezeichnet. Du darfst sie frei in eigenen Spielen verwenden und diese Spiele weitergeben.
+
+## Danksagungen
+
+- **Ideen**: Solarus (Räume, Story-Schalter), das Adventure Construction Set und SEUCK (Spiele aus Tabellen), cadavers C64-Spiel-Framework (Objekte, gemultiplexte Sprites).
+- **Sprite-Editor**: Ideen aus Spritemate, MagSpriteEd, Sprite Studio 64 (MIT).
+- **Zeichen-Editor**: Ideen aus KANJI und dem C64 BDF font editor (MIT).
+- **PETSCII-Editor**: Ideen aus Petmate (MIT), petsciirender, ventti/petscii (WTFPL), Image-to-PETSCII.
+- **Zeichen**: C64-Zeichen-ROM © Commodore.
+- **Paletten**: Palettensammlung von c64gfx.com, Pepto.
+- **Schrift**: DejaVu Sans (Bitstream-Vera-/DejaVu-Lizenz).
+- **Bibliotheken**: Go und seine Standardbibliothek (BSD); purego von Ebitengine (Apache 2.0, macOS); xgb von BurntSushi und jezek (BSD, Linux); golang.org/x/image und x/text (BSD).
+- **C64-Wissen**: C64-Wiki, codebase64, retro-programming.de.
+- Entstanden aus dem Game Editor des **C64 DPainter** von IT-Dummköpfen.
+
+-> start | Zurück zum Anfang
 `},
 }

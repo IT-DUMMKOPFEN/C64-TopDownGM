@@ -1,0 +1,548 @@
+package app
+
+// helpEN: the English help. Lines: "# " title, "## " heading, "- " list, "> " note,
+// "= keys | text" key table, "-> topic | link", "@tutorial" start button, "@palette" colours.
+var helpEN = []helpTopic{
+	{id: "start", group: "Getting started", title: "Welcome", body: `
+# Welcome to C64 TopDown GM
+
+**C64 TopDown GM** makes complete **top view games for the Commodore 64**. You bring a map from CharPad and sprites (or paint them in the built-in editors), put walls, enemies, story points, doors and pickups on the map, choose a HUD, sounds, pictures and music – and get a finished C64 program (**.prg**) plus its **ACME source** (.asm).
+
+The map does not scroll: the game shows it **room by room** (flip screen). When the player reaches the edge of a room, the next part of the map appears.
+
+## The fastest way in
+
+The tutorial builds the game "PIXEL QUEST" with six rooms step by step and shows every function. It marks the place on the screen for each step, ticks steps off and can do any step for you.
+
+@tutorial
+
+## A game in ten steps
+
+- **Map**: File → Load map (CharPad .ctm).
+- **Walls and deadly cells**: select a cell, "All walls" / "All deadly".
+- **Start 1**: where the game begins.
+- **Test** with F5 – at any time.
+- **Sprites** and **figures**: player, 5 enemy types, shots.
+- **Enemies** on the map with a behaviour.
+- **Story points**, dialogs and doors.
+- **HUD**: energy, lives, score, story point.
+- **Sounds, pictures, music**.
+- **Save** (.c64game) and **export** (.prg, .asm).
+
+-> map | The map
+-> actions | The action layer
+-> sprites | Sprites and figures
+-> enemies | Enemy behaviour
+-> story | Story and dialogs
+-> hud | The HUD
+-> media | Sounds, pictures, music
+-> test | Test and export
+-> screen | The screen
+-> info | Info: version and credits
+`},
+	{id: "tutorial", title: "The tutorial", body: `
+# The interactive tutorial
+
+The tutorial makes **PIXEL QUEST**: a hero, six rooms (village, forest, lake, ruins, dungeon, hall of the key), five enemy types, four story points with dialogs, two doors, two portals, pickups, a HUD, title pictures and sounds. On the way it uses every function of the program, including the sprite, character and PETSCII editors, test, save and export.
+
+@tutorial
+
+## How it works
+
+- A window above the map shows the step: what it is about and what to do. Move it by its title bar; **–** folds it, **×** closes it.
+- The place to click is **marked** with a blinking frame: a button, a section of a side panel (it opens and scrolls by itself) or cells of the map (the map moves to them).
+- When you have done the step, it says **Done!** and "Next" lights up. You can always go on or back.
+- **Show me** does the work of the step for you – useful for long jobs like all the walls.
+- The tutorial remembers the step. Close it at any time; **Help → Tutorial** goes on there. **Help → Start the tutorial again from the beginning** starts a new tutorial game.
+
+> The tutorial starts with a **new game**. If your current game has changes, you are asked to save it first.
+
+## The graphics
+
+All graphics of PIXEL QUEST were drawn for C64 TopDown GM: 16 × 16 tiles (each 2 × 2 hires C64 characters) and figures as hires sprites. You may use them freely in your own games – change them in the character and sprite editors.
+`},
+	{id: "screen", title: "The screen", body: `
+# The screen
+
+## Menu bar
+
+**File** (new, open, save, load map and sprites, export), **Edit** (undo, redo), **View** (map / screen with HUD, zoom, test), **Tools** (the sprite, character and PETSCII editors) and **Help**. On the right: the language (EN/DE), light/dark and help, and **Quit**.
+
+## Two views
+
+- **Map and actions (F2)**: the whole map with the **action layer** on top. Dashed lines show the rooms (sections). Coloured letters mark actions (S start, G goal, E enemy, * story point, D door, + energy, L life), walls are hatched, deadly cells red.
+- **Screen with HUD (F3)**: one room as the C64 shows it, with the HUD. Here you paint the HUD and place its fields. "Section shown" chooses the room.
+
+## Side panels
+
+- **Left**: what you paint – the actions and their settings (map view), or HUD position, characters and fields (HUD view). With the Select tool: the settings of the selected cell and its map character.
+- **Right**: the game – map, title, lives, energy, colours, memory, sprites, figures, story, pickups and doors, sounds, pictures and music, test and export.
+- Every section folds with a click on its title. The panels scroll with the mouse wheel.
+
+## Tools (far right)
+
+= 1  Select | click a cell: change its action, or make all cells with its character walls / deadly
+= 2  Paint | paint the action chosen on the left (drag for walls and deadly cells)
+= 3  Erase | remove actions (also the right mouse button)
+= 4  Edges | close or open the edge of a room: click near the edge
+= 5  Hand | move the view (also the middle mouse button or Space + drag)
+
+Below: undo, redo, the sprite / character / PETSCII editor (F6, F7, F8), test (F5) and help.
+
+## Moving around
+
+Mouse wheel scrolls up and down, Shift + wheel sideways, Ctrl + wheel zooms (also + and −). The status bar shows the cell under the mouse, its room and its action.
+`},
+	{id: "map", group: "Making a game", title: "The map", body: `
+# The map
+
+## CharPad maps
+
+**File → Load map (CharPad .ctm)** (or the button under **Game**) reads a **CharPad** project, versions 4, 5, 7 and 9, in **hires** (one colour per character). The map, the characters and the colour of each character are taken. Blocks (tiles) are resolved into characters.
+
+- The game uses **one character set**: at most **256 different characters** on the map (235 with the HUD on the left or right, because digits, the energy bar and the heart are added).
+- Every character has **its own colour** (colour RAM); the background ($D021) and the border are set under **Game**.
+- You can change the look of the characters at any time in the **character editor** (F7).
+-> fonts | Character editor
+
+## Rooms (sections)
+
+With the HUD above or below a room is **40 × 20 characters**, with the HUD left or right **30 × 25**. A map of 120 × 40 characters therefore has 3 × 2 = six rooms. At most **255 rooms**.
+
+- **Open world**: the player walks from room to room at the edges.
+- **Closed edges** (edge tool, 4) make walls between rooms; with **goals** and **starts** as exits you build levels.
+-> sections | Rooms, edges and levels
+
+## Colours
+
+@palette
+`},
+	{id: "actions", title: "The action layer", body: `
+# The action layer
+
+Above the map lies a second layer: **one action per cell**. Choose an action on the left and click into the map (Paint, 2). Walls and deadly cells can be dragged. The right mouse button or the eraser (3) removes. With **Select (1)** click a cell to change its settings.
+
+## Walls and deadly cells from a character
+
+The quickest way: **Select (1)**, click a cell – under **Map character $xx** on the left: **All walls** or **All deadly** puts the action on every cell of the map that shows this character (trees, water …). **Remove walls and deadly cells there** takes them away. Cells with other actions keep them.
+
+## The actions
+
+- **Wall**: the player and the enemies cannot walk over it.
+- **Death**: touching it costs a life at once.
+- **Start** (number 1–32): start 1 is where the game begins and where the player comes back after losing a life. **Back to goal**: walking onto this start again leads back to that goal – so the player can return to the part of the map he came from.
+- **Goal** (number 1–32): **Leads to start** sends the player to that start (another part of the map, a "portal"). A goal with start **0** wins the game.
+- **Enemy**: the start of an enemy: type 1–5 and behaviour. At most **6 enemies per room**; they come back when the player enters the room again.
+-> enemies | Enemy behaviour
+- **Story point** (1–100): works only right after the story point before it. It shows its dialog and opens the doors of its number.
+-> story | Story and dialogs
+- **Door**: a wall until story point x is reached; then it shows the "open door" character.
+- **Extra energy** / **Extra life**: collected once; the cell then shows the character chosen under **Pickups and doors**.
+
+> Starts, goals, enemies, story points, doors and pickups count: **36 per room** (walls and deadly cells do not count).
+`},
+	{id: "sections", title: "Rooms, edges and levels", body: `
+# Rooms, edges and levels
+
+## Open world
+
+By default all edges between rooms are **open**. When the player walks over the edge of the screen and there is a room on that side, it appears.
+
+## Closed edges
+
+The **edge tool (4)**: click near the edge of a room. A **red line** shows a closed edge – the player stops there. Clicking again opens it. Closing works on both sides (the neighbouring room gets the same edge). The outer edges of the map are always closed.
+
+## Levels with exits
+
+- A level is a group of rooms with closed edges around it.
+- Its **exit** is a **goal** that leads to the **start** of the next level.
+- A start with **Back to goal** lets the player return: walking onto that start leads back to the goal.
+- A goal with start **0** wins the game.
+
+In the tutorial the hall of the key is closed off; only the portal (goal 1 → start 2) leads there, and start 2 leads back to the portal.
+`},
+	{id: "sprites", title: "Sprites and figures", body: `
+# Sprites and figures
+
+## Sprites
+
+**Sprites → Load …** reads **SpritePad** (.spd, .spr), **.c64sprites** (the sprite editor's files) and **raw sprites** (.bin, .raw, .prg: 64 bytes per sprite, the 64th byte holds multicolour flag and colour). **Add …** appends more. Hires and multicolour sprites can be mixed; multicolour 1 and 2 are shared by all sprites.
+
+**Paint in the sprite editor … (F6)** opens the built-in editor with the sprites of the game.
+-> spritesed | Sprite editor
+
+The game has room for about **158 sprites**, mirrored ones included.
+
+## Figures
+
+Under **Player, enemies, shots** choose a figure, click a sprite in the strip and then a place:
+
+- Every direction (up, up right, right, down right, down, down left, left, up left, **standing**) has **3 frames**, played **1 2 3 2**.
+- Empty places take the sprites of another direction.
+- **Mirror**: the left directions are made from the right ones.
+- **Speed**: 1–3 pixels per frame.
+- Enemies also have a **name**, **hits needed**, **damage** (energy taken on touch), **points** and **shoots at the player**.
+- **Shot** and **Enemy shot**: up to 4 sprites in a loop and the speed.
+
+Without sprites the game uses circles.
+`},
+	{id: "enemies", title: "Enemy behaviour", body: `
+# Enemy behaviour
+
+Each enemy on the map has a **type** (1–5: sprites, speed, hits, damage, points, shooting) and a **behaviour**:
+
+- **Chase the player** – walks towards the player.
+- **Walk at random** – walks to and fro in random directions.
+- **Walk and wait** – walks at random, then stands still, by turns.
+- **Flee from the player** – runs away.
+- **Story (dialog)** – stands still; touching it works like its **story point** and shows its dialog. It cannot be shot – good for a sage, a guard or a shopkeeper.
+
+Enemies of type "shoots at the player" fire enemy shots now and then. Touching an enemy or an enemy shot costs energy (the player blinks a moment and cannot be hurt).
+`},
+	{id: "story", title: "Story and dialogs", body: `
+# Story and dialogs
+
+## Story points
+
+The story is a chain of points **1 to 100**. A story point (on the map, or a figure with behaviour "Story") works only **right after the one before it**: 2 after 1, 3 after 2 … Reaching it
+
+- shows its **dialog**,
+- opens all **doors** of its number.
+
+## Dialogs
+
+Under **Story and dialogs** choose the story point and type its text. The dialog appears in a box in the middle of the screen: pages of **5 lines of 36 characters**. **Fire** shows the next page. **//** starts a new page. Letters are shown as capitals; ä ö ü ß become AE OE UE SS.
+
+## Doors
+
+A **door** is a wall until its story point is reached. Then every door cell shows the "open door" character (Pickups and doors).
+`},
+	{id: "pickups", title: "Pickups and doors", body: `
+# Pickups and doors
+
+- **Extra energy** gives the energy set under **Game** ("Extra energy").
+- **Extra life** gives a life.
+- Both are collected **once**; afterwards the cell shows a replacement character.
+
+Under **Pickups and doors** choose for **extra energy**, **extra life** and the **open door** the character and colour the cell shows afterwards: click the button, then a character of the list, then a colour.
+
+> Tip: draw pickups as single characters (8 × 8). A pickup of 2 × 2 characters needs an action on each of its cells.
+`},
+	{id: "hud", title: "The HUD", body: `
+# The HUD
+
+Press **F3** (Screen with HUD). Under **HUD position** choose:
+
+- **Top** or **bottom**, 40 × 5 characters: the **C64 letters and graphics** (a character set of its own, switched by the raster interrupt).
+- **Right** or **left**, 10 × 25 characters: the **characters of the map** (the program adds digits, the energy bar and a heart).
+
+## Painting
+
+Choose a character and a colour on the left and paint with the HUD tool (right button picks). Much more comfortable: **Paint in the PETSCII editor … (F8)** opens the HUD (top or bottom) in the PETSCII editor at its place on the screen.
+-> petscii | PETSCII editor
+
+## Fields
+
+The game fills **fields**: choose one on the left and click into the HUD (right button removes):
+
+- **Energy bar** – pixel exact, length 1–30.
+- **Lives (number)** and **Lives (hearts)** – a heart per life, length = most hearts.
+- **Score** – 6 digits.
+- **Story point** – 3 digits.
+`},
+	{id: "media", title: "Sounds, pictures, music", body: `
+# Sounds, pictures, music
+
+## Sounds
+
+Every event – shot, enemy hit, enemy defeated, player hit, life lost, extra energy, extra life, door opens, story point, next dialog page, next room, goal – gets a sound from the library of **14 ready-made effects**. Click a button for the next sound ("none" switches it off). The effects use SID voice 3.
+
+## Pictures
+
+**Title**, **game over** and **won** can be C64 pictures: Koala, Art Studio and other C64 bitmap formats (hires or multicolour). Without a picture the game shows a text screen (the title, "GAME OVER", "WELL DONE!").
+
+## Music
+
+**Music (SID) → Load …** takes a **PSID** tune (called once per frame, e.g. from GoatTracker). It plays during the whole game; the engine is placed behind it in memory. **Song** chooses a song of the tune (0 = its start song). The sound effects use voice 3 – a tune that leaves voice 3 free sounds best.
+`},
+	{id: "memory", title: "Memory", body: `
+# Memory
+
+Under **Memory** the program shows how the C64 memory is used: **engine**, **character sets**, **sprites**, **rooms**, **dialogs**, **pictures**, **music** – and how much is still free. Everything must end below **$B000**.
+
+- The map view shows the **packed size of every room**; the biggest rooms are listed.
+- Rooms with repeated objects (trees, walls) pack well – typically 100–400 bytes each.
+- Pictures need the most (several KB each); long dialogs add up.
+
+If the game is too big: fewer or calmer rooms, shorter dialogs, fewer pictures.
+`},
+	{id: "test", title: "Test and export", body: `
+# Test and export
+
+## Test (F5)
+
+**F5**, the play button or **Test the game** builds the program and runs it in the **built-in C64 emulator**:
+
+= Cursor keys | joystick in port 2
+= Ctrl or Enter | fire (hold: aim without walking)
+= Esc | end the test
+
+## Export
+
+- **Export .prg** writes the finished C64 program. LOAD and RUN it on a C64 or in an emulator (VICE).
+- **Export .asm** writes the complete **ACME source**: acme --cpu 6510 -f cbm -o game.prg game.asm
+
+## Save
+
+**File → Save** (Ctrl+S) keeps the whole project as **.c64game** (map, actions, edges, sprites, figures, story, HUD, sounds, pictures, music). Drop a .c64game or a sprite file onto the window to open or add it.
+
+-> play | How the game plays
+`},
+	{id: "play", title: "How the game plays", body: `
+# How the game plays
+
+- **Title** (picture or text) – fire starts.
+- The player starts at **start 1**. Joystick in port 2: **8 directions**. **Fire** shoots in the direction the player looks to; while fire is held he stands and turns, so he can aim in all 8 directions.
+- Up to 3 shots of the player and 3 enemy shots fly at a time; the **sprite multiplexer** shows up to 13 objects.
+- Enemy touch and enemy shots cost **energy**. No energy or a **deadly** cell costs a **life**; the player goes back to start 1 (or the last start he walked over). No lives: **game over**.
+- Shot enemies give **points**. **Story points** show dialogs (fire turns the pages) and open doors.
+- At the edge of a room the next room appears (if the edge is open). **Goals** lead to their start; goal → start 0 is **won**.
+- Game over and won show their picture or text; fire goes back to the title.
+`},
+	{id: "spritesed", group: "Built-in editors", title: "Sprite editor", body: `
+# Sprite editor
+
+**Tools → Sprite editor: sprites of the game … (F6)** opens the editor with the **sprites of the game** and multicolour 1 and 2. **Back to the game editor** (File menu or top right) takes the changes into the game – one step that Ctrl+Z undoes. Unchanged sprites make no step. **Tools → Sprite editor (own files) …** opens it without the game.
+
+> Deleting sprites moves the numbers of the sprites behind them. Places of figures whose sprite is gone become empty.
+
+## Sprites on the C64
+
+A sprite is 24 × 21 pixels (63 bytes): **hires** (24 × 21 in the sprite colour) or **multicolour** (12 × 21 double wide pixels: the sprite colour plus multicolour 1 and 2, shared by all sprites). Transparent pixels show the background.
+
+## Drawing
+
+- Tools: **Pencil** (D), **Line** (L), **Rectangle** (R), **Filled box** (B), **Fill** (F).
+- Left button: the chosen colour; right button: transparent. **Alt+click** picks a colour, **Shift** draws a straight line.
+- Colours **0 – 3**: transparent, sprite colour, multicolour 1, multicolour 2.
+- **Mirror left/right** (M) paints both halves, **Overlay sprite** (O) shows a second sprite faded behind.
+- **Edit**: flip, shift (Alt+arrows), invert, clear, copy and paste; **Rotate …** (Shift+R) by any angle, also as an animation into the next sprites.
+
+## Sprite list, groups and animation
+
+On the right: all sprites – **Add**, **Duplicate**, **Delete**, **Move**. **Sprite group** edits 1 × 2 up to 4 × 4 sprites as one large picture. On the left: preview 1× / 2× and the **animation** (from, to, speed, ping-pong; Space plays).
+
+## Import and files
+
+- **File → Import from the title picture or an image …** cuts sprites out of the title picture of the game or an image of 320 × 200 pixels (frame, raster of columns × rows, hires/multicolour, background).
+- **Open**: .c64sprites, SpritePad (.spd), raw sprites. **Save**: .c64sprites.
+- **Export**: ACME source, raw data (64 bytes per sprite), PNG sheet.
+
+= D L R B F | pencil, line, rectangle, filled box, fill
+= 0 – 3 | colour
+= C | hires / multicolour
+= X / Y | flip
+= I | invert
+= M / O / G | mirror, overlay, grid
+= ← → | previous / next sprite
+= Space | play the animation
+= Ctrl+Z / Ctrl+Y | undo / redo
+
+> Ideas from Spritemate (Ingo Hinterding, MIT), MagSpriteEd (Magnar Harestad, MIT) and Sprite Studio 64 (Tobiasz Stamborski, MIT).
+`},
+	{id: "fonts", title: "Character editor", body: `
+# Character editor
+
+**Tools → Character editor: characters of the map … (F7)** (or **Edit the characters …** under **Game**) opens the editor with the **first 256 characters of the map**. **Back to the game editor** takes the new look into the game – the map itself stays the same. One step that Ctrl+Z undoes. **Tools → Character editor (own files) …** works on character set files.
+
+> The game shows the map in **hires**: one colour per character, set in CharPad.
+
+## Drawing
+
+- Tools: **Pencil** (D), **Line** (L), **Rectangle** (R), **Fill** (F). Left button sets pixels (starting on a set pixel it clears), right button clears, **Shift** draws a straight line.
+- Choose the character on the right or with the arrow keys. Drag over the grid to select **several characters**: clear, invert, flip, copy and paste then work on all of them.
+- **Tile size** 1×1, 2×1, 1×2, 2×2 edits several characters as one – handy for 16 × 16 tiles.
+- **Edit**: flip, rotate, invert, shift (Alt+arrows), copy, paste, clear, **Original** (the C64 ROM character), **Compare with ROM** (B).
+- **Test text**: type and see the text in your characters.
+
+## Import and files
+
+- **File → Import characters …**: from the title picture, an image of 320 × 200 or the C64 font.
+- **Picture → characters + map …** turns a picture into a character set and a screen map.
+- **Open**: .c64font and raw character sets (.bin, .64c). **Save**: .c64font.
+- **Export**: ACME source, raw set (2048 bytes), PNG, picture of all characters (PNG, Art Studio, Koala).
+
+= D L R F | pencil, line, rectangle, fill
+= arrows | choose the character
+= Alt+arrows | shift
+= X / Y / T | flip / rotate
+= I | invert
+= B / G | compare with ROM, grid
+= Ctrl+C / Ctrl+V | copy / paste
+= Ctrl+Z / Ctrl+Y | undo / redo
+
+> Ideas from KANJI (AMID64, MIT) and the C64 BDF font editor (garymeg, MIT).
+`},
+	{id: "petscii", title: "PETSCII editor", body: `
+# PETSCII editor
+
+**Tools → PETSCII editor: HUD of the game … (F8)** (or **Paint in the PETSCII editor …** in the HUD view) opens the **HUD** – top or bottom, 40 × 5 – at its place on the 40 × 25 screen. Only the HUD rows are taken back with **Back to the game editor** (one step, Ctrl+Z undoes it). The HUD on the left or right uses the characters of the map; change those in the character editor. **Tools → PETSCII editor (own files) …** works on Petmate files.
+
+## Tools
+
+= 1  Draw | the character in the colour – right button erases
+= 2  Colorize | only the colour
+= 3  Character only | only the character
+= 4  Eraser | spaces
+= 5  Brush | drag a rectangle to copy it, click to stamp it
+= 6  Text | click a cell and type
+= 7  Select | a rectangle: invert, delete, mirror, turn, brush; drag to copy
+= 8  Block pen 2 × 2 | paints with quarter blocks (80 × 50 "pixels")
+
+- Alt+click picks character and colour, Shift draws straight lines, Alt+arrows shift the screen.
+- On the right: the 256 characters in several **arrangements** (ROM order, by shape, letters, lines, blocks, symbols). W A S D move, F inverts, Q / E change the colour.
+
+## Files
+
+- **Open / Save**: Petmate files (.petmate).
+- **Convert the title picture or an image …** turns a picture into PETSCII.
+- **Export**: C64 program, ACME source, PNG with border.
+
+> Ideas from Petmate (nurpax, MIT), petsciirender (gnacu), PETSCII editor (Marq, WTFPL) and Image-to-PETSCII (amb). The characters are the C64 character ROM © Commodore.
+`},
+	{id: "keys", group: "Reference", title: "Keyboard shortcuts", body: `
+# Keyboard shortcuts
+
+## Game editor
+
+= F1 | help
+= F2 / F3 | map and actions / screen with HUD
+= F5 | test the game
+= F6 / F7 / F8 | sprite / character / PETSCII editor
+= 1 – 5 | select, paint, erase, edges, hand
+= + / − | zoom
+= Ctrl + wheel | zoom
+= Shift + wheel | scroll sideways
+= Space + drag / middle button | move the view
+= Ctrl+Z / Ctrl+Y | undo / redo
+= Ctrl+S / Ctrl+O | save / open
+
+## Game test
+
+= Cursor keys | joystick in port 2
+= Ctrl or Enter | fire
+= Esc | end
+
+## Dialogs
+
+= Esc | close
+= Enter | OK
+
+{MACNOTE}
+`},
+	{id: "files", title: "Files", body: `
+# Files
+
+= .c64game | the project: map, actions, edges, sprites, figures, story, HUD, sounds, pictures, music (JSON)
+= .ctm | CharPad map (versions 4, 5, 7, 9; hires)
+= .spd / .spr | SpritePad sprites
+= .c64sprites | sprites of the sprite editor
+= .bin / .raw / .prg | raw sprites (64 bytes each) or a raw character set
+= .kla / .art / … | C64 pictures for title, game over, won
+= .sid | PSID music
+= .c64font | character set of the character editor
+= .petmate | PETSCII screen (Petmate)
+= .prg | the finished game
+= .asm | its ACME source
+
+Settings: {SETTINGS}
+`},
+	{id: "limits", title: "Limits", body: `
+# Limits of the test version
+
+- One **hires** character set for the map: at most 256 different characters (235 with the HUD left or right).
+- About **158 sprites** (mirrored ones included).
+- **255 rooms**; 36 actions per room besides walls and deadly cells; **6 enemies** per room.
+- **32** starts and goals, **100** story points, **256** pickups.
+- Dialogs: capitals only, one input line per story point ("//" = new page).
+- The program must end below **$B000**.
+- The sounds cannot be heard in the editor (only in the test).
+- Tested in the built-in emulator; the raster split at the HUD may be a line off on a real C64.
+`},
+	{id: "tech", title: "Technical background", body: `
+# Technical background
+
+The generated program is a 6502 engine (about 7.7 KB) plus tables and packed data.
+
+## Memory
+
+= $0801 | BASIC line (SYS)
+= $0810 … | engine, tables, packed rooms, dialogs, pictures (up to $AFFF); behind a SID in low memory
+= $B000 | characters of the current room
+= $B400 | cell flags (wall, death)
+= $B800 | actions of the room
+= $BC00 | collected pickups, object tables, sprite lists
+= $C000 | screen (VIC bank 3)
+= $C800 | map character set
+= $D000 | system character set (HUD, dialogs) under the I/O area
+= $D800 – $FF7F | sprites
+= $E000 | bitmap of the pictures
+
+## Engine
+
+- **Flip screen**: the characters, flags and actions of a room are unpacked when the player enters it (an LZ packer of its own).
+- **Raster interrupt**: a sorted event list per frame switches the character set for HUD and dialog box and reuses sprites (multiplexer: up to 13 objects).
+- Collision with the map by points on the edges of the figure's box, movement in 1-pixel steps.
+- Sound effects on voice 3; SID music called once per frame.
+- I/O on, no ROMs ($01 = $35), own interrupt vectors.
+`},
+	{id: "tips", title: "Tips", body: `
+# Tips
+
+- **Test early and often** (F5) – after the start is set the game already runs.
+- **Walls from characters**: draw your map so that one character means "wall" (trees, stones) – one click makes them all walls.
+- Use **single characters** for pickups.
+- **Calm rooms** pack better: repeated tiles need little memory.
+- Give every room **an idea**: a riddle, a door, a figure that talks.
+- Story figures (behaviour "Story") cannot be shot – use them for hints.
+- Keep the edges of a level closed and let **goals** lead to the next level.
+- The sprite multiplexer can show 13 objects; too many on one line flicker.
+`},
+	{id: "info", title: "Info", body: `
+# C64 TopDown GM
+
+**Version ` + AppVersion + `** (test version) · by **` + AppAuthor + `** · ` + AppLicense + `
+
+A top view game maker for the Commodore 64 for Windows, macOS and Linux. It turns a CharPad map, sprites and settings into a complete C64 game – program and ACME source. Sprite, character and PETSCII editor are built in. Interface in English and German.
+
+## What the generated game does
+
+- Flip screen: the map is shown room by room; open world or levels with closed edges.
+- HUD top, bottom, left or right with energy bar, lives, score and story point.
+- Player with 8 directions and standing, 3 frames each; shooting in 8 directions.
+- 5 enemy types with 5 behaviours, optionally shooting; up to 6 enemies per room.
+- Sprite multiplexer for up to 13 objects; raster interrupt for HUD and dialog box.
+- Story points 1–100, doors, dialogs with pages; extra energy, extra lives, deadly cells, walls, starts and goals.
+- 14 sound effects, SID music, title, game over and won pictures.
+- Packed data; the whole game in one program, plus its ACME source.
+
+## Graphics of the tutorial
+
+The tiles, figures and pictures of the tutorial game "PIXEL QUEST" were drawn for C64 TopDown GM. You may use them freely in your own games and pass those games on.
+
+## Credits
+
+- **Ideas**: Solarus (rooms, story switches), the Adventure Construction Set and SEUCK (games from tables), cadaver's C64 game framework (objects, multiplexed sprites).
+- **Sprite editor**: ideas from Spritemate, MagSpriteEd, Sprite Studio 64 (MIT).
+- **Character editor**: ideas from KANJI and the C64 BDF font editor (MIT).
+- **PETSCII editor**: ideas from Petmate (MIT), petsciirender, ventti/petscii (WTFPL), Image-to-PETSCII.
+- **Characters**: C64 character ROM © Commodore.
+- **Palettes**: c64gfx.com palette collection, Pepto.
+- **Font**: DejaVu Sans (Bitstream Vera / DejaVu fonts license).
+- **Libraries**: Go and its standard library (BSD); purego by Ebitengine (Apache 2.0, macOS); xgb by BurntSushi and jezek (BSD, Linux); golang.org/x/image and x/text (BSD).
+- **C64 knowledge**: C64-Wiki, codebase64, retro-programming.de.
+- Made from the game editor of **C64 DPainter** by IT-Dummköpfen.
+
+-> start | Back to the start
+`},
+}

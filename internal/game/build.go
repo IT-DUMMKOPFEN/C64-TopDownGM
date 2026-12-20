@@ -6,9 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"c64dpainter/internal/asm6502"
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/intro"
+	"c64topdowngm/internal/asm6502"
+	"c64topdowngm/internal/c64"
 )
 
 // Report: what the generator made.
@@ -51,7 +50,7 @@ func (p *Project) PRG() ([]byte, *Report, error) {
 	end := r.Labels["dataend"]
 	rep.End = end
 	rep.memory(r.Labels, p)
-	if sid, err := intro.ParseSID(p.SID); err == nil && len(p.SID) > 0 {
+	if sid, err := ParseSID(p.SID); err == nil && len(p.SID) > 0 {
 		lo, hi := sid.Load, sid.Load+len(sid.Data)
 		if code := r.Labels["start"]; lo < end && hi > code {
 			return nil, rep, fmt.Errorf("the music ($%04X–$%04X) overlaps the game ($%04X–$%04X)", lo, hi-1, code, end-1)
@@ -124,9 +123,9 @@ func (p *Project) Source() (string, *Report, error) {
 			return "", g.rep, fmt.Errorf("start %d leads back to goal %d, which is not on the map", a.N, a.Target)
 		}
 	}
-	var sid *intro.SID
+	var sid *SID
 	if len(p.SID) > 0 {
-		s, err := intro.ParseSID(p.SID)
+		s, err := ParseSID(p.SID)
 		if err != nil {
 			return "", g.rep, fmt.Errorf("music: %v", err)
 		}
@@ -379,7 +378,7 @@ func (rep *Report) memory(L map[string]int, p *Project) {
 		rep.Dialogs = L["hudc"] - first
 	}
 	rep.Engine = L["pkmapcs"] - code - rep.Dialogs
-	if sid, err := intro.ParseSID(p.SID); err == nil && len(p.SID) > 0 {
+	if sid, err := ParseSID(p.SID); err == nil && len(p.SID) > 0 {
 		rep.Music = len(sid.Data)
 	}
 	rep.Free = dataEnd - end

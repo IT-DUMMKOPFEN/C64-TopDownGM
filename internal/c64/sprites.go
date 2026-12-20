@@ -46,7 +46,7 @@ type SpriteBank struct {
 	AnimFrom, AnimTo int
 	AnimFPS          int
 	AnimPingPong     bool
-	// sprite group (1.2): GroupW × GroupH sprites edited as one picture,
+	// sprite group: GroupW × GroupH sprites edited as one picture,
 	// Group holds the sprite numbers row by row
 	GroupW, GroupH int
 	Group          []int
@@ -366,7 +366,7 @@ func (b *SpriteBank) Marshal() ([]byte, error) {
 func LoadSpriteBank(data []byte) (*SpriteBank, error) {
 	var f spriteFile
 	if err := json.Unmarshal(data, &f); err != nil || f.Format != spriteFormat {
-		return nil, errors.New("not a C64 DPainter sprite file")
+		return nil, errors.New("not a .c64sprites file")
 	}
 	b := &SpriteBank{BG: uint8(f.Background) & 15, MC1: uint8(f.Multicolor1) & 15, MC2: uint8(f.Multicolor2) & 15,
 		AnimFrom: f.AnimFrom, AnimTo: f.AnimTo, AnimFPS: f.AnimFPS, AnimPingPong: f.AnimPingPong,
@@ -450,7 +450,7 @@ func (b *SpriteBank) ACME(name string, addr int) string {
 	var w strings.Builder
 	cn := func(c uint8) string { return ColorNames[c&15] }
 	label := asmLabel(name)
-	fmt.Fprintf(&w, "; Sprites %q – made with C64 DPainter\n", name)
+	fmt.Fprintf(&w, "; Sprites %q – made with C64 TopDown GM\n", name)
 	fmt.Fprintf(&w, "; %d sprites, 64 bytes each (63 bytes data + 1 byte info)\n", len(b.Sprites))
 	fmt.Fprintf(&w, "; assemble: acme --cpu 6510 %s.asm  (writes %s.prg with load address)\n", name, name)
 	w.WriteString("; to include it into your own source, remove the !to line and set * to\n")

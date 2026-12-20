@@ -5,11 +5,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/gfx"
 )
 
-// --- Font editor 1.2: selection of characters and the picture export ----------------
+// --- Character editor: selection of characters and the picture export ----------------
 
 // selRect: the selected rectangle in the 16 × 16 character grid.
 func (e *fntEditor) selRect() (x0, y0, x1, y1 int) {

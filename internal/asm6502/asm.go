@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"c64dpainter/internal/m6502"
+	"c64topdowngm/internal/m6502"
 )
 
 // Result of an assembly.

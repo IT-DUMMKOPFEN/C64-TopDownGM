@@ -1,10 +1,5 @@
 package game
 
-// A small LZ packer for the C64 (byte oriented, fast to unpack):
-//   $00            end
-//   $01..$7F n     n literal bytes follow
-//   $80..$FF       a copy of (b & $7F) + 3 bytes from offset (2 bytes, 1..65535) back
-
 // Pack packs data.
 func Pack(data []byte) []byte {
 	var out []byte
@@ -65,30 +60,6 @@ func Pack(data []byte) []byte {
 	return append(out, 0)
 }
 
-// Unpack is the reference unpacker (for tests).
-func Unpack(p []byte) []byte {
-	var out []byte
-	for i := 0; i < len(p); {
-		t := int(p[i])
-		i++
-		switch {
-		case t == 0:
-			return out
-		case t < 0x80:
-			out = append(out, p[i:i+t]...)
-			i += t
-		default:
-			n := t&0x7F + 3
-			off := int(p[i]) | int(p[i+1])<<8
-			i += 2
-			for k := 0; k < n; k++ {
-				out = append(out, out[len(out)-off])
-			}
-		}
-	}
-	return out
-}
-
 // lzAsm: the unpacker; lzsrc / lzdst in the zero page, y = 0 on entry not needed.
 const lzAsm = `
 ; unpack from (lzsrc) to (lzdst)
@@ -143,3 +114,27 @@ lzm     txa                     ; copy (x & $7f) + 3 bytes
         bne -
         jmp lzn
 `
+
+// Unpack is the reference unpacker (for tests).
+func Unpack(p []byte) []byte {
+	var out []byte
+	for i := 0; i < len(p); {
+		t := int(p[i])
+		i++
+		switch {
+		case t == 0:
+			return out
+		case t < 0x80:
+			out = append(out, p[i:i+t]...)
+			i += t
+		default:
+			n := t&0x7F + 3
+			off := int(p[i]) | int(p[i+1])<<8
+			i += 2
+			for k := 0; k < n; k++ {
+				out = append(out, out[len(out)-off])
+			}
+		}
+	}
+	return out
+}

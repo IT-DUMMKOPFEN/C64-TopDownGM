@@ -293,7 +293,7 @@ func (s *PetsciiScreen) ACME(name string) string {
 	if s.Lower {
 		charset = "$17 ; lower case / upper case"
 	}
-	fmt.Fprintf(&b, `; PETSCII picture %q – made with C64 DPainter
+	fmt.Fprintf(&b, `; PETSCII picture %q – made with C64 TopDown GM
 ; assemble: acme --cpu 6510 --format cbm --outfile %s.prg %s.asm
 
 !cpu 6510

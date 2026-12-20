@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/gfx"
 )
 
-// --- Sprite editor: window in the look of the paint program (1.1) ----------------
+// --- Sprite editor: the window ------------------------------------------------------
 
 func (a *App) sprFrame() {
 	e := a.spr
@@ -58,7 +58,7 @@ func (a *App) sprFrame() {
 		mode = "multicolor 12 × 21"
 	}
 	a.edStatus(L.status, left, mid, fmt.Sprintf("Sprite %d of %d   ·   %s   ·   Zoom %d×", e.cur, len(e.bank.Sprites), mode, e.z))
-	a.edMenus(a.edTitle("Sprite editor", linkSprites), "sprites", a.sprMenus(), a.edCloseLabel("Close sprite editor"), a.closeSprites)
+	a.edMenus(a.edTitle("Sprite editor", linkSprites), "spritesed", a.sprMenus(), a.edCloseLabel("Close sprite editor"), a.closeSprites)
 	a.edEnd()
 }
 
@@ -105,9 +105,9 @@ func (a *App) sprMenus() []*Menu {
 	return []*Menu{
 		{Title: "File", Items: []MenuItem{
 			item("New sprite bank", "", func() { a.later(a.sprNew) }),
-			item("Open … (.c64sprites)", "Ctrl+O", func() { a.later(a.sprOpen) }),
+			item("Open … (.c64sprites, .spd, .bin)", "Ctrl+O", func() { a.later(a.sprOpen) }),
 			item("Save …", "Ctrl+S", func() { a.later(a.sprSave) }),
-			item("Import from the picture or an image …", "", func() { a.later(a.sprOpenImport) }),
+			item("Import from the title picture or an image …", "", func() { a.later(a.sprOpenImport) }),
 			sep(),
 			head("Export"),
 			item("ACME source (.asm) …", "", func() { a.later(func() { a.sprExport("asm") }) }),
@@ -133,7 +133,6 @@ func (a *App) sprMenus() []*Menu {
 			item("Shift up", "Alt+↑", edit(func(s *c64.Sprite) { s.Shift(0, -1) })),
 			item("Shift down", "Alt+↓", edit(func(s *c64.Sprite) { s.Shift(0, 1) })),
 			sep(),
-			{Label: "Use as brush in the picture", Action: func() { a.later(a.sprUseAsBrush) }, Enabled: func() bool { return e.sp().Multi || a.hires() }},
 		}},
 		{Title: "Sprite", Items: []MenuItem{
 			{Label: "Add", Action: func() { e.addSprite(false) }, Enabled: full},
@@ -159,7 +158,7 @@ func (a *App) sprMenus() []*Menu {
 			item("Sprite group 2 × 2 from the current sprite", "", func() { e.setGroup(2, 2) }),
 		}},
 		{Title: "Help", Items: []MenuItem{
-			item("Sprite editor help", "F1", func() { a.openHelp("sprites") }),
+			item("Sprite editor help", "F1", func() { a.openHelp("spritesed") }),
 		}},
 	}
 }
@@ -219,13 +218,7 @@ func (a *App) sprLeft(x, y, w int) int {
 			}
 			u.Tip(o.id, br, o.tip)
 		}
-		y += (len(ops)+1)/2*26 + 2
-		br := gfx.Rect{X: x, Y: y, W: w, H: 24}
-		if u.ButtonEx("sp_brush", br, "Use as brush", false, s.Multi || a.hires()) {
-			a.later(a.sprUseAsBrush)
-		}
-		u.Tip("sp_brush", br, "Paint with this sprite in the picture (hires sprites only in hires pictures)")
-		y += 32
+		y += (len(ops)+1)/2*26 + 8
 	}
 	if y, open = a.edSection("spr.Preview", "Preview", y, 0); open {
 		box := gfx.Rect{X: x, Y: y, W: min(w, 24+96+20), H: 84 + 10}

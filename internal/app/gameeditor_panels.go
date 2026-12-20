@@ -6,10 +6,10 @@ import (
 	"sort"
 	"strings"
 
-	"c64dpainter/internal/c64"
-	"c64dpainter/internal/font"
-	"c64dpainter/internal/game"
-	"c64dpainter/internal/gfx"
+	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/game"
+	"c64topdowngm/internal/gfx"
 )
 
 // --- left panel: what is painted ------------------------------------------------------------------
@@ -49,7 +49,7 @@ func (a *App) gameLeft(x, y, w int) int {
 		}
 	}
 	if y, open = a.edSection("ge.Props", title, y, 0); open {
-		y = a.fjText(x, y, w, game.ActNames[kind], false)
+		y = a.panelText(x, y, w, game.ActNames[kind], false)
 		changed := false
 		num := func(label string, v *int, lo, hi int, tip string) {
 			m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 110, H: 22}, label, th.Text)
@@ -79,7 +79,7 @@ func (a *App) gameLeft(x, y, w int) int {
 			en := target.Enemy + 1
 			num("Enemy type", &en, 1, 5, "Which of the 5 enemy types (sprites, speed, hits)")
 			target.Enemy = en - 1
-			y = a.fjText(x, y, w, "Behaviour:", true)
+			y = a.panelText(x, y, w, "Behaviour:", true)
 			for ai := 0; ai < game.AIs; ai++ {
 				if u.Radio("ge_ai"+itoa(ai), gfx.Rect{X: x, Y: y, W: w, H: 20}, game.AINames[ai], target.AI == ai) && target.AI != ai {
 					if target != &e.tpl {
@@ -93,13 +93,13 @@ func (a *App) gameLeft(x, y, w int) int {
 				num("Story point", &target.N, 1, 100, "Touching the figure works like this story point (and shows its dialog)")
 			}
 		case game.ActWall:
-			y = a.fjText(x, y, w, "The player cannot walk over it. Drag to paint many cells.", true)
+			y = a.panelText(x, y, w, "The player cannot walk over it. Drag to paint many cells.", true)
 		case game.ActDeath:
-			y = a.fjText(x, y, w, "Touching it costs a life.", true)
+			y = a.panelText(x, y, w, "Touching it costs a life.", true)
 		case game.ActEnergy:
-			y = a.fjText(x, y, w, "Gives energy and vanishes (the character that replaces it: right, “Pickups and doors”).", true)
+			y = a.panelText(x, y, w, "Gives energy and vanishes (the character that replaces it: right, “Pickups and doors”).", true)
 		case game.ActLife:
-			y = a.fjText(x, y, w, "Gives a life and vanishes.", true)
+			y = a.panelText(x, y, w, "Gives a life and vanishes.", true)
 		}
 		if target != &e.tpl {
 			if u.Button("ge_delsel", gfx.Rect{X: x, Y: y, W: w, H: 22}, "Remove the action") {
@@ -109,7 +109,38 @@ func (a *App) gameLeft(x, y, w int) int {
 			y += 28
 		}
 	}
+	// the map character of the selected cell: walls or deadly cells wherever it is used
+	if e.tool == geSelect && e.selX >= 0 && e.selX < e.p.Map.W && e.selY < e.p.Map.H {
+		c := e.p.Map.Map[e.selY*e.p.Map.W+e.selX]
+		if y, open = a.edSection("ge.Char", fmt.Sprintf(T("Map character $%02X"), c), y, 0); open {
+			n := e.p.CountChar(c)
+			y = a.panelText(x, y, w, fmt.Sprintf(T("Used in %d cells of the map."), n), true)
+			bw := (w - 4) / 2
+			if u.Button("ge_cwall", gfx.Rect{X: x, Y: y, W: bw, H: 24}, "All walls") {
+				a.gameFillChar(c, game.ActWall)
+			}
+			u.Tip("ge_cwall", gfx.Rect{X: x, Y: y, W: bw, H: 24}, "Every cell with this character becomes a wall")
+			if u.Button("ge_cdeath", gfx.Rect{X: x + bw + 4, Y: y, W: bw, H: 24}, "All deadly") {
+				a.gameFillChar(c, game.ActDeath)
+			}
+			u.Tip("ge_cdeath", gfx.Rect{X: x + bw + 4, Y: y, W: bw, H: 24}, "Every cell with this character costs a life")
+			y += 28
+			if u.Button("ge_cnone", gfx.Rect{X: x, Y: y, W: w, H: 24}, "Remove walls and deadly cells there") {
+				a.gameFillChar(c, game.ActNone)
+			}
+			y += 32
+		}
+	}
 	return y
+}
+
+// gameFillChar puts a wall or deadly cell (or nothing) on every cell that shows character c;
+// cells with other actions (start, enemy …) keep them.
+func (a *App) gameFillChar(c uint16, kind int) {
+	e := a.ge
+	e.push()
+	n := e.p.FillChar(c, kind)
+	a.setStatus(fmt.Sprintf(T("%d cells changed"), n))
 }
 
 // gameTplDefaults: sensible numbers for a new start / goal (the next free one)
@@ -151,7 +182,7 @@ func (a *App) gameLeftHUD(x, y, w int) int {
 			}
 			y += 22
 		}
-		y = a.fjText(x, y, w, "Top / bottom: the C64 letters and graphics. Left / right: the characters of the map (digits, bar and heart are added).", true)
+		y = a.panelText(x, y, w, "Top / bottom: the C64 letters and graphics. Left / right: the characters of the map (digits, bar and heart are added).", true)
 	}
 	if y, open = a.edSection("ge.HUDChars", "Characters", y, 0); open {
 		side := p.HUD.Pos >= game.HUDRight
@@ -188,7 +219,7 @@ func (a *App) gameLeftHUD(x, y, w int) int {
 			}
 		}
 		y += ((n+15)/16)*cell + 6
-		y = a.fjText(x, y, w, "Colour:", true)
+		y = a.panelText(x, y, w, "Colour:", true)
 		y += a.toolPalette("ge_hcol", x, y, w, int(e.hudColor), func(v int) { e.hudColor = byte(v) }) + 4
 		_ = th
 	}
@@ -204,7 +235,7 @@ func (a *App) gameLeftHUD(x, y, w int) int {
 			e.fieldLen = u.Spinner("ge_flen", gfx.Rect{X: x + 92, Y: y, W: w - 92, H: 22}, e.fieldLen, 1, 30, 1, "")
 			y += 28
 		}
-		y = a.fjText(x, y, w, "Click on the HUD places the field, right click removes it. The game fills it.", true)
+		y = a.panelText(x, y, w, "Click on the HUD places the field, right click removes it. The game fills it.", true)
 	}
 	if y, open = a.edSection("ge.HUDSec", "Section shown", y, 0); open {
 		nsx, nsy := p.Sections()
@@ -242,7 +273,7 @@ func (a *App) gameRight(x, y, w int) int {
 			a.later(a.gameEditChars)
 		}
 		y += 30
-		y = a.fjText(x, y, w, fmt.Sprintf(T("Map %d × %d, %d characters"), p.Map.W, p.Map.H, p.Map.N()), true)
+		y = a.panelText(x, y, w, fmt.Sprintf(T("Map %d × %d, %d characters"), p.Map.W, p.Map.H, p.Map.N()), true)
 		if !e.titleTF.focus && e.titleTF.String() != p.Title {
 			e.titleTF.Set(p.Title)
 		}
@@ -257,7 +288,7 @@ func (a *App) gameRight(x, y, w int) int {
 		p.Lives = spin("ge_lives", "Lives", p.Lives, 1, 99)
 		p.Energy = spin("ge_energy", "Energy", p.Energy, 1, 255)
 		p.EnergyAmount = spin("ge_eamt", "Extra energy", p.EnergyAmount, 1, 255)
-		y = a.fjText(x, y, w, "Border and background:", true)
+		y = a.panelText(x, y, w, "Border and background:", true)
 		y += a.toolPalette("ge_border", x, y, w, int(p.Border), func(v int) { e.push(); p.Border = byte(v) }) + 2
 		y += a.toolPalette("ge_bg", x, y, w, int(p.BG), func(v int) { e.push(); p.BG = byte(v) }) + 6
 	}
@@ -278,8 +309,8 @@ func (a *App) gameRight(x, y, w int) int {
 		}
 		y += 30
 		y = a.gameSpriteStrip(x, y, w)
-		y = a.fjText(x, y, w, "Click a sprite, then a place of a figure below.", true)
-		y = a.fjText(x, y, w, "Multicolour 1 and 2:", true)
+		y = a.panelText(x, y, w, "Click a sprite, then a place of a figure below.", true)
+		y = a.panelText(x, y, w, "Multicolour 1 and 2:", true)
 		y += a.toolPalette("ge_smc1", x, y, w, int(p.SprMC1), func(v int) { e.push(); p.SprMC1 = byte(v) }) + 2
 		y += a.toolPalette("ge_smc2", x, y, w, int(p.SprMC2), func(v int) { e.push(); p.SprMC2 = byte(v) }) + 6
 	}
@@ -317,17 +348,17 @@ func (a *App) gameRight(x, y, w int) int {
 			e.gen++
 		}
 		y += 30
-		y = a.fjText(x, y, w, "The dialog of this story point. Long texts are split into pages of 5 lines (fire shows the next one); “//” starts a new page.", true)
+		y = a.panelText(x, y, w, "The dialog of this story point. Long texts are split into pages of 5 lines (fire shows the next one); “//” starts a new page.", true)
 		used := 0
 		for _, s := range p.Story {
 			if strings.TrimSpace(s) != "" {
 				used++
 			}
 		}
-		y = a.fjText(x, y, w, fmt.Sprintf(T("%d story points have a dialog"), used), true)
+		y = a.panelText(x, y, w, fmt.Sprintf(T("%d story points have a dialog"), used), true)
 	}
 	if y, open = a.edSection("ge.Pick", "Pickups and doors", y, 0); open {
-		y = a.fjText(x, y, w, "After collecting (or opening) the cell shows this character in this colour:", true)
+		y = a.panelText(x, y, w, "After collecting (or opening) the cell shows this character in this colour:", true)
 		for i, n := range []string{"Extra energy", "Extra life", "Open door"} {
 			ch, col := &p.EnergyChar, &p.EnergyColor
 			if i == 1 {
@@ -345,7 +376,7 @@ func (a *App) gameRight(x, y, w int) int {
 			_ = col
 		}
 		y = a.gameCharPicker(x, y, w)
-		y = a.fjText(x, y, w, "Colour:", true)
+		y = a.panelText(x, y, w, "Colour:", true)
 		cp := []*byte{&p.EnergyColor, &p.LifeColor, &p.DoorColor}[e.pickFor]
 		y += a.toolPalette("ge_pcol", x, y, w, int(*cp), func(v int) { e.push(); *cp = byte(v) }) + 4
 	}
@@ -389,7 +420,7 @@ func (a *App) gameRight(x, y, w int) int {
 			}
 			y += 26
 		}
-		y = a.fjText(x, y, w, "Without a picture the game shows a text screen.", true)
+		y = a.panelText(x, y, w, "Without a picture the game shows a text screen.", true)
 		lab("Music (SID)")
 		bw := (w - 122 - 4) / 2
 		if u.Button("ge_sid", gfx.Rect{X: x + 122, Y: y, W: bw, H: 22}, "Load …") {
@@ -402,7 +433,7 @@ func (a *App) gameRight(x, y, w int) int {
 		y += 26
 		if len(p.SID) > 0 {
 			p.SIDSong = spin("ge_song", "Song", p.SIDSong, 0, 32)
-			y = a.fjText(x, y, w, "Song 0: the start song of the tune.", true)
+			y = a.panelText(x, y, w, "Song 0: the start song of the tune.", true)
 		}
 	}
 	if y, open = a.edSection("ge.Build", "Test and export", y, 0); open {
@@ -419,7 +450,7 @@ func (a *App) gameRight(x, y, w int) int {
 		}
 		y += 30
 		if e.report != "" {
-			y = a.fjText(x, y, w, e.report, true)
+			y = a.panelText(x, y, w, e.report, true)
 		}
 	}
 	return y
@@ -448,7 +479,7 @@ func (a *App) gameSpriteStrip(x, y, w int) int {
 		}
 	}
 	if len(p.Sprites) == 0 {
-		return a.fjText(x, y, w, "No sprites yet: load them (SpritePad, C64 DPainter, raw). Without sprites the game uses circles.", true)
+		return a.panelText(x, y, w, "No sprites yet: load them (SpritePad, .c64sprites, raw) or paint them (F6). Without sprites the game uses circles.", true)
 	}
 	return y + ((len(p.Sprites)+per-1)/per)*28 + 4
 }
@@ -495,7 +526,7 @@ func (a *App) gameFigure(x, y, w int) int {
 		if e.figure == 7 {
 			sh = &p.EShot
 		}
-		y = a.fjText(x, y, w, "Up to 4 sprites, played in a loop:", true)
+		y = a.panelText(x, y, w, "Up to 4 sprites, played in a loop:", true)
 		for k := 0; k < 4; k++ {
 			r := gfx.Rect{X: x + k*30, Y: y, W: 28, H: 26}
 			a.gameSlot(r, &sh.Frames[k], "ge_shf"+itoa(k))
@@ -523,7 +554,7 @@ func (a *App) gameFigure(x, y, w int) int {
 		}
 		y += 30
 	}
-	y = a.fjText(x, y, w, "Sprites per direction (3 frames: 1 2 3 2). Empty: taken from another direction.", true)
+	y = a.panelText(x, y, w, "Sprites per direction (3 frames: 1 2 3 2). Empty: taken from another direction.", true)
 	for d := 0; d < game.Dirs; d++ {
 		m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 90, H: 26}, game.DirNames[d], th.Text)
 		for k := 0; k < 3; k++ {
@@ -687,9 +718,9 @@ func (a *App) gameMemory(x, y, w int) int {
 	r := e.memRep
 	if r == nil || r.Sections == 0 {
 		if e.memErr != "" {
-			return a.fjText(x, y, w, e.memErr, true)
+			return a.panelText(x, y, w, e.memErr, true)
 		}
-		return a.fjText(x, y, w, "…", true)
+		return a.panelText(x, y, w, "…", true)
 	}
 	total := game.MemoryLimit - 0x0810
 	parts := []struct {
@@ -732,7 +763,7 @@ func (a *App) gameMemory(x, y, w int) int {
 	}
 	y += 4
 	if e.memErr != "" {
-		y = a.fjText(x, y, w, e.memErr, false)
+		y = a.panelText(x, y, w, e.memErr, false)
 	} else {
 		m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: w, H: 18}, fmt.Sprintf(T("Free: %d bytes (%d %%)"), free, free*100/total), col)
 		y += 22
@@ -748,7 +779,7 @@ func (a *App) gameMemory(x, y, w int) int {
 	if len(r.RoomSizes) > 0 {
 		avg = r.Rooms / len(r.RoomSizes)
 	}
-	y = a.fjText(x, y, w, fmt.Sprintf(T("%d rooms, on average %d bytes. The biggest:"), len(r.RoomSizes), avg), true)
+	y = a.panelText(x, y, w, fmt.Sprintf(T("%d rooms, on average %d bytes. The biggest:"), len(r.RoomSizes), avg), true)
 	for k := 0; k < min(5, len(idx)); k++ {
 		i := idx[k]
 		m.TextL(font.UI, gfx.Rect{X: x + 8, Y: y, W: w, H: 18}, fmt.Sprintf(T("Room %d,%d"), i%nsx, i/nsx), th.TextDim)
@@ -757,7 +788,7 @@ func (a *App) gameMemory(x, y, w int) int {
 	}
 	if avg > 0 && free > 0 {
 		more := min(free/avg, 255-len(r.RoomSizes))
-		y = a.fjText(x, y+4, w, fmt.Sprintf(T("Room for about %d more rooms of this size."), more), true)
+		y = a.panelText(x, y+4, w, fmt.Sprintf(T("Room for about %d more rooms of this size."), more), true)
 	}
 	return y + 4
 }

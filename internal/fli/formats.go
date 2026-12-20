@@ -16,44 +16,11 @@ type C64Picture struct {
 	Multicolor bool
 }
 
-// Render: 320×200 pixels (0xRRGGBB); interlace frames are averaged.
-func (p *C64Picture) Render(pal *Palette) []uint32 {
-	out := make([]uint32, W*H)
-	for i := range out {
-		a := pal.RGB[p.Frame1[i]&15]
-		if p.Frame2 == nil {
-			out[i] = uint32(a)
-			continue
-		}
-		b := pal.RGB[p.Frame2[i]&15]
-		r := (((a >> 16) & 0xFF) + ((b >> 16) & 0xFF)) >> 1
-		g := (((a >> 8) & 0xFF) + ((b >> 8) & 0xFF)) >> 1
-		bl := ((a & 0xFF) + (b & 0xFF)) >> 1
-		out[i] = uint32(r<<16 | g<<8 | bl)
-	}
-	return out
-}
-
-// C64Extensions: file extensions of all readable C64 formats.
-var C64Extensions = []string{"kla", "koa", "gig", "art", "aas", "hpi", "ocp", "mpic", "drz", "drp", "drl", "dlp",
-	"fli", "fd2", "bml", "flg", "fed", "afl", "gun", "ifl", "fun", "fp2", "nuf", "nup", "muf", "mup", "mui"}
-
 // FLIBugColumns: leftmost character columns an FLI picture cannot use.
 const FLIBugColumns = 3
 
 func extension(name string) string {
 	return strings.ToLower(strings.TrimPrefix(filepath.Ext(name), "."))
-}
-
-// IsC64File: the name has an extension of a readable C64 format.
-func IsC64File(name string) bool {
-	e := extension(name)
-	for _, x := range C64Extensions {
-		if x == e {
-			return true
-		}
-	}
-	return false
 }
 
 func sb(d []byte, i int) int { return int(int8(d[i])) } // Java's signed byte

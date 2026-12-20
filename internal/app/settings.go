@@ -2,57 +2,27 @@ package app
 
 import (
 	"encoding/json"
-	"fmt"
+
 	"os"
 	"path/filepath"
 
-	"c64dpainter/internal/c64"
+	"c64topdowngm/internal/c64"
 )
 
-// Settings werden in %APPDATA%\C64DPainter\settings.json gespeichert.
+// Settings are kept in <user config folder>/C64TopDownGM/settings.json.
 type Settings struct {
-	Theme         string `json:"theme"`
-	Palette       string `json:"palette"`
-	GridOn        bool   `json:"gridOn"`
-	GridW         int    `json:"gridW"`
-	GridH         int    `json:"gridH"`
-	GridOX        int    `json:"gridOffsetX"`
-	GridOY        int    `json:"gridOffsetY"`
-	GridAlpha     int    `json:"gridAlpha"`
-	GridColor     int    `json:"gridColor"` // 0 = automatisch, sonst C64-Farbe+1
-	PixelGrid     bool   `json:"pixelGrid"`
-	ShowBorder    bool   `json:"showBorder"`
-	Conflict      int    `json:"conflict"`
-	ProtectLayers bool   `json:"protectLayers"`
-	AspectBrush   bool   `json:"aspectBrush"`
-	SystemDialogs bool   `json:"systemDialogs,omitempty"` // Linux: file dialogs of the desktop (zenity/kdialog) instead of the built-in ones
-	ShowPanel     bool   `json:"showPanel"`
-	UIScale       int    `json:"uiScale"` // 1, 2 or 3 (0 = not chosen yet)
-	LastDir       string `json:"lastDir"`
-	HelpSeen      bool   `json:"helpSeen"`
-	CellHint      bool   `json:"cellHint"`
-
-	DitherBrush   c64.AutoDitherOptions `json:"ditherBrush"`
-	SmearStrength int                   `json:"smearStrength"`
-	DitherAuto    c64.AutoDitherOptions `json:"autoDither"`
-	Gradient      GradientSettings      `json:"gradient"`
-	Sym           SymSettings           `json:"symmetry"`
-	ShadeRamp     int                   `json:"shadeRamp"` // -1 = all colors by brightness
-	CRT           CRTSettings           `json:"crt"`
-	WorkDir       string                `json:"workDir"`
-	Recent        []string              `json:"recent"`
-	Text          TextSettings          `json:"text"`
-	Petscii       c64.PetsciiOptions    `json:"petscii"`
-	Import        *c64.ConvertOptions   `json:"import,omitempty"`
-	PatternDir    string                `json:"patternDir,omitempty"`
-	SelSnap       bool                  `json:"selectionSnap,omitempty"`
-	Window        WindowState           `json:"window"`
-	Paint         PaintSettings         `json:"paint"`
-	SelShape      int                   `json:"selShape"` // 0 rectangle, 1 lasso, 2 magic wand
-	Lang          string                `json:"lang"`     // "" English, "de", "es", …
-	FlipperJ      FJSettings            `json:"flipperj"`
-	Mufflon       MufSettings           `json:"mufflon"`
-	Intro         IntroSettings         `json:"intro"`
+	Theme         string              `json:"theme"`
+	Palette       string              `json:"palette"`
+	SystemDialogs bool                `json:"systemDialogs,omitempty"` // Linux: file dialogs of the desktop (zenity/kdialog) instead of the built-in ones
+	UIScale       int                 `json:"uiScale"`                 // 1, 2 or 3 (0 = not chosen yet)
+	LastDir       string              `json:"lastDir"`
+	HelpSeen      bool                `json:"helpSeen"`
+	WorkDir       string              `json:"workDir"`
+	Petscii       c64.PetsciiOptions  `json:"petscii"`
+	Import        *c64.ConvertOptions `json:"import,omitempty"`
+	Window        WindowState         `json:"window"`
+	Lang          string              `json:"lang"` // "" English, "de"
+	TutorialStep  int                 `json:"tutorialStep"`
 }
 
 // WindowState is the window position and size of the last session (in the
@@ -79,45 +49,19 @@ func (a *App) RememberWindow(w WindowState) {
 
 func defaultSettings() Settings {
 	return Settings{
-		Theme:         "light",
-		Palette:       "PIXCEN_Colodore",
-		GridOn:        true,
-		GridW:         8,
-		GridH:         8,
-		GridAlpha:     35,
-		ShowBorder:    true,
-		Conflict:      0,
-		AspectBrush:   true,
-		ShowPanel:     true,
-		CellHint:      true,
-		DitherBrush:   defaultDitherBrush(),
-		SmearStrength: 60,
-		DitherAuto:    c64.DefaultAutoDither(),
-		ShadeRamp:     -1,
-		Petscii:       c64.PetsciiOptions{BG: -1},
-		CRT:           CRTSettings{Scale: 2, On: true},
+		Theme:   "light",
+		Palette: "PIXCEN_Colodore",
+		Petscii: c64.PetsciiOptions{BG: -1},
 	}
 }
 
-// defaultDitherBrush: the same as Auto dither (new colors only in free cell
-// slots, so the brush never runs into color conflicts).
-func defaultDitherBrush() c64.AutoDitherOptions {
-	return c64.DefaultAutoDither()
-}
-
-func validDither(o *c64.AutoDitherOptions, def c64.AutoDitherOptions) {
-	if !o.Valid() {
-		*o = def
-	}
-}
-
-// SettingsPath kann vom Testprogramm überschrieben werden.
+// SettingsPath can be changed by the tests.
 var SettingsPath = func() string {
 	d, err := os.UserConfigDir()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(d, "C64DPainter", "settings.json")
+	return filepath.Join(d, "C64TopDownGM", "settings.json")
 }
 
 func loadSettings() Settings {
@@ -129,17 +73,6 @@ func loadSettings() Settings {
 	if b, err := os.ReadFile(p); err == nil {
 		_ = json.Unmarshal(b, &s)
 	}
-	if s.GridW < 2 {
-		s.GridW = 8
-	}
-	if s.GridH < 1 {
-		s.GridH = 8
-	}
-	if s.Conflict < 0 || s.Conflict > 2 {
-		s.Conflict = 0
-	}
-	validDither(&s.DitherBrush, defaultDitherBrush())
-	validDither(&s.DitherAuto, c64.DefaultAutoDither())
 	return s
 }
 
@@ -199,17 +132,4 @@ func (a *App) scaleFits(s int) bool {
 		return true
 	}
 	return w >= MinLogicalW*s && ht >= MinLogicalH*s
-}
-
-func (a *App) setUIScale(s int) {
-	if s == a.UIScale() || !a.scaleFits(s) {
-		return
-	}
-	a.set.UIScale = s
-	a.saveSettings()
-	if h, ok := a.host.(ScaleHost); ok {
-		// resize the window outside of the frame being drawn
-		a.later(func() { h.ApplyScale(s) })
-	}
-	a.setStatus(fmt.Sprintf("Interface size %d %%", s*100))
 }

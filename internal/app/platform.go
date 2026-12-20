@@ -26,56 +26,48 @@ var (
 func L(s string) string {
 	if Linux {
 		s = strings.ReplaceAll(s, "{MACNOTE}", "")
-		return strings.ReplaceAll(s, "{SETTINGS}", "~/.config/C64DPainter/settings.json")
+		return strings.ReplaceAll(s, "{SETTINGS}", "~/.config/C64TopDownGM/settings.json")
 	}
 	if !MacOS {
 		s = strings.ReplaceAll(s, "{MACNOTE}", "")
-		return strings.ReplaceAll(s, "{SETTINGS}", `%APPDATA%\C64DPainter\settings.json`)
+		return strings.ReplaceAll(s, "{SETTINGS}", `%APPDATA%\C64TopDownGM\settings.json`)
 	}
-	note := "> **On the Mac:** shortcuts use the Command key (shown as Cmd) and the Option key. For color 2 use the right mouse button or a two-finger click on the trackpad. Holding Command or Control while painting draws a straight line. On a trackpad, two fingers move the view, pinching zooms, and Cmd + two fingers zooms too."
+	note := "> **On the Mac:** shortcuts use the Command key (shown as Cmd) and the Option key. The right mouse button is a two-finger click on the trackpad. Two fingers move the map, pinching zooms."
 	if tr.lang == "de" {
-		note = T(note) // the help is German only in German
+		note = "> **Auf dem Mac:** Tastenkürzel nutzen die Befehlstaste (Cmd) und die Wahltaste (Option). Die rechte Maustaste ist ein Zwei-Finger-Klick auf dem Trackpad. Zwei Finger verschieben die Karte, Zusammenziehen zoomt."
 	}
 	s = strings.ReplaceAll(s, "{MACNOTE}", note)
-	s = strings.ReplaceAll(s, "{SETTINGS}", "~/Library/Application Support/C64DPainter/settings.json")
+	s = strings.ReplaceAll(s, "{SETTINGS}", "~/Library/Application Support/C64TopDownGM/settings.json")
 	s = reCtrl.ReplaceAllString(s, "Cmd")
 	s = reAlt.ReplaceAllString(s, "Option")
 	return s
 }
 
-// OpenAbout shows the About window (used by the macOS menu).
-func (a *App) OpenAbout() {
-	if a.introOnly {
-		a.modal = &introAboutDialog{}
-		return
-	}
-	a.openAbout()
-}
+// OpenAbout shows the info page (used by the macOS menu).
+func (a *App) OpenAbout() { a.openHelp("info") }
 
 // OpenHelp opens a help topic (used by the macOS menu).
-func (a *App) OpenHelp(topic string) {
-	if a.introOnly {
-		a.modal = &introAboutDialog{}
-		return
-	}
-	a.openHelp(topic)
-}
+func (a *App) OpenHelp(topic string) { a.openHelp(topic) }
 
-// IsCanvasAt reports whether (x,y) is on the canvas with nothing in front of it.
+// IsCanvasAt reports whether (x,y) is on the map of the game editor with nothing in front of it.
 func (a *App) IsCanvasAt(x, y int) bool {
-	return a.modal == nil && a.menuOpen < 0 && a.rCanvas.Contains(x, y)
+	return a.modal == nil && a.menuOpen < 0 && !a.otherEditorOpen() && a.ge != nil && a.ge.view == 0 && a.ge.canvas.Contains(x, y)
 }
 
-// PanBy moves the view (used for trackpad scrolling).
+// PanBy moves the map view (used for trackpad scrolling).
 func (a *App) PanBy(dx, dy int) {
-	a.panX += dx
-	a.panY += dy
-	a.clampPan()
+	e := a.ge
+	e.sx -= dx / max(1, e.zoom)
+	e.sy -= dy / max(1, e.zoom)
 }
 
-// ZoomAt zooms in (dir > 0) or out at a point (used for trackpad pinch).
+// ZoomAt zooms the map in (dir > 0) or out (used for trackpad pinch).
 func (a *App) ZoomAt(dir, x, y int) {
-	a.zoomStep(dir, x, y)
+	if dir > 0 {
+		a.ge.zoom = min(8, a.ge.zoom+1)
+	} else {
+		a.ge.zoom = max(1, a.ge.zoom-1)
+	}
 }
 
 // Quitting reports whether the user already confirmed quitting.

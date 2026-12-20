@@ -17,7 +17,7 @@ Das Tutorial baut das Spiel „PIXEL QUEST“ mit sechs Räumen Schritt für Sch
 
 ## Hires oder Multicolor
 
-Ein neues Spiel beginnt mit einer Wahl (beim Start des Programms und mit **Datei → Neu**): **Hires** oder **Multicolor**. Der Modus bleibt für dieses Spiel fest.
+Ein neues Spiel beginnt mit einer Wahl (beim Start des Programms und mit **Datei → Neu**): **Hires** oder **Multicolor**, die **HUD-Position** und die Größe der Karte in **Räumen**. Modus und HUD-Position bleiben für dieses Spiel fest.
 
 -> modes | Hires und Multicolor
 
@@ -95,7 +95,7 @@ Alle Grafiken von PIXEL QUEST wurden für C64 TopDown GM gezeichnet: 16 × 16-Ka
 = 4  Ränder | Rand eines Raums schließen oder öffnen: nahe am Rand klicken
 = 5  Hand | Ansicht verschieben (auch mittlere Maustaste oder Leertaste + Ziehen)
 
-Darunter: rückgängig, wiederholen, Sprite-/Zeichen-/PETSCII-Editor (F6, F7, F8), Test (F5) und Hilfe.
+Darunter: rückgängig, wiederholen, Sprite-/Zeichen-/PETSCII-/Map-Editor (F6, F7, F8, F9), Test (F5) und Hilfe.
 
 ## Bewegen
 
@@ -110,12 +110,13 @@ Mausrad scrollt hoch und runter, Umschalt + Mausrad seitwärts, Strg + Mausrad z
 
 - Das Spiel nutzt **einen Zeichensatz**: höchstens **256 verschiedene Zeichen** auf der Karte (235 mit HUD links oder rechts, weil Ziffern, Energiebalken und Herz dazukommen).
 - Jedes Zeichen hat **seine eigene Farbe** (Farb-RAM); Hintergrund ($D021) und Rahmen stellst du unter **Spiel** ein.
-- Das Aussehen der Zeichen änderst du jederzeit im **Zeichen-Editor** (F7).
+- Das Aussehen der Zeichen änderst du jederzeit im **Zeichen-Editor** (F7), die Karte selbst malst du im **Map-Editor** (F9).
 -> fonts | Zeichen-Editor
 
 ## Räume (Abschnitte)
 
-Mit HUD oben oder unten ist ein Raum **40 × 20 Zeichen** groß, mit HUD links oder rechts **30 × 25**. Eine Karte von 120 × 40 Zeichen hat also 3 × 2 = sechs Räume. Höchstens **255 Räume**.
+Mit HUD oben oder unten ist ein Raum **40 × 20 Zeichen** groß, mit HUD links oder rechts **30 × 25**. Eine Karte von 120 × 40 Zeichen hat also 3 × 2 = sechs Räume. Höchstens **255 Räume**. Die HUD-Position – und damit die Größe der Räume – wählst du beim Anlegen des Spiels, zusammen mit der Zahl der Räume; der **Map-Editor** (F9) fügt später Räume hinzu oder entfernt sie. Eine importierte Karte wird auf ganze Räume aufgefüllt.
+-> mapeditor | Map-Editor
 
 - **Open World**: Der Spieler läuft an den Rändern von Raum zu Raum.
 - **Geschlossene Ränder** (Rand-Werkzeug, 4) sind Wände zwischen Räumen; mit **Zielen** und **Starts** als Ausgängen baust du Level.
@@ -239,7 +240,7 @@ Unter **Pickups und Türen** wählst du für **Extra-Energie**, **Extra-Leben** 
 	{id: "hud", title: "Das HUD", body: `
 # Das HUD
 
-Drücke **F3** (Bildschirm mit HUD). Unter **HUD-Position** wählst du:
+Drücke **F3** (Bildschirm mit HUD). Die **HUD-Position** wird beim Anlegen des Spiels gewählt (Datei → Neu) und bleibt fest, weil die Größe der Räume davon abhängt:
 
 - **Oben** oder **unten**, 40 × 5 Zeichen: die **C64-Buchstaben und -Grafikzeichen** (ein eigener Zeichensatz, umgeschaltet vom Raster-Interrupt).
 - **Rechts** oder **links**, 10 × 25 Zeichen: die **Zeichen der Karte** (das Programm fügt Ziffern, Energiebalken und ein Herz hinzu).
@@ -296,7 +297,7 @@ Unter **Sounds** macht der Generator **eigene Sounds** per Zufall:
 	{id: "modes", title: "Hires und Multicolor", body: `
 # Hires und Multicolor
 
-Jedes Spiel ist entweder **Hires** oder **Multicolor**. Du wählst beim Anlegen des Spiels – im Fenster beim Start des Programms oder mit **Datei → Neu** –, später lässt es sich nicht mehr ändern.
+Jedes Spiel ist entweder **Hires** oder **Multicolor**. Du wählst beim Anlegen des Spiels – im Fenster beim Start des Programms oder mit **Datei → Neu**, zusammen mit der HUD-Position und der Zahl der Räume –, später lässt es sich nicht mehr ändern.
 
 ## Hires
 
@@ -437,6 +438,48 @@ Rechts: alle Sprites – **Hinzufügen**, **Duplizieren**, **Löschen**, **Versc
 
 > Ideen aus KANJI (AMID64, MIT) und dem C64 BDF font editor (garymeg, MIT).
 `},
+	{id: "mapeditor", title: "Map-Editor", body: `
+# Map-Editor
+
+**Werkzeuge → Map-Editor: die Karte des Spiels … (F9)** (oder **Karte bearbeiten …** unter **Spiel**) öffnet die **Karte des Spiels** – ihre Zeichen mit ihren Farben, ihre Blöcke und die Karte selbst. Er stammt aus dem Map-Editor des C64 DPainter. **Zurück zum Game Editor** übernimmt die Änderungen ins Spiel (ein Schritt, den Strg+Z zurücknimmt); **Strg+S** übernimmt sie und speichert das Spiel.
+
+## Räume
+
+Die gelben Linien zeigen die **Räume** des Spiels – so groß wie das Spielfeld neben dem HUD (40 × 20 oder 30 × 25 Zeichen). Das HUD liegt nie auf der Karte. Unter **Räume** stellst du ein, wie viele Räume die Karte **waagerecht** und **senkrecht** hat: Neue Räume kommen rechts und unten dazu (mit dem leeren Zeichen), entfernte gehen dort weg – samt den Aktionen darauf. Geschlossene Ränder bleiben bei ihren Räumen.
+
+**Raum mit HUD** zeigt einen Raum so, wie ihn das Spiel zeigt, mit dem HUD: den Raum unter der Maus oder einen mit ◂ ▸ gewählten.
+
+## Werkzeuge
+
+= 1  Zeichen | mit dem Zeichen malen; rechte Taste radiert
+= 2  Block | den Block stempeln (im Block-Raster oder frei)
+= 3  Radierer | das leere Zeichen
+= 4  Rechteck | ein Rechteck aufziehen, gefüllt mit dem Zeichen
+= 5  Füllen | eine zusammenhängende Fläche gleicher Zeichen
+= 6  Pipette | das Zeichen einer Zelle nehmen (auch Alt+Klick mit jedem Werkzeug)
+= 7  Auswahl | ein Rechteck aufziehen; kopieren, ausschneiden, löschen, einfügen, Blöcke machen (Strg+B)
+= 8  Ansicht verschieben | auch mit der mittleren Maustaste oder Leertaste
+
+## Zeichen und Blöcke
+
+- Links: das **Zeichen** mit seinem Pixel-Editor (spiegeln, drehen, invertieren, verschieben, kopieren, einfügen, leeren) und seiner **Farbe** – überall auf der Karte. In einem Multicolor-Spiel: „Multicolor-Zeichen“ und die vier Stifte BG, MC1, MC2 und die Zeichenfarbe.
+- Der **Zeichensatz** (16 × 16): Klick wählt. Q / W: vorheriges / nächstes Zeichen.
+- Hintergrund, Multicolor 1 und 2 und der Rahmen des Spiels.
+- Rechts: **Blöcke** aus Zeichen (bis 16 × 16): neu, aus einer Auswahl, duplizieren, löschen; der Block-Editor darunter füllt ihre Zellen.
+
+## Dateien
+
+- **Datei → CharPad-Projekt importieren (.ctm)** ersetzt die Karte (angepasst an den Modus des Spiels und an ganze Räume); **Zeichensatz importieren** nimmt .c64font, .ctm, .64c, .bin oder .chr.
+- **Datei → Export**: CharPad 9 oder CharPad 5 (die Karte wird in Blöcke zerlegt), die Karte als PNG.
+
+= Strg+Z / Strg+Y | rückgängig / wiederholen
+= Strg+C / Strg+X / Strg+V | kopieren / ausschneiden / einfügen
+= Strg+A | alles auswählen
+= Strg+B | Auswahl → neue Blöcke
+= G | Zeichenraster
+= + / − / Strg + Mausrad | Zoom
+= Pfeiltasten (Umschalt) | um ein Zeichen (einen Bildschirm) verschieben
+`},
 	{id: "petscii", title: "PETSCII-Editor", body: `
 # PETSCII-Editor
 
@@ -472,7 +515,7 @@ Rechts: alle Sprites – **Hinzufügen**, **Duplizieren**, **Löschen**, **Versc
 = F1 | Hilfe
 = F2 / F3 | Karte und Aktionen / Bildschirm mit HUD
 = F5 | Spiel testen
-= F6 / F7 / F8 | Sprite- / Zeichen- / PETSCII-Editor
+= F6 / F7 / F8 / F9 | Sprite- / Zeichen- / PETSCII- / Map-Editor
 = 1 – 5 | Auswahl, Malen, Radierer, Ränder, Hand
 = + / − | Zoom
 = Strg + Mausrad | Zoom

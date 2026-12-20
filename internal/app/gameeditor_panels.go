@@ -191,14 +191,11 @@ func (a *App) gameLeftHUD(x, y, w int) int {
 	p := e.p
 	var open bool
 	if y, open = a.edSection("ge.HUDPos", "HUD position", y, 0); open {
-		for pos, name := range []string{"Top (40 × 5)", "Bottom (40 × 5)", "Right (10 × 25)", "Left (10 × 25)"} {
-			if u.Radio("ge_hp"+itoa(pos), gfx.Rect{X: x, Y: y, W: w, H: 20}, name, p.HUD.Pos == pos) && p.HUD.Pos != pos {
-				e.push() // Ctrl+Z brings the old HUD back
-				p.SetHUDPos(pos)
-				a.setStatus(T("New HUD position – an empty HUD (undo: Ctrl+Z)"))
-			}
-			y += 22
-		}
+		names := []string{"Top (40 × 5)", "Bottom (40 × 5)", "Right (10 × 25)", "Left (10 × 25)"}
+		m.TextL(font.UIB, gfx.Rect{X: x, Y: y, W: w, H: 20}, names[clampI(p.HUD.Pos, 0, 3)], th.Text)
+		y += 22
+		fw, fh := game.FieldSize(p.HUD.Pos)
+		y = a.panelText(x, y, w, fmt.Sprintf(T("Chosen when the game was made; it stays fixed, because the rooms of the map (%d × %d characters) depend on it."), fw, fh), true)
 		y = a.panelText(x, y, w, "Top / bottom: the C64 letters and graphics. Left / right: the characters of the map (digits, bar and heart are added).", true)
 	}
 	if y, open = a.edSection("ge.HUDChars", "Characters", y, 0); open {
@@ -290,7 +287,11 @@ func (a *App) gameRight(x, y, w int) int {
 			a.later(a.gameLoadCTM)
 		}
 		y += 30
-		if u.Button("ge_chred2", gfx.Rect{X: x, Y: y, W: w, H: 24}, "Edit the characters …") {
+		hb := (w - 4) / 2
+		if u.Button("ge_maped2", gfx.Rect{X: x, Y: y, W: hb, H: 24}, "Edit the map …") {
+			a.later(a.gameEditMap)
+		}
+		if u.Button("ge_chred2", gfx.Rect{X: x + hb + 4, Y: y, W: hb, H: 24}, "Edit the characters …") {
 			a.later(a.gameEditChars)
 		}
 		y += 30

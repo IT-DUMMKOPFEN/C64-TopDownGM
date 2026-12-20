@@ -84,6 +84,7 @@ type gameEditor struct {
 	memErr string
 	// linked editors (gamelink.go)
 	linkSpr, linkFnt, linkPet bool
+	linkMap                   bool
 	liveFnt                   bool // changes of the linked character editor already taken over
 	tests, exports            int  // games tested and exported (for the tutorial)
 }
@@ -217,6 +218,7 @@ func (a *App) gameToolBtns() []toolBtn {
 		edToolBtn("ge_spred", "dots", "Sprite editor: sprites of the game (F6)", nil, func() { a.later(a.gameEditSprites) }),
 		edToolBtn("ge_chred", "cellswap", "Character editor: characters of the map (F7)", nil, func() { a.later(a.gameEditChars) }),
 		edToolBtn("ge_peted", "charonly", "PETSCII editor: HUD of the game (F8)", nil, func() { a.later(a.gameEditHUD) }),
+		edToolBtn("ge_maped", "stamp", "Map editor: the map of the game (F9)", nil, func() { a.later(a.gameEditMap) }),
 		toolBtn{},
 		edToolBtn("ge_play", "play", "Test the game in the C64 (F5)", nil, func() { a.later(a.gameTest) }),
 		edToolBtn("ge_help", "help", "Help (F1)", nil, func() { a.openHelp("start") }))
@@ -269,6 +271,7 @@ func (a *App) gameMenus() []*Menu {
 			item("Sprite editor: sprites of the game …", "F6", func() { a.later(a.gameEditSprites) }),
 			item("Character editor: characters of the map …", "F7", func() { a.later(a.gameEditChars) }),
 			item("PETSCII editor: HUD of the game …", "F8", func() { a.later(a.gameEditHUD) }),
+			item("Map editor: the map of the game …", "F9", func() { a.later(a.gameEditMap) }),
 		}},
 		{Title: "Help", Items: []MenuItem{
 			item("Help", "F1", func() { a.openHelp("start") }),
@@ -330,6 +333,8 @@ func (a *App) gameKeys() {
 			a.later(a.gameEditSprites)
 		case k.Key == KeyF7:
 			a.later(a.gameEditChars)
+		case k.Key == KeyF9:
+			a.later(a.gameEditMap)
 		case k.Key == KeyF8:
 			a.later(a.gameEditHUD)
 		case !m.Ctrl && k.Key >= '1' && k.Key <= '5' && e.view == 0:
@@ -854,10 +859,12 @@ func (a *App) gameNew() {
 	a.modal = &newGameDialog{}
 }
 
-func (a *App) gameNewMode(multi bool) {
+func (a *App) gameNewMode(multi bool) { a.gameNewGame(multi, game.HUDBottom, 2, 2) }
+
+func (a *App) gameNewGame(multi bool, hudPos, rx, ry int) {
 	e := a.ge
 	e.push()
-	e.p, e.path, e.dirty, e.selX = game.NewMode(multi), "", false, -1
+	e.p, e.path, e.dirty, e.selX = game.NewGame(multi, hudPos, rx, ry), "", false, -1
 	e.storyFor, e.nameFor = -1, -1
 	e.gen++
 	a.updateTitle()
@@ -928,21 +935,8 @@ func (a *App) gameLoadCTM() {
 		return
 	}
 	e := a.ge
-	note := ""
-	switch multi := e.p.Map.Multi; {
-	case multi && !mp.Multi:
-		// a hires map in a multicolour game: colours 8–15 would turn multicolour
-		for i := range mp.Colors {
-			mp.Colors[i] &= 7
-		}
-		note = T("Hires map: the colours 8–15 became 0–7 (the game is multicolour).")
-	case !multi && mp.Multi:
-		note = T("Multicolour map: it shows as hires (the game is hires).")
-	}
-	mp.Multi = e.p.Map.Multi
-	if !mp.Multi {
-		mp.MC1, mp.MC2 = e.p.Map.MC1, e.p.Map.MC2
-	}
+	fw, fh := game.FieldSize(e.p.HUD.Pos)
+	note := T(game.FitMap(mp, e.p.Map.Multi, e.p.Map.MC1, e.p.Map.MC2, fw, fh))
 	e.push()
 	e.p.Map = mp
 	e.p.BG = mp.BG

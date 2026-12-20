@@ -857,3 +857,89 @@
 3125	Bildschirm leeren
 3126	Petmate-Datei (.petmate) …
 3127	Neue HUD-Position – ein leeres HUD (rückgängig: Strg+Z)
+3128	%d Blöcke wurden aus der Karte gebildet
+3129	%d neue Blöcke
+3130	%d × %d Zeichen  ·  %d Blöcke  ·  Zoom %d×
+3131	Ein Zeichensatz hat 2048 Bytes (oder 1024 für 128 Zeichen), mit oder ohne Ladeadresse.
+3132	Hintergrund ($D021) – Pixelpaar 00
+3133	Block %d
+3134	Blockraster
+3135	Blöcke am Blockraster einrasten
+3136	CharPad-Projekt (*.ctm)
+3137	Zeichenraster
+3138	Zeichenraster (G)
+3139	Zeichensätze (*.c64font, *.ctm, *.64c, *.bin, *.chr)
+3140	Zelle anklicken: ihr Zeichen übernehmen (6)
+3141	Klick setzt das Zeichen in den Block, Rechtsklick leert eine Zelle, Alt+Klick übernimmt es.
+3142	Klick fügt die Kopie ein; rechte Taste oder Esc beendet
+3143	Map-Editor schließen
+3144	Farbe 8–15 im Farb-RAM: Pixelpaare in vier Farben. Aus: ein Hires-Zeichen in Farbe 0–7
+3145	Farbe des Zeichens (Farb-RAM) – Pixelpaar 11
+3146	Farbe dieses Zeichens (0–7, überall auf der Karte):
+3147	Farbe dieses Zeichens (überall auf der Karte):
+3148	Pixel und Farbe des Zeichens kopieren
+3149	Ausschneiden
+3150	Ein mit dem Zeichen gefülltes Rechteck ziehen (4)
+3151	Rechteck ziehen; dann kopieren, löschen oder zum Block machen (7)
+3152	Karte verschieben (auch mit der mittleren Taste oder Leertaste) (8)
+3153	Mit dem Zeichen malen; rechte Taste löscht (1)
+3154	Leerzeichen
+3155	Mit dem Leerzeichen löschen (3)
+3156	Zusammenhängende Fläche gleicher Zeichen füllen (5)
+3157	Aus Auswahl
+3158	Invertieren (Multicolor: Stifte 0 ↔ 3 und 1 ↔ 2)
+3159	Karte als Bild (.png) …
+3160	Map-Editor
+3161	Hilfe zum Map-Editor
+3162	Hilfe zum Map-Editor (F1)
+3163	Spiegeln links ↔ rechts
+3164	Spiegeln oben ↕ unten
+3165	Multicolor 1 ($D022)
+3166	Multicolor 1 ($D022) – Pixelpaar 01
+3167	Multicolor 2 ($D023)
+3168	Multicolor 2 ($D023) – Pixelpaar 10
+3169	Multicolor-Zeichen
+3170	Neuer Block
+3171	Noch keine Blöcke. Lege einen mit „Neuer Block“ an oder aus einer Auswahl auf der Karte (Strg+B).
+3172	Seite %d/%d · $%03X–$%03X
+3173	Stift für die linke Taste (rechte Taste: Hintergrund):
+3174	Karte als Bild speichern
+3175	Auswahl → neue Blöcke
+3176	Pixel verschieben (rundherum)
+3177	Größe
+3178	Den Block stempeln (2)
+3179	Der Map-Editor nimmt .ctm-Projekte und Zeichensätze
+3180	Zum Anfang der Karte
+3181	Um 90° drehen (nur Hires-Zeichen)
+3182	Vergrößern (+)
+3183	Verkleinern (−)
+3184	%d Zeichen benutzt
+3185	Ein Raum ist %d × %d Zeichen groß (das Spielfeld neben dem HUD). Die Karte hat %d × %d Zeichen; neue Räume kommen rechts und unten dazu, entfernte gehen dort weg.
+3186	Ein Raum ist %d × %d Zeichen groß (der Bildschirm neben dem HUD); die Karte hat %d × %d Zeichen. Der Map-Editor (F9) kann später Räume hinzufügen oder entfernen.
+3187	Waagerecht
+3188	CharPad 5 (älteres CharPad 2.x) …
+3189	CharPad 9 (CharPad Pro / Free 2.8) …
+3190	Beim Anlegen des Spiels gewählt; sie bleibt fest, weil die Räume der Karte (%d × %d Zeichen) davon abhängen.
+3191	Karte bearbeiten …
+3192	Als CharPad %d exportieren
+3193	Als CharPad %d exportiert: %s
+3194	Grafikmodus
+3195	Grafikmodus und HUD-Position bleiben für dieses Spiel fest. Sprites können in beiden Modi Hires oder Multicolor sein.
+3196	CharPad-Projekt importieren
+3197	CharPad-Projekt importieren (.ctm) …
+3198	Zeichensatz importieren
+3199	Zeichensatz importieren …
+3200	Spiel anlegen
+3201	Map-Editor: die Karte des Spiels (F9)
+3202	Map-Editor: die Karte des Spiels – geh zurück, um die Änderungen ins Spiel zu übernehmen
+3203	Map-Editor: die Karte des Spiels …
+3204	Maus
+3205	Raum mit HUD
+3206	Räume des Spiels
+3207	Den Raum unter der Maus zeigen
+3208	Größe der Karte in Räumen
+3209	Das Zeichen leerer Zellen: Radierer, neue Räume und Auffüllen
+3210	X %d  Y %d  ·  Raum %d,%d  ·  $%02X
+3211	Karte des Spiels
+3212	der Raum unter der Maus
+3213	%d× benutzt

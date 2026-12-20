@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/IT-DUMMKOPFEN/C64-TopDownGM/actions/workflows/build.yml/badge.svg)](https://github.com/IT-DUMMKOPFEN/C64-TopDownGM/actions/workflows/build.yml)
 
-A **top view game maker for the Commodore 64** for Windows 11, macOS (Apple silicon) and Linux. It turns a CharPad map, sprites and a few settings into a complete C64 game: a C64 program (**.prg**) and its **ACME source**. The sprite, character and PETSCII editors of [C64 DPainter](https://github.com/IT-DUMMKOPFEN/C64DPainter) are built in.
+A **top view game maker for the Commodore 64** for Windows 11, macOS (Apple silicon) and Linux. It turns a CharPad map, sprites and a few settings into a complete C64 game: a C64 program (**.prg**) and its **ACME source**. The sprite, character, PETSCII and map editors of [C64 DPainter](https://github.com/IT-DUMMKOPFEN/C64DPainter) are built in.
 
 Version 0.5 (test version) · Created by IT-Dummköpfen · Free for private use. Interface in German and English.
 
@@ -19,7 +19,7 @@ The programs are not signed: on Windows click **More info → Run anyway**; on m
 
 ## What it does
 
-- **Hires or multicolor** games (chosen when a game is made).
+- **Hires or multicolor** games; mode, HUD position and number of rooms are chosen when a game is made.
 - **Map**: CharPad .ctm (hires or multicolour), flip screen (section by section), open world or levels with closed edges.
 - **Action layer**: start, goal, wall, death, enemies (6 per section, 5 types with 5 behaviours, each with its own speed), story points 1–100 with dialogs, doors, extra energy and extra lives.
 - **Figures**: player and 5 enemy types with 8 directions + standing, 3 frames each; shots in 8 directions.
@@ -38,6 +38,7 @@ Help → Tutorial builds "PIXEL QUEST", a game of six rooms, step by step – as
 | Sprite editor | F6 | the sprites of the game (up to 158) and multicolour 1 / 2 |
 | Character editor | F7 | the first 256 characters of the map |
 | PETSCII editor | F8 | the HUD at the top or bottom |
+| Map editor | F9 | the map of the game, in rooms, with a preview of a room with the HUD |
 
 They always work on the data of the game: **Back to the game editor** takes the changes into the game (one undo step), **Ctrl+S** saves the game, files are imported and exported in their **File** menu.
 

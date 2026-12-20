@@ -1,6 +1,10 @@
 package app
 
 import (
+	"bytes"
+	"encoding/json"
+
+	"c64topdowngm/internal/charmap"
 	"fmt"
 
 	"c64topdowngm/internal/c64"
@@ -23,6 +27,7 @@ const (
 	linkSprites
 	linkChars
 	linkHUD
+	linkMap
 )
 
 // sprMax: the most sprites the sprite editor holds (the game has room for 158).
@@ -40,6 +45,8 @@ func (a *App) gameLinked(k int) bool {
 		return a.ge.linkFnt && a.fnt != nil
 	case linkHUD:
 		return a.ge.linkPet && a.pet != nil
+	case linkMap:
+		return a.ge.linkMap && a.mp != nil
 	}
 	return false
 }
@@ -57,6 +64,8 @@ func (a *App) edTitle(title string, k int) string {
 			return T(title) + " – " + T("characters of the map")
 		case linkHUD:
 			return T(title) + " – " + T("HUD of the game")
+		case linkMap:
+			return T(title) + " – " + T("map of the game")
 		}
 	}
 	return title
@@ -90,6 +99,9 @@ func (a *App) edClosed(k int) {
 	case linkHUD:
 		a.ge.linkPet = false
 		a.pet.dirty = false
+	case linkMap:
+		a.ge.linkMap = false
+		a.mp.dirty = false
 	}
 }
 
@@ -110,6 +122,8 @@ func (a *App) edSaveGame(k int) {
 		a.fnt.dirty = false
 	case linkHUD:
 		a.pet.dirty = false
+	case linkMap:
+		a.mp.dirty = false
 	}
 }
 
@@ -126,7 +140,7 @@ func (a *App) gameLiveChars() {
 
 // gameLinkSyncAll gives the data of all open linked editors to the game (before quitting).
 func (a *App) gameLinkSyncAll() {
-	for _, k := range []int{linkSprites, linkChars, linkHUD} {
+	for _, k := range []int{linkSprites, linkChars, linkHUD, linkMap} {
 		if a.gameLinked(k) {
 			a.gameLinkBack(k)
 			switch k {
@@ -136,6 +150,8 @@ func (a *App) gameLinkSyncAll() {
 				a.fnt.dirty = false
 			case linkHUD:
 				a.pet.dirty = false
+			case linkMap:
+				a.mp.dirty = false
 			}
 		}
 	}
@@ -320,8 +336,65 @@ func (a *App) gameLinkBack(k int) bool {
 		}
 		h.Chars, h.Colors = nc, ncol
 		return true
+	case linkMap:
+		return a.gameSetMap(a.mp.p)
 	}
 	return false
+}
+
+// gameSetMap puts a map (from the map editor) into the game: one undo step when it is different.
+// Rooms keep their closed edges where they still exist; actions outside the map go.
+func (a *App) gameSetMap(mp *charmap.Project) bool {
+	e := a.ge
+	old, _ := json.Marshal(e.p.Map)
+	nw, _ := json.Marshal(mp)
+	if bytes.Equal(old, nw) && e.p.BG == mp.BG&15 && e.p.Border == mp.Border&15 {
+		return false
+	}
+	e.push()
+	osx, _ := e.p.Sections()
+	oldEdges := append([]byte(nil), e.p.Edges...)
+	e.p.Map = mp.Clone()
+	e.p.BG, e.p.Border = mp.BG&15, mp.Border&15
+	nsx, nsy := e.p.Sections()
+	e.p.Edges = make([]byte, nsx*nsy)
+	for i, ed := range oldEdges {
+		if sx, sy := i%max(1, osx), i/max(1, osx); sx < nsx && sy < nsy {
+			e.p.Edges[sy*nsx+sx] = ed
+		}
+	}
+	var keep []game.Action
+	for _, ac := range e.p.Actions {
+		if ac.X < mp.W && ac.Y < mp.H {
+			keep = append(keep, ac)
+		}
+	}
+	e.p.Actions = keep
+	return true
+}
+
+// gameEditMap opens the map editor with the map of the game.
+func (a *App) gameEditMap() {
+	e := a.ge
+	a.menuOpen = -1
+	fw, fh := game.FieldSize(e.p.HUD.Pos)
+	if a.mp == nil {
+		a.mp = &mapEditor{zoom: 2, snap: true, blockGrid: true, roomGrid: true, version: 9, preview: -1}
+	}
+	m := a.mp
+	m.p = e.p.Map.Clone()
+	m.p.BG, m.p.Border = e.p.BG&15, e.p.Border&15
+	m.mc = e.p.Map.Multi
+	m.roomW, m.roomH = fw, fh
+	game.FitMap(m.p, m.mc, m.p.MC1, m.p.MC2, fw, fh) // whole rooms
+	m.undo, m.redo = nil, nil
+	m.sel, m.pasting, m.stroke, m.dragging = false, false, false, false
+	m.block = clampI(m.block, 0, max(0, len(m.p.Tiles)-1))
+	m.setChar(int(m.ch))
+	m.sx, m.sy = e.sx, e.sy
+	m.open, m.dirty = true, false
+	e.linkMap = true
+	a.setStatus(T("Map editor: the map of the game – go back to take the changes into the game"))
 }
 
 func spritesEqual(a, b []c64.Sprite) bool {

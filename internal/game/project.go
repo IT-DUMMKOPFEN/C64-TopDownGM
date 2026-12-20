@@ -215,6 +215,17 @@ func NewMode(multi bool) *Project {
 	return p
 }
 
+// NewGame makes an empty game: graphics mode, HUD position (both fixed for the game) and a map of
+// roomsX × roomsY rooms.
+func NewGame(multi bool, hudPos, roomsX, roomsY int) *Project {
+	p := NewMode(multi)
+	p.SetHUDPos(max(HUDTop, min(HUDLeft, hudPos)))
+	fw, fh := FieldSize(p.HUD.Pos)
+	p.Map.Resize(max(1, roomsX)*fw, max(1, roomsY)*fh)
+	p.fixEdges()
+	return p
+}
+
 func New() *Project {
 	p := &Project{Format: formatName, Version: 1, Map: charmap.New(80, 40, 1, 1), SprMC1: 11, SprMC2: 12,
 		Lives: 3, Energy: 64, EnergyAmount: 16, Border: 0, BG: 0, Title: "MY C64 GAME",
@@ -295,6 +306,31 @@ func (p *Project) SetHUDPos(pos int) {
 		p.HUD.Colors[i] = 1
 	}
 	p.fixEdges()
+}
+
+// FitMap makes an imported map fit a game: the graphics mode of the game (a hires map in a
+// multicolour game keeps hires characters: colours 8–15 become 0–7) and whole rooms of rw × rh
+// (padded with the empty character). It returns a note for the user ("" when nothing changed).
+func FitMap(p *charmap.Project, multi bool, mc1, mc2 byte, rw, rh int) string {
+	note := ""
+	switch {
+	case multi && !p.Multi:
+		for i := range p.Colors {
+			p.Colors[i] &= 7
+		}
+		p.MC1, p.MC2 = mc1, mc2
+		note = "Hires map: the colours 8–15 became 0–7 (the game is multicolour)."
+	case !multi && p.Multi:
+		note = "Multicolour map: it shows as hires (the game is hires)."
+	}
+	p.Multi = multi
+	if rw > 0 && rh > 0 {
+		w, h := (p.W+rw-1)/rw*rw, (p.H+rh-1)/rh*rh
+		if w != p.W || h != p.H {
+			p.Resize(w, h)
+		}
+	}
+	return note
 }
 
 // Sections: number of sections across and down.

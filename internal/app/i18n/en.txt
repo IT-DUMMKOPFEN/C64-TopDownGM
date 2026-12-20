@@ -862,3 +862,89 @@
 3125	Empty the screen
 3126	Petmate file (.petmate) …
 3127	New HUD position – an empty HUD (undo: Ctrl+Z)
+3128	%d blocks were made from the map
+3129	%d new blocks
+3130	%d × %d characters  ·  %d blocks  ·  zoom %d×
+3131	A character set has 2048 bytes (or 1024 for 128 characters), with or without load address.
+3132	Background ($D021) – pixel pair 00
+3133	Block %d
+3134	Block grid
+3135	Blocks on the block raster
+3136	CharPad project (*.ctm)
+3137	Character grid
+3138	Character grid (G)
+3139	Character sets (*.c64font, *.ctm, *.64c, *.bin, *.chr)
+3140	Click a cell: take its character (6)
+3141	Click puts the character into the block, right click empties a cell, Alt+click takes it.
+3142	Click to paste the copy; right button or Esc stops
+3143	Close the map editor
+3144	Colour 8–15 in the colour RAM: pairs of pixels in four colours. Off: a hires character in colour 0–7
+3145	Colour of the character (colour RAM) – pixel pair 11
+3146	Colour of this character (0–7, everywhere on the map):
+3147	Colour of this character (everywhere on the map):
+3148	Copy the pixels and the colour of the character
+3149	Cut
+3150	Drag a rectangle filled with the character (4)
+3151	Drag a rectangle; then copy, delete or make it a block (7)
+3152	Drag the map (also with the middle button or Space) (8)
+3153	Draw with the character; right button erases (1)
+3154	Empty character
+3155	Erase with the empty character (3)
+3156	Fill a connected area of equal characters (5)
+3157	From selection
+3158	Invert (multicolour: pens 0 ↔ 3 and 1 ↔ 2)
+3159	Map as picture (.png) …
+3160	Map editor
+3161	Map editor help
+3162	Map editor help (F1)
+3163	Mirror left ↔ right
+3164	Mirror top ↕ bottom
+3165	Multicolour 1 ($D022)
+3166	Multicolour 1 ($D022) – pixel pair 01
+3167	Multicolour 2 ($D023)
+3168	Multicolour 2 ($D023) – pixel pair 10
+3169	Multicolour character
+3170	New block
+3171	No blocks yet. Make one with “New block” or from a selection on the map (Ctrl+B).
+3172	Page %d/%d · $%03X–$%03X
+3173	Pen for the left button (right button: background):
+3174	Save the map as picture
+3175	Selection → new blocks
+3176	Shift the pixels (around the edge)
+3177	Size
+3178	Stamp the block (2)
+3179	The map editor takes .ctm projects and character sets
+3180	To the start of the map
+3181	Turn by 90° (hires characters only)
+3182	Zoom in (+)
+3183	Zoom out (−)
+3184	%d characters used
+3185	A room is %d × %d characters (the play field beside the HUD). The map is %d × %d characters; new rooms come at the right and at the bottom, removed ones go from there.
+3186	A room is %d × %d characters (the screen beside the HUD); the map has %d × %d characters. The map editor (F9) can add or remove rooms later.
+3187	Across
+3188	CharPad 5 (older CharPad 2.x) …
+3189	CharPad 9 (CharPad Pro / Free 2.8) …
+3190	Chosen when the game was made; it stays fixed, because the rooms of the map (%d × %d characters) depend on it.
+3191	Edit the map …
+3192	Export as CharPad %d
+3193	Exported as CharPad %d: %s
+3194	Graphics mode
+3195	Graphics mode and HUD position stay fixed for this game. Sprites can be hires or multicolour in both modes.
+3196	Import a CharPad project
+3197	Import a CharPad project (.ctm) …
+3198	Import a character set
+3199	Import a character set …
+3200	Make the game
+3201	Map editor: the map of the game (F9)
+3202	Map editor: the map of the game – go back to take the changes into the game
+3203	Map editor: the map of the game …
+3204	Mouse
+3205	Room with HUD
+3206	Rooms of the game
+3207	Show the room under the mouse
+3208	Size of the map in rooms
+3209	The character of empty cells: eraser, new rooms and padding
+3210	X %d  Y %d  ·  room %d,%d  ·  $%02X
+3211	map of the game
+3212	the room under the mouse
+3213	used %d×

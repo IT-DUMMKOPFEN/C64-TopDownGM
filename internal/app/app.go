@@ -88,6 +88,7 @@ type App struct {
 	pet *petEditor  // the PETSCII editor (kept while the program runs)
 	spr *sprEditor  // the sprite editor
 	fnt *fntEditor  // the character editor
+	mp  *mapEditor  // the map editor
 	tut *tutorial   // the interactive tutorial (nil when not running)
 }
 
@@ -219,6 +220,8 @@ func (a *App) DropFiles(paths []string) {
 		a.later(func() { a.sprOpenPath(p) })
 	case a.fnt != nil && a.fnt.open:
 		a.later(func() { a.fntOpenPath(p) })
+	case a.mp != nil && a.mp.open:
+		a.later(func() { a.mapDropped(p) })
 	default:
 		a.later(func() { a.gameDropped(p) })
 	}
@@ -341,6 +344,8 @@ func (a *App) frameOnce() *gfx.Image {
 		a.sprFrame()
 	case a.fnt != nil && a.fnt.open:
 		a.fntFrame()
+	case a.mp != nil && a.mp.open:
+		a.mapFrame()
 	default:
 		if a.ge == nil {
 			a.openGameEditor()
@@ -365,7 +370,7 @@ func (a *App) frameOnce() *gfx.Image {
 
 // otherEditorOpen: the sprite, character or PETSCII editor covers the game editor.
 func (a *App) otherEditorOpen() bool {
-	return (a.pet != nil && a.pet.open) || (a.spr != nil && a.spr.open) || (a.fnt != nil && a.fnt.open)
+	return (a.pet != nil && a.pet.open) || (a.spr != nil && a.spr.open) || (a.fnt != nil && a.fnt.open) || (a.mp != nil && a.mp.open)
 }
 
 // --- keys --------------------------------------------------------------------------------------

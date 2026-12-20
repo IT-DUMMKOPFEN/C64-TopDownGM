@@ -39,7 +39,21 @@ New
   about multicolour. Both tutorials have new steps for the own enemy
   speed and the sound generator.
 
+- Map editor (F9, Tools, "Edit the map ..." under Game), taken from the
+  map editor of C64 DPainter: always on the map of the game; character,
+  block, eraser, rectangle, fill, pick, select / copy / paste, blocks
+  and block editor, character editor with colours (also multicolour),
+  zoom and grids. The yellow raster shows the rooms of the game; under
+  "Rooms" the map grows or shrinks by whole rooms (edges stay with their
+  rooms). "Room with HUD" shows a room as the game shows it. Import of
+  CharPad projects and character sets, export as CharPad 9 / 5 and PNG.
+- New game dialog: graphics mode, HUD position and the size of the map
+  in rooms. The HUD position stays fixed for the game (the size of the
+  rooms depends on it); imported maps are padded to whole rooms.
+
 Fixed
+- No question when the HUD position changed (on the Mac it looked like
+  a save question).
 - Sprites for the player, enemies and shots: the sprites to choose from
   are now shown right in "Player, enemies, shots" (2x); the places are
   2x as big; a place can also be clicked first, then a sprite.

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+
 	"c64topdowngm/internal/font"
 	"c64topdowngm/internal/game"
 	"c64topdowngm/internal/gfx"
@@ -64,40 +66,80 @@ func (d *welcomeDialog) Draw(a *App, r gfx.Rect) {
 		a.later(func() { a.openHelp("start") })
 	}
 	if u.Button("wel_new", gfx.Rect{X: r.X + 2*(bw+8), Y: y, W: bw, H: 34}, "Start right away") {
+		mc := d.multi
 		a.closeModal(false)
-		a.ge.p = game.NewMode(d.multi)
-		a.updateTitle()
+		a.later(func() { a.modal = &newGameDialog{multi: mc} })
 	}
 	y += 50
 	m.Text(font.UI, r.X, y, T("F1 opens the help at any time · the tutorial is in the Help menu"), th.TextDim)
 }
 
-// newGameDialog: a new game – hires or multicolour (at the start and with File → New).
+// newGameDialog: a new game – hires or multicolour, the HUD position and the size of the map in
+// rooms (at the start and with File → New). Mode and HUD position stay fixed for the game.
 type newGameDialog struct {
-	start bool // at the start of the program: "Open a game …" instead of "Cancel"
+	start   bool // at the start of the program: "Open a game …" instead of "Cancel"
+	multi   bool
+	pos     int
+	rx, ry  int
+	initted bool
 }
 
 func (d *newGameDialog) Title() string          { return "New game" }
-func (d *newGameDialog) Size(a *App) (int, int) { return 560, 182 }
+func (d *newGameDialog) Size(a *App) (int, int) { return 600, 396 }
 func (d *newGameDialog) Draw(a *App, r gfx.Rect) {
 	u := &a.ui
-	y := r.Y + 4
-	y = a.panelText(r.X, y, r.W, "Which graphics mode should the new game use? It stays fixed for this game. Sprites can be hires or multicolour in both modes.", false)
-	y += 10
-	bw := (r.W - 8) / 2
-	tips := []string{"Characters with 8 × 8 pixels in one colour each – sharp and detailed",
-		"Characters with 4 × 8 double-wide pixels in up to 4 colours (background, multicolour 1 and 2, character colour)"}
-	for i, l := range []string{"New hires game", "New multicolor game"} {
-		br := gfx.Rect{X: r.X + i*(bw+8), Y: y, W: bw, H: 40}
-		if u.ButtonEx("ng_m"+itoa(i), br, l, false, true) {
-			a.closeModal(false)
-			mc := i == 1
-			a.later(func() { a.gameNewMode(mc) })
-		}
-		u.Tip("ng_t"+itoa(i), br, tips[i])
+	m := a.img
+	th := a.th
+	if !d.initted {
+		d.initted, d.pos, d.rx, d.ry = true, game.HUDBottom, 3, 2
 	}
-	y += 54
-	cr := gfx.Rect{X: r.Right() - 160, Y: y, W: 160, H: 26}
+	x, w := r.X, r.W
+	y := r.Y + 4
+	y = a.panelText(x, y, w, "Graphics mode and HUD position stay fixed for this game. Sprites can be hires or multicolour in both modes.", false)
+	y += 8
+	m.TextL(font.UIB, gfx.Rect{X: x, Y: y, W: w, H: 20}, T("Graphics mode"), th.Text)
+	y += 22
+	d.multi = a.modeButtons("ng_m", x, y, w, d.multi)
+	y += 40
+	m.TextL(font.UIB, gfx.Rect{X: x, Y: y, W: w, H: 20}, T("HUD position"), th.Text)
+	y += 22
+	names := []string{"Top (40 × 5)", "Bottom (40 × 5)", "Right (10 × 25)", "Left (10 × 25)"}
+	bw := (w - 12) / 4
+	for pos, n := range names {
+		br := gfx.Rect{X: x + pos*(bw+4), Y: y, W: bw, H: 52}
+		if u.ButtonEx("ng_hp"+itoa(pos), br, "", d.pos == pos, true) {
+			d.pos = pos
+		}
+		// a small screen with the HUD
+		sr := gfx.Rect{X: br.X + (br.W-40)/2, Y: br.Y + 5, W: 40, H: 25}
+		m.Fill(sr, 0x303030)
+		hx, hy := game.HUDOrigin(pos)
+		hw, hh := game.HUDSize(pos)
+		m.Fill(gfx.Rect{X: sr.X + hx, Y: sr.Y + hy, W: hw, H: hh}, 0xE0B040)
+		tc := th.Text
+		if d.pos == pos {
+			tc = 0xFFFFFF
+		}
+		m.TextC(font.UI, gfx.Rect{X: br.X, Y: br.Y + 32, W: br.W, H: 18}, n, tc)
+	}
+	y += 60
+	fw, fh := game.FieldSize(d.pos)
+	m.TextL(font.UIB, gfx.Rect{X: x, Y: y, W: w, H: 20}, T("Size of the map in rooms"), th.Text)
+	y += 22
+	hw := (w - 8) / 2
+	m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 80, H: 24}, "Across", th.Text)
+	d.rx = u.Spinner("ng_rx", gfx.Rect{X: x + 82, Y: y, W: hw - 82, H: 24}, d.rx, 1, maxRoomsAcross, 1, "")
+	m.TextL(font.UI, gfx.Rect{X: x + hw + 8, Y: y, W: 80, H: 24}, "Down", th.Text)
+	d.ry = u.Spinner("ng_ry", gfx.Rect{X: x + hw + 90, Y: y, W: hw - 82, H: 24}, d.ry, 1, maxRoomsDown, 1, "")
+	y += 30
+	y = a.panelText(x, y, w, fmt.Sprintf(T("A room is %d × %d characters (the screen beside the HUD); the map has %d × %d characters. The map editor (F9) can add or remove rooms later."), fw, fh, d.rx*fw, d.ry*fh), true)
+	by := r.Bottom() - 34
+	if u.ButtonEx("ng_ok", gfx.Rect{X: r.Right() - 340, Y: by, W: 170, H: 30}, "Make the game", true, true) {
+		a.closeModal(false)
+		mc, pos, rx, ry := d.multi, d.pos, d.rx, d.ry
+		a.later(func() { a.gameNewGame(mc, pos, rx, ry) })
+	}
+	cr := gfx.Rect{X: r.Right() - 160, Y: by, W: 160, H: 30}
 	if d.start {
 		if u.Button("ng_open", cr, "Open a game …") {
 			a.closeModal(false)

@@ -18,7 +18,7 @@ The tutorial builds the game "PIXEL QUEST" with six rooms step by step and shows
 
 ## Hires or multicolor
 
-A new game starts with a choice (at the start of the program and with **File → New**): **hires** or **multicolor**. The mode stays fixed for that game.
+A new game starts with a choice (at the start of the program and with **File → New**): **hires** or **multicolor**, the **HUD position** and the size of the map in **rooms**. Mode and HUD position stay fixed for that game.
 
 -> modes | Hires and multicolor
 
@@ -96,7 +96,7 @@ All graphics of PIXEL QUEST were drawn for C64 TopDown GM: 16 × 16 tiles (each 
 = 4  Edges | close or open the edge of a room: click near the edge
 = 5  Hand | move the view (also the middle mouse button or Space + drag)
 
-Below: undo, redo, the sprite / character / PETSCII editor (F6, F7, F8), test (F5) and help.
+Below: undo, redo, the sprite / character / PETSCII / map editor (F6, F7, F8, F9), test (F5) and help.
 
 ## Moving around
 
@@ -111,12 +111,13 @@ Mouse wheel scrolls up and down, Shift + wheel sideways, Ctrl + wheel zooms (als
 
 - The game uses **one character set**: at most **256 different characters** on the map (235 with the HUD on the left or right, because digits, the energy bar and the heart are added).
 - Every character has **its own colour** (colour RAM); the background ($D021) and the border are set under **Game**.
-- You can change the look of the characters at any time in the **character editor** (F7).
+- You can change the look of the characters at any time in the **character editor** (F7), and paint the map itself in the **map editor** (F9).
 -> fonts | Character editor
 
 ## Rooms (sections)
 
-With the HUD above or below a room is **40 × 20 characters**, with the HUD left or right **30 × 25**. A map of 120 × 40 characters therefore has 3 × 2 = six rooms. At most **255 rooms**.
+With the HUD above or below a room is **40 × 20 characters**, with the HUD left or right **30 × 25**. A map of 120 × 40 characters therefore has 3 × 2 = six rooms. At most **255 rooms**. The HUD position – and with it the size of the rooms – is chosen when the game is made, together with the number of rooms; the **map editor** (F9) adds or removes rooms later. An imported map is padded to whole rooms.
+-> mapeditor | Map editor
 
 - **Open world**: the player walks from room to room at the edges.
 - **Closed edges** (edge tool, 4) make walls between rooms; with **goals** and **starts** as exits you build levels.
@@ -240,7 +241,7 @@ Under **Pickups and doors** choose for **extra energy**, **extra life** and the 
 	{id: "hud", title: "The HUD", body: `
 # The HUD
 
-Press **F3** (Screen with HUD). Under **HUD position** choose:
+Press **F3** (Screen with HUD). The **HUD position** is chosen when the game is made (File → New) and stays fixed, because the size of the rooms depends on it:
 
 - **Top** or **bottom**, 40 × 5 characters: the **C64 letters and graphics** (a character set of its own, switched by the raster interrupt).
 - **Right** or **left**, 10 × 25 characters: the **characters of the map** (the program adds digits, the energy bar and a heart).
@@ -297,7 +298,7 @@ Under **Sounds** the generator makes **own sounds** by chance:
 	{id: "modes", title: "Hires and multicolor", body: `
 # Hires and multicolor
 
-Every game is either **hires** or **multicolor**. You choose when the game is made – in the window at the start of the program or with **File → New** – and it cannot be changed later.
+Every game is either **hires** or **multicolor**. You choose when the game is made – in the window at the start of the program or with **File → New**, together with the HUD position and the number of rooms – and it cannot be changed later.
 
 ## Hires
 
@@ -438,6 +439,48 @@ On the right: all sprites – **Add**, **Duplicate**, **Delete**, **Move**. **Sp
 
 > Ideas from KANJI (AMID64, MIT) and the C64 BDF font editor (garymeg, MIT).
 `},
+	{id: "mapeditor", title: "Map editor", body: `
+# Map editor
+
+**Tools → Map editor: the map of the game … (F9)** (or **Edit the map …** under **Game**) opens the **map of the game** – its characters with their colours, its blocks and the map itself. It comes from the map editor of C64 DPainter. **Back to the game editor** takes the changes into the game (one step that Ctrl+Z undoes); **Ctrl+S** takes them in and saves the game.
+
+## Rooms
+
+The yellow lines show the **rooms** of the game – as big as the play field beside the HUD (40 × 20 or 30 × 25 characters). The HUD never lies on the map. Under **Rooms** you set how many rooms the map has **across** and **down**: new rooms come at the right and at the bottom (with the empty character), removed ones go from there – together with the actions on them. Closed edges stay with their rooms.
+
+**Room with HUD** shows a room as the game shows it, with the HUD: the room under the mouse, or one chosen with ◂ ▸.
+
+## Tools
+
+= 1  Character | draw with the character; right button erases
+= 2  Block | stamp the block (on the block raster or freely)
+= 3  Eraser | the empty character
+= 4  Rectangle | drag a rectangle filled with the character
+= 5  Fill | a connected area of equal characters
+= 6  Pick | take the character of a cell (also Alt+click with every tool)
+= 7  Select | drag a rectangle; copy, cut, delete, paste, make blocks (Ctrl+B)
+= 8  Move the view | also with the middle button or Space
+
+## Characters and blocks
+
+- On the left: the **character** with its pixel editor (mirror, turn, invert, shift, copy, paste, clear) and its **colour** – everywhere on the map. In a multicolour game: “Multicolour character” and the four pens BG, MC1, MC2 and the character colour.
+- The **character set** (16 × 16): click to choose. Q / W: previous / next character.
+- Background, multicolour 1 and 2 and the border of the game.
+- On the right: **blocks** of characters (size up to 16 × 16): new, from a selection, duplicate, delete; the block editor below fills its cells.
+
+## Files
+
+- **File → Import a CharPad project (.ctm)** replaces the map (fitted to the mode of the game and to whole rooms); **Import a character set** takes .c64font, .ctm, .64c, .bin or .chr.
+- **File → Export**: CharPad 9 or CharPad 5 (the map is cut into blocks), the map as PNG.
+
+= Ctrl+Z / Ctrl+Y | undo / redo
+= Ctrl+C / Ctrl+X / Ctrl+V | copy / cut / paste
+= Ctrl+A | select all
+= Ctrl+B | selection → new blocks
+= G | character grid
+= + / − / Ctrl + wheel | zoom
+= arrow keys (Shift) | move by a character (a screen)
+`},
 	{id: "petscii", title: "PETSCII editor", body: `
 # PETSCII editor
 
@@ -473,7 +516,7 @@ On the right: all sprites – **Add**, **Duplicate**, **Delete**, **Move**. **Sp
 = F1 | help
 = F2 / F3 | map and actions / screen with HUD
 = F5 | test the game
-= F6 / F7 / F8 | sprite / character / PETSCII editor
+= F6 / F7 / F8 / F9 | sprite / character / PETSCII / map editor
 = 1 – 5 | select, paint, erase, edges, hand
 = + / − | zoom
 = Ctrl + wheel | zoom

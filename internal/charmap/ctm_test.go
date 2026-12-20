@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
-
 )
 
 // Sample files of CharPad (from the tests of VChar64) are not part of this project:

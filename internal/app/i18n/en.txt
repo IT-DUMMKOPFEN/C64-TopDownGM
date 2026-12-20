@@ -861,3 +861,4 @@
 3124	Import a screen from a file … (.petmate)
 3125	Empty the screen
 3126	Petmate file (.petmate) …
+3127	New HUD position – an empty HUD (undo: Ctrl+Z)

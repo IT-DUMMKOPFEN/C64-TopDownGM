@@ -193,10 +193,9 @@ func (a *App) gameLeftHUD(x, y, w int) int {
 	if y, open = a.edSection("ge.HUDPos", "HUD position", y, 0); open {
 		for pos, name := range []string{"Top (40 × 5)", "Bottom (40 × 5)", "Right (10 × 25)", "Left (10 × 25)"} {
 			if u.Radio("ge_hp"+itoa(pos), gfx.Rect{X: x, Y: y, W: w, H: 20}, name, p.HUD.Pos == pos) && p.HUD.Pos != pos {
-				if a.host.Ask(AppName, T("A new HUD position starts an empty HUD. Go on?")) == 0 {
-					e.push()
-					p.SetHUDPos(pos)
-				}
+				e.push() // Ctrl+Z brings the old HUD back
+				p.SetHUDPos(pos)
+				a.setStatus(T("New HUD position – an empty HUD (undo: Ctrl+Z)"))
 			}
 			y += 22
 		}

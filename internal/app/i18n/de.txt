@@ -856,3 +856,4 @@
 3124	Bildschirm aus einer Datei importieren … (.petmate)
 3125	Bildschirm leeren
 3126	Petmate-Datei (.petmate) …
+3127	Neue HUD-Position – ein leeres HUD (rückgängig: Strg+Z)

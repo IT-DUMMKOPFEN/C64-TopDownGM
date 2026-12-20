@@ -1,4 +1,4 @@
-**C64 TopDown GM** – a top view game maker for the Commodore 64 (test version). New in 0.4: interactive tutorial, new help, a program of its own.
+**C64 TopDown GM** – a top view game maker for the Commodore 64 (test version). New in 0.5: hires or multicolor games, every enemy with its own speed, a sound generator with listening (built-in SID), a multicolor tutorial, the map editor (F9), a new game dialog with HUD position and rooms, one editor each on the game's data, a new icon. All changes: CHANGELOG.txt.
 
 | File | System |
 |---|---|

@@ -153,6 +153,10 @@ func (a *App) gameEditChars() {
 	f.BG = e.p.BG & 15
 	f.FG = gameMainColor(mp.Colors, f.BG)
 	f.MC1, f.MC2 = mp.MC1&15, mp.MC2&15
+	f.Multi = mp.Multi
+	if f.Multi {
+		f.FG &= 7
+	}
 	n := a.fnt
 	*n.f = *f
 	n.undo, n.redo = nil, nil
@@ -250,12 +254,18 @@ func (a *App) gameLinkBack(k int) bool {
 				break
 			}
 		}
+		if mp.Multi && (f.MC1&15 != mp.MC1&15 || f.MC2&15 != mp.MC2&15) {
+			same = false
+		}
 		if same {
 			return false
 		}
 		e.push()
 		for i := 0; i < 256 && i < len(mp.Chars); i++ {
 			copy(mp.Chars[i][:], f.Data[i*8:i*8+8])
+		}
+		if mp.Multi {
+			mp.MC1, mp.MC2 = f.MC1&15, f.MC2&15
 		}
 		e.p.Map = mp
 		return true

@@ -799,3 +799,47 @@
 3067	Zeichensatz (*.c64font)
 3068	Willkommen bei C64 TopDown GM 0.4! F1 öffnet die Hilfe.
 3069	Das Tutorial hat %d übersprungene Schritte für dich erledigt
+3070	Art (%d)
+3071	Pixel pro Bild für diesen Gegner (Viertelschritte); der niedrigste Wert nimmt das Tempo seiner Art
+3072	Grafikmodus: Multicolor (Zeichen mit Farbe 8–15 erscheinen in vier Farben)
+3073	Grafikmodus: Hires
+3074	Multicolor 1 und 2 der Karte ($D022, $D023):
+3075	Wähle zuerst den Grafikmodus des Spiels. Er bleibt für dieses Spiel fest (Sprites können in beiden Modi Hires oder Multicolor sein):
+3076	Neu hier? Das Tutorial baut Schritt für Schritt ein kleines Spiel mit 6 Räumen und zeigt jede Funktion – im oben gewählten Modus. Du kannst jederzeit aufhören und später weitermachen (Menü Hilfe).
+3077	Zeichen mit 8 × 8 Pixeln in je einer Farbe – scharf und detailreich
+3078	Zeichen mit 4 × 8 doppelt breiten Pixeln in bis zu 4 Farben (Hintergrund, Multicolor 1 und 2, Zeichenfarbe)
+3079	Welchen Grafikmodus soll das neue Spiel nutzen? Er bleibt für dieses Spiel fest. Sprites können in beiden Modi Hires oder Multicolor sein.
+3080	Neues Hires-Spiel
+3081	Neues Multicolor-Spiel
+3082	Ein Spiel öffnen …
+3083	Tutorial von vorn: Hires-Spiel
+3084	Tutorial von vorn: Multicolor-Spiel
+3085	Hires-Karte: Die Farben 8–15 wurden zu 0–7 (das Spiel ist Multicolor).
+3086	Multicolor-Karte: Sie erscheint in Hires (das Spiel ist Hires).
+3087	Klick wählt den nächsten Sound (die Bibliothek, dann deine eigenen Sounds ★)
+3088	Anhören
+3089	Sound-Generator
+3090	Laufen
+3091	Gegner-Tod
+3092	Gegner-Laufen
+3093	Zufall
+3094	Macht per Zufall einen neuen Sound der gewählten Art und spielt ihn ab
+3095	Verwenden
+3096	Behält den Sound im Spiel und gibt ihn dem Ereignis darunter
+3097	für:
+3098	Klick wählt das nächste Ereignis
+3099	Eigene Sounds
+3100	Diesen Sound löschen (Ereignisse damit bekommen keinen)
+3101	%s ist jetzt der Sound für: %s
+3102	Keine Tonausgabe gefunden: 
+3103	Dreieck
+3104	Sägezahn
+3105	Puls
+3106	Rauschen
+3107	Bilder
+3108	Spieler läuft
+3109	Gegner läuft
+3110	Ton aus (M)
+3111	Ton an (M)
+3112	Cursortasten = Joystick · Strg oder Enter = Feuer · M = Ton an/aus · Leertaste beendet · Esc schließt
+3113	Willkommen bei C64 TopDown GM %s! F1 öffnet die Hilfe.

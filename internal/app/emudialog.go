@@ -3,9 +3,11 @@ package app
 import (
 	"time"
 
+	"c64topdowngm/internal/audio"
 	"c64topdowngm/internal/c64emu"
 	"c64topdowngm/internal/font"
 	"c64topdowngm/internal/gfx"
+	"c64topdowngm/internal/sid"
 )
 
 // --- The game test: the generated program runs in the built-in C64 emulator -------------------
@@ -19,6 +21,8 @@ type emuDialog struct {
 	title   string
 	game    bool
 	hint    string
+	sid     *sid.Chip
+	pcm     []int16
 }
 
 func (d *emuDialog) Title() string {
@@ -38,6 +42,16 @@ func (d *emuDialog) Key(a *App, k KeyEvent) {
 	}
 	if k.Key == KeySpace {
 		d.m.Space = true
+	}
+	if k.Key == 'M' && !k.Mods.Ctrl {
+		a.set.Mute = !a.set.Mute
+		a.saveSettings()
+		if a.set.Mute {
+			audio.Stop()
+			a.setStatus(T("Sound off (M)"))
+		} else {
+			a.setStatus(T("Sound on (M)"))
+		}
 	}
 	if k.Key == KeyEsc {
 		a.closeModal(true)
@@ -63,7 +77,19 @@ func (d *emuDialog) Draw(a *App, r gfx.Rect) {
 			d.joyLeft--
 		}
 		d.m.Joy = joy
+		if d.sid == nil {
+			d.sid = sid.New()
+			d.m.SID = d.sid
+			d.pcm = make([]int16, sid.Rate/50)
+		}
 		d.m.Run(1)
+		if !a.set.Mute {
+			d.sid.Render(d.pcm)
+			if audio.Queued() > sid.Rate/5 {
+				audio.Stop() // behind: start again with this frame
+			}
+			audio.Push(d.pcm)
+		}
 	}
 	if n > 0 {
 		d.last = d.last.Add(time.Duration(n) * 20 * time.Millisecond)
@@ -97,7 +123,7 @@ func (d *emuDialog) Draw(a *App, r gfx.Rect) {
 	m.Frame(gfx.Rect{X: dx - 1, Y: dy - 1, W: dw + 2, H: dh + 2}, th.Border)
 	hint := "Cursor keys = joystick in port 2 · Space ends the viewer · Esc closes"
 	if d.game {
-		hint = "Cursor keys = joystick · Ctrl or Enter = fire (jump) · Space ends · Esc closes"
+		hint = "Cursor keys = joystick · Ctrl or Enter = fire · M = sound on/off · Space ends · Esc closes"
 	}
 	if d.hint != "" {
 		hint = d.hint

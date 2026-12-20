@@ -804,3 +804,47 @@
 3067	Character set (*.c64font)
 3068	Welcome to C64 TopDown GM 0.4! Press F1 for help.
 3069	The tutorial has done %d skipped steps for you
+3070	type (%d)
+3071	Pixels per frame of this enemy (¼ steps); the lowest value takes the speed of its type
+3072	Graphics mode: multicolor (characters with colour 8–15 show in four colours)
+3073	Graphics mode: hires
+3074	Multicolor 1 and 2 of the map ($D022, $D023):
+3075	First choose the graphics mode of the game. It stays fixed for this game (sprites can be hires or multicolour in both modes):
+3076	New here? The tutorial builds a small game with 6 rooms step by step and shows every function – in the mode chosen above. You can stop it at any time and continue later (menu Help).
+3077	Characters with 8 × 8 pixels in one colour each – sharp and detailed
+3078	Characters with 4 × 8 double-wide pixels in up to 4 colours (background, multicolour 1 and 2, character colour)
+3079	Which graphics mode should the new game use? It stays fixed for this game. Sprites can be hires or multicolour in both modes.
+3080	New hires game
+3081	New multicolor game
+3082	Open a game …
+3083	Tutorial from the beginning: hires game
+3084	Tutorial from the beginning: multicolor game
+3085	Hires map: the colours 8–15 became 0–7 (the game is multicolour).
+3086	Multicolour map: it shows as hires (the game is hires).
+3087	Click for the next sound (the library, then your own sounds ★)
+3088	Listen
+3089	Sound generator
+3090	Walk
+3091	Enemy death
+3092	Enemy walk
+3093	Random
+3094	Makes a new sound of the chosen kind by chance and plays it
+3095	Use
+3096	Keeps the sound in the game and gives it to the event below
+3097	for:
+3098	Click for the next event
+3099	Own sounds
+3100	Delete this sound (events with it get none)
+3101	%s is now the sound of: %s
+3102	No sound output found: 
+3103	Triangle
+3104	Saw
+3105	Pulse
+3106	Noise
+3107	frames
+3108	Player walks
+3109	Enemy walks
+3110	Sound off (M)
+3111	Sound on (M)
+3112	Cursor keys = joystick · Ctrl or Enter = fire · M = sound on/off · Space ends · Esc closes
+3113	Welcome to C64 TopDown GM %s! Press F1 for help.

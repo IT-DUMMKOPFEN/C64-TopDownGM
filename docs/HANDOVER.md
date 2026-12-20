@@ -1,16 +1,16 @@
 # C64 TopDown GM – Übergabe für einen neuen Chat
 
-Stand: 20.12.2026, Version **0.4 (Testversion)**. Repository: `IT-DUMMKOPFEN/C64-TopDownGM` (Branch `main`).
+Stand: 20.12.2026, Version **0.5 (Testversion)**. Repository: `IT-DUMMKOPFEN/C64-TopDownGM` (Branch `main`).
 
 ## 1. Was die App ist
 
-Ein Draufsicht-Spielbaukasten für den C64 (Windows 11, macOS Apple Silicon, Linux). Aus einer **CharPad-Karte (.ctm, Hires)**, **Sprites** und Einstellungen entsteht ein komplettes C64-Spiel: **PRG** und **ACME-Quelltext**. Flip-Screen (keine Scrolling-Karte).
+Ein Draufsicht-Spielbaukasten für den C64 (Windows 11, macOS Apple Silicon, Linux). Aus einer **CharPad-Karte (.ctm, Hires oder Multicolor)**, **Sprites** und Einstellungen entsteht ein komplettes C64-Spiel: **PRG** und **ACME-Quelltext**. Flip-Screen (keine Scrolling-Karte).
 
-Funktionen: HUD oben/unten/rechts/links; Aktions-Ebene (Mauer, Tod, Start mit „zurück zu Ziel“, Ziel → Start / 0 = gewonnen, Gegner mit Typ und KI, Story-Punkte 1–100, Tür „offen ab Story x“, Extra-Energie, Extra-Leben); offene/geschlossene Abschnittsränder; „Alles Mauern / Alles tödlich“ für alle Zellen eines Kartenzeichens; Spieler + 5 Gegnertypen (8 Richtungen + Stillstand, je 3 Bilder, 1 2 3 2); Gegner-KI (verfolgen, zufällig, zufällig + warten, fliehen, Story); Schüsse; 14 Soundeffekte; SID-Musik; Titel-/Game-Over-/Gewonnen-Bild; Dialogbox; Sprite-Multiplexer; Speicheranzeige; Test im eingebauten Emulator.
+Funktionen: HUD oben/unten/rechts/links; Aktions-Ebene (Mauer, Tod, Start mit „zurück zu Ziel“, Ziel → Start / 0 = gewonnen, Gegner mit Typ und KI, Story-Punkte 1–100, Tür „offen ab Story x“, Extra-Energie, Extra-Leben); offene/geschlossene Abschnittsränder; „Alles Mauern / Alles tödlich“ für alle Zellen eines Kartenzeichens; Spieler + 5 Gegnertypen (8 Richtungen + Stillstand, je 3 Bilder, 1 2 3 2); Gegner-KI (verfolgen, zufällig, zufällig + warten, fliehen, Story); Schüsse; Gegner-Tempo pro gesetztem Gegner (¼-Pixel, `Action.Speed`, Engine `ospd`/`oacc`); 14 Soundeffekte + Sound-Generator mit eigenen Sounds (`Project.CustomSounds`, Index ab 14) und Laufgeräuschen (Ereignisse 12/13); Vorhören über eingebauten SID (`internal/sid`) und Tonausgabe (`internal/audio`: macOS AudioQueue/purego, Windows waveOut, Linux pw-cat/paplay/aplay); Hires- oder Multicolor-Spiel (`Map.Multi`, fest beim Anlegen); SID-Musik; Titel-/Game-Over-/Gewonnen-Bild; Dialogbox; Sprite-Multiplexer; Speicheranzeige; Test im eingebauten Emulator.
 
 Eingebaut (aus dem C64 DPainter übernommen, sonst ist der DPainter-Code raus): **Sprite-Editor (F6)**, **Zeichen-Editor (F7)**, **PETSCII-Editor (F8)** – „für das Spiel“ geöffnet mit Spieldaten verbunden, „eigene Dateien“ frei.
 
-**Interaktives Tutorial** (39 Schritte): baut „PIXEL QUEST“ mit 6 Räumen und zeigt jede Funktion. Eigene Grafiken, siehe Abschnitt 5.
+**Interaktives Tutorial** (Hires 41 / Multicolor 43 Schritte, `tutMode`, Daten `tutdata/*_mc*`): baut „PIXEL QUEST“ mit 6 Räumen und zeigt jede Funktion. Eigene Grafiken, siehe Abschnitt 5.
 
 Oberfläche und Hilfe Deutsch/Englisch.
 
@@ -20,11 +20,12 @@ Modul `c64topdowngm`, reines Go ohne cgo. `cmd/c64topdowngm` (Hosts Windows/macO
 
 | Paket | Inhalt |
 |---|---|
-| `app` | Programm: `app.go` (Kern, Frame), `gameeditor*.go` (Game Editor), `gamelink.go` (Verbindung zu den Editoren), `sprites*.go`, `sprgroup.go`, `sprrotate.go` (Sprite-Editor), `fonteditor*.go`, `fontpicture.go` (Zeichen-Editor), `petscii*.go` (PETSCII-Editor), `tutorial.go`, `tutdata.go` + `tutdata/` (Tutorial), `helptext_en.go`, `helptext_de.go`, `help.go` (Hilfe), `welcome.go` (Erststart), `emudialog.go` (Spieltest), UI-Rahmen (`edshell`, `ui`, `menus`, `panels`, `dialogs`, `textfield`, `syncdlg`, `theme`, `icons`, `i18n` + `i18n/en.txt`, `de.txt`, `settings`, `platform`, `workdir`, `util`) |
+| `app` | Programm: `app.go` (Kern, Frame), `gameeditor*.go` (Game Editor), `gamelink.go` (Verbindung zu den Editoren), `sprites*.go`, `sprgroup.go`, `sprrotate.go` (Sprite-Editor), `fonteditor*.go`, `fontpicture.go` (Zeichen-Editor), `petscii*.go` (PETSCII-Editor), `tutorial.go`, `tutdata.go` + `tutdata/` (Tutorial), `helptext_en.go`, `helptext_de.go`, `help.go` (Hilfe), `welcome.go` (Erststart, Modus-Dialoge), `gamesounds.go` (Sounds, Generator), `emudialog.go` (Spieltest), UI-Rahmen (`edshell`, `ui`, `menus`, `panels`, `dialogs`, `textfield`, `syncdlg`, `theme`, `icons`, `i18n` + `i18n/en.txt`, `de.txt`, `settings`, `platform`, `workdir`, `util`) |
 | `game` | Projektmodell (.c64game), Generator, 6502-Engine (`engine.go`), LZ-Packer, Sounds, Bilder, Sprite-Dateien, PSID (`sid.go`), Beispielspiel |
 | `charmap` | CTM lesen, Kartenmodell |
 | `c64` | Sprites, Zeichensätze, PETSCII, Paletten, Bild-Konvertierung für die Editoren |
-| `c64emu`, `m6502`, `asm6502` | Emulator für den Test, 6502, ACME-Teilmenge |
+| `c64emu`, `m6502`, `asm6502` | Emulator für den Test (SID-Schreibzugriffe an `Machine.SID`), 6502, ACME-Teilmenge |
+| `sid`, `audio` | SID-Klang (ohne Filter), Tonausgabe je System |
 | `fli` | C64-Bildformate lesen (Titelbilder) |
 | `font`, `gfx` | Schrift, Zeichnen |
 
@@ -36,17 +37,17 @@ Tutorial: Jeder Schritt hat Text EN/DE, Ziel-Widget (`ui.marks`, gesetzt in `pre
 
 ## 3. Projektdatei (.c64game, JSON)
 
-`format` = "c64dpainter-game" (aus Kompatibilitätsgründen behalten), `version` 1. Felder wie bisher: `map`, `actions` [{x, y, kind, n, target, enemy, ai}], `edges`, `sprites`, `sprMC1/2`, `player`, `enemies[5]`, `shot`/`enemyShot`, `story[100]`, `hud`, `energyChar/Color`, `energyAmount`, `lifeChar/Color`, `doorChar/Color`, `lives`, `energy`, `border`, `bg`, `sounds[12]`, `title`, `titlePicture/gameOverPicture/wonPicture`, `sid`, `sidSong`.
+`format` = "c64dpainter-game" (aus Kompatibilitätsgründen behalten), `version` 1. Felder wie bisher: `map`, `actions` [{x, y, kind, n, target, enemy, ai}], `edges`, `sprites`, `sprMC1/2`, `player`, `enemies[5]`, `shot`/`enemyShot`, `story[100]`, `hud`, `energyChar/Color`, `energyAmount`, `lifeChar/Color`, `doorChar/Color`, `lives`, `energy`, `border`, `bg`, `sounds[14]`, `customSounds`, Gegner-Aktion mit `speed`, `title`, `titlePicture/gameOverPicture/wonPicture`, `sid`, `sidSong`.
 
 ## 4. Engine (6502)
 
 Speicher: `$0801` BASIC, `$0810…` Code/Tabellen/gepackte Daten (< `$B000`), `$B000` Zeichen des Abschnitts, `$B400` Zellen-Flags, `$B800` Aktionen, `$BC00` Pickups + Objekt-Tabellen, `$C000` Bildschirm, `$C400` Bildschirm der Bilder, `$C800` Karten-Zeichensatz, `$D000` System-Zeichensatz, `$D800–$FF7F` Sprites, `$E000` Bitmap der Bilder. `$01=$35`, eigene Vektoren. Details: Hilfe „Technischer Hintergrund“ und Kommentare in `engine.go`/`build.go`.
 
-Grenzen: ein Hires-Zeichensatz (≤ 256 Zeichen, 235 bei Seiten-HUD), ~158 Sprites, 255 Abschnitte, 36 Aktionen/Abschnitt (ohne Mauer/Tod), 6 Gegner/Abschnitt, 32 Starts/Ziele, 256 Pickups. Nur im eingebauten Emulator getestet.
+Grenzen: ein Zeichensatz (Hires oder Multicolor) (≤ 256 Zeichen, 235 bei Seiten-HUD), ~158 Sprites, 255 Abschnitte, 36 Aktionen/Abschnitt (ohne Mauer/Tod), 6 Gegner/Abschnitt, 32 Starts/Ziele, 256 Pickups. Nur im eingebauten Emulator getestet.
 
 ## 5. Tutorial-Grafiken
 
-Alle Kacheln und Figuren sind eigene Grafiken, als Pixel-Text in `tools/tutorial_art.py` (Kacheln 16 × 16, Figuren 16 × 16 mit je 2 Bildern; Texturen wie Gras, Weg, Wasser, Portal werden von kleinen Funktionen erzeugt). `python3 tools/maketutorial.py` erzeugt daraus `internal/app/tutdata/` (tutorial.json: 84 Zeichen, Karte 120 × 40 mit 6 Räumen, Mauer-/Tod-Zellen, 16 Sprites; title/gameover/won.png). Frei verwendbar, auch im Export.
+Alle Kacheln und Figuren sind eigene Grafiken, als Pixel-Text in `tools/tutorial_art.py` (Kacheln 16 × 16, Figuren 16 × 16 mit je 2 Bildern; Texturen wie Gras, Weg, Wasser, Portal werden von kleinen Funktionen erzeugt). `python3 tools/maketutorial.py` (und `tools/maketutorial_mc.py` für die Multicolor-Fassung: dieselben Räume, Kacheln als MC-Zeichen, MC-Sprites, MC-Bilder; `--preview` schreibt Vorschaubilder nach /tmp) erzeugt daraus `internal/app/tutdata/` (tutorial.json: 84 Zeichen, Karte 120 × 40 mit 6 Räumen, Mauer-/Tod-Zellen, 16 Sprites; title/gameover/won.png). Frei verwendbar, auch im Export.
 
 ## 6. Befehle
 
@@ -57,7 +58,7 @@ Alle Kacheln und Figuren sind eigene Grafiken, als Pixel-Text in `tools/tutorial
 
 ## 7. Ideen für später
 
-Räume aus CharPad-Blöcken speichern, Nachladen von Diskette (D64), mehrzeiliger Dialog-Editor, Klein-/Großbuchstaben, Sound-Vorschau, Multicolor-Zeichensatz, Mini-Karte, Gegner-Pfade, Schlüssel/Inventar.
+Räume aus CharPad-Blöcken speichern, Nachladen von Diskette (D64), mehrzeiliger Dialog-Editor, Klein-/Großbuchstaben, SID-Filter im eingebauten SID, Mini-Karte, Gegner-Pfade, Schlüssel/Inventar.
 
 ## 8. Arbeitsweise mit dem Nutzer
 

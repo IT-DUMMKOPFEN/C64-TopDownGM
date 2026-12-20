@@ -23,6 +23,8 @@ type Settings struct {
 	Window        WindowState         `json:"window"`
 	Lang          string              `json:"lang"` // "" English, "de"
 	TutorialStep  int                 `json:"tutorialStep"`
+	TutorialMC    bool                `json:"tutorialMC"`
+	Mute          bool                `json:"mute"` // no sound in the game test
 }
 
 // WindowState is the window position and size of the last session (in the

@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"math/rand"
 	"path/filepath"
 	"strings"
 	"time"
@@ -29,6 +30,11 @@ const (
 )
 
 type gameEditor struct {
+	sgKind     int        // sound generator: kind
+	sgSound    game.Sound // the last sound made
+	sgHave     bool
+	sgEvent    int // the event "Use" puts it to
+	sgRand     *rand.Rand
 	open       bool
 	p          *game.Project
 	path       string
@@ -176,7 +182,7 @@ func (a *App) gameFrame() {
 	fw, fh := game.FieldSize(e.p.HUD.Pos)
 	right := fmt.Sprintf(T("%d × %d characters · %d × %d sections of %d × %d · zoom %d×"), e.p.Map.W, e.p.Map.H, nsx, nsy, fw, fh, e.zoom)
 	a.edStatus(L.status, left, mid, right)
-	a.edMenus("C64 TopDown GM "+AppVersion, "start", a.gameMenus(), gameCloseLabel(), a.closeGameEditor)
+	a.edMenus("C64 TopDown GM "+AppVersion, "start", a.gameMenus(), "", nil)
 	a.edEnd()
 }
 
@@ -268,13 +274,8 @@ func (a *App) gameMenus() []*Menu {
 		{Title: "Help", Items: []MenuItem{
 			item("Help", "F1", func() { a.openHelp("start") }),
 			item("Tutorial: make a game step by step …", "", func() { a.later(a.startTutorial) }),
-			item("Start the tutorial again from the beginning", "", func() {
-				a.later(func() {
-					a.tut = nil
-					a.set.TutorialStep = 0
-					a.startTutorial()
-				})
-			}),
+			item("Tutorial from the beginning: hires game", "", func() { a.later(func() { a.startTutorialMode(false, true) }) }),
+			item("Tutorial from the beginning: multicolor game", "", func() { a.later(func() { a.startTutorialMode(true, true) }) }),
 			sep(),
 			item("Keyboard shortcuts", "", func() { a.openHelp("keys") }),
 			item("Info: version, credits", "", func() { a.openHelp("info") }),
@@ -674,7 +675,11 @@ func (a *App) gameScreenView() {
 	for y := 0; y < hh; y++ {
 		for x := 0; x < hw; x++ {
 			i := y*hw + x
-			cell(hox+x, hoy+y, a.gameGlyph(p.HUD.Chars[i], side), p.HUD.Colors[i], false)
+			k := p.HUD.Colors[i]
+			if p.Map.Multi && !side {
+				k &= 7 // C64 letters stay hires in multicolour
+			}
+			cell(hox+x, hoy+y, a.gameGlyph(p.HUD.Chars[i], side), k, side && p.Map.Multi)
 		}
 	}
 	for i, f := range p.HUD.Fields {
@@ -842,14 +847,21 @@ func (a *App) gameAskSave() bool {
 	return true
 }
 
+// gameNew asks for the graphics mode of the new game.
 func (a *App) gameNew() {
 	if !a.gameAskSave() {
 		return
 	}
+	a.modal = &newGameDialog{}
+}
+
+func (a *App) gameNewMode(multi bool) {
 	e := a.ge
 	e.push()
-	e.p, e.path, e.dirty, e.selX = game.New(), "", false, -1
+	e.p, e.path, e.dirty, e.selX = game.NewMode(multi), "", false, -1
 	e.storyFor, e.nameFor = -1, -1
+	e.gen++
+	a.updateTitle()
 }
 
 func (a *App) gameOpen() {
@@ -917,6 +929,21 @@ func (a *App) gameLoadCTM() {
 		return
 	}
 	e := a.ge
+	note := ""
+	switch multi := e.p.Map.Multi; {
+	case multi && !mp.Multi:
+		// a hires map in a multicolour game: colours 8–15 would turn multicolour
+		for i := range mp.Colors {
+			mp.Colors[i] &= 7
+		}
+		note = T("Hires map: the colours 8–15 became 0–7 (the game is multicolour).")
+	case !multi && mp.Multi:
+		note = T("Multicolour map: it shows as hires (the game is hires).")
+	}
+	mp.Multi = e.p.Map.Multi
+	if !mp.Multi {
+		mp.MC1, mp.MC2 = e.p.Map.MC1, e.p.Map.MC2
+	}
 	e.push()
 	e.p.Map = mp
 	e.p.BG = mp.BG
@@ -934,7 +961,7 @@ func (a *App) gameLoadCTM() {
 		e.p.Edges = append(e.p.Edges, 0)
 	}
 	e.p.Edges = e.p.Edges[:nsx*nsy]
-	a.setStatus(fmt.Sprintf(T("Map loaded: %s (%d × %d)"), filepath.Base(p), mp.W, mp.H))
+	a.setStatus(fmt.Sprintf(T("Map loaded: %s (%d × %d)"), filepath.Base(p), mp.W, mp.H) + " " + note)
 }
 
 func (a *App) gameLoadSprites(add bool) {

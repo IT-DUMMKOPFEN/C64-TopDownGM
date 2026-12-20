@@ -24,14 +24,25 @@ func (h saveHost) SaveFile(_ string, _ []Filter, _, name, _ string) (string, boo
 }
 func (h saveHost) WriteFile(p string, d []byte) error { return os.WriteFile(p, d, 0o644) }
 
-func TestTutorial(t *testing.T) {
+func TestTutorial(t *testing.T)   { runTutorial(t, false) }
+func TestTutorialMC(t *testing.T) { runTutorial(t, true) }
+
+func runTutorial(t *testing.T, mc bool) {
+	defer func() { tutMode = false }()
 	a := newTestApp(t)
 	a.host = saveHost{dir: t.TempDir()}
-	a.startTutorial()
+	a.startTutorialMode(mc, true)
 	if a.tut == nil {
 		t.Fatal("tutorial not started")
 	}
+	if a.ge.p.Map.Multi != mc {
+		t.Fatal("wrong graphics mode")
+	}
 	shots := os.Getenv("TUT_SHOTS")
+	if shots != "" && mc {
+		shots += "/mc"
+		os.MkdirAll(shots, 0o755)
+	}
 	for i := range a.tut.steps {
 		a.tutGo(i)
 		a.Frame()
@@ -71,6 +82,12 @@ func TestTutorial(t *testing.T) {
 	if m.Stopped {
 		t.Fatal("the game stopped")
 	}
+	if got := m.VIC[0x16]&0x10 != 0; got != mc {
+		t.Errorf("multicolour bit of $D016 = %v, want %v", got, mc)
+	}
+	if mc && (m.VIC[0x22]&15 != a.ge.p.Map.MC1 || m.VIC[0x23]&15 != a.ge.p.Map.MC2) {
+		t.Errorf("$D022/$D023 = %d/%d, want %d/%d", m.VIC[0x22]&15, m.VIC[0x23]&15, a.ge.p.Map.MC1, a.ge.p.Map.MC2)
+	}
 }
 
 // emuShot saves the emulator screen as PNG (dir "" = nothing).
@@ -94,9 +111,13 @@ func emuShot(t *testing.T, m *c64emu.Machine, dir, name string) {
 
 // Clicking only "Next" (never "Show me"): the skipped steps are done by themselves, so the map,
 // the sprites and the pictures are there in every later step and the game builds.
-func TestTutorialNextOnly(t *testing.T) {
+func TestTutorialNextOnly(t *testing.T)   { runNextOnly(t, false) }
+func TestTutorialNextOnlyMC(t *testing.T) { runNextOnly(t, true) }
+
+func runNextOnly(t *testing.T, mc bool) {
+	defer func() { tutMode = false }()
 	a := newTestApp(t)
-	a.startTutorial()
+	a.startTutorialMode(mc, true)
 	for i := range a.tut.steps {
 		a.tutGo(i)
 		a.Frame()

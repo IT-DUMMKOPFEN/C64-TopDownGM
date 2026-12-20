@@ -156,6 +156,10 @@ func (p *Project) Source() (string, *Report, error) {
 	}
 	fox, foy := FieldOrigin(p.HUD.Pos)
 	hw, hh := HUDSize(p.HUD.Pos)
+	d16map := 0x08
+	if p.Map.Multi {
+		d16map = 0x18
+	}
 	consts := []struct {
 		n string
 		v int
@@ -168,6 +172,7 @@ func (p *Project) Source() (string, *Report, error) {
 		{"ACTENERGY", ActEnergy}, {"ACTLIFE", ActLife}, {"ACTWALL", ActWall}, {"ACTDEATH", ActDeath},
 		{"AICHASE", AIChase}, {"AIRANDOM", AIRandom}, {"AIWAIT", AIWait}, {"AIFLEE", AIFlee}, {"AISTORY", AIStory},
 		{"BORDER", int(p.Border & 15)}, {"BG", int(p.BG & 15)}, {"SPRMC1", int(p.SprMC1 & 15)}, {"SPRMC2", int(p.SprMC2 & 15)},
+		{"D16MAP", d16map}, {"MC1", int(p.Map.MC1 & 15)}, {"MC2", int(p.Map.MC2 & 15)},
 		{"BLANKSYS", 0x20}, {"HUDCELLS", hw * hh},
 		{"ECHR", int(g.loc(uint16(p.EnergyChar)))}, {"ECOL", int(p.EnergyColor & 15)},
 		{"LCHR", int(g.loc(uint16(p.LifeChar)))}, {"LCOL", int(p.LifeColor & 15)},
@@ -175,6 +180,7 @@ func (p *Project) Source() (string, *Report, error) {
 	}
 	for _, c := range consts {
 		w("%-8s = %d", c.n, c.v)
+
 	}
 	top := 0x02
 	if p.HUD.Pos == HUDTop {
@@ -186,20 +192,23 @@ func (p *Project) Source() (string, *Report, error) {
 	w("BOXLINE0 = %d", 50+8*boxr)
 	w("BOXLINE1 = %d", 50+8*(boxr+7))
 	// sounds
-	var used []int
+	var used []Sound
 	sndIdx := map[int]int{}
 	for e := 0; e < SndEvents; e++ {
 		s := p.Sounds[e]
-		if s < 0 || s >= len(SoundLibrary) {
+		snd, ok := p.SoundAt(s)
+		if !ok {
 			w("%-8s = $ff", sndConst[e])
 			continue
 		}
 		if _, ok := sndIdx[s]; !ok {
 			sndIdx[s] = len(used)
-			used = append(used, s)
+			used = append(used, snd)
 		}
 		w("%-8s = %d", sndConst[e], sndIdx[s])
 	}
+	w("WALKRATE = %d", walkRate(p, SndWalk))
+	w("EWALKRATE = %d", walkRate(p, SndEnemyWalk))
 	// HUD glyphs
 	if p.HUD.Pos >= HUDRight {
 		w("DIG0     = %d", g.glyph0)
@@ -247,7 +256,16 @@ func (p *Project) Source() (string, *Report, error) {
 	return out, g.rep, nil
 }
 
-var sndConst = [SndEvents]string{"SNDSHOT", "SNDEHIT", "SNDEDEAD", "SNDPHIT", "SNDPDEAD", "SNDENERGY", "SNDLIFE", "SNDDOOR", "SNDSTORY", "SNDDIALOG", "SNDSECTION", "SNDGOAL"}
+var sndConst = [SndEvents]string{"SNDSHOT", "SNDEHIT", "SNDEDEAD", "SNDPHIT", "SNDPDEAD", "SNDENERGY", "SNDLIFE", "SNDDOOR", "SNDSTORY", "SNDDIALOG", "SNDSECTION", "SNDGOAL", "SNDWALK", "SNDEWALK"}
+
+// walkRate: frames between two walking sounds (a little longer than the sound).
+func walkRate(p *Project, ev int) int {
+	s, ok := p.SoundAt(p.Sounds[ev])
+	if !ok {
+		return 8
+	}
+	return clamp(s.Len+4, 6, 60)
+}
 
 // loc: the character of the set for a map character.
 func (g *gen) loc(c uint16) byte { return g.local[c] }

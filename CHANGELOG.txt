@@ -5,6 +5,47 @@ A top view game maker for the Commodore 64 (test version)
 for Windows 11, macOS (Apple silicon) and Linux.
 
 
+Version 0.5
+-----------
+
+New
+- Hires or multicolor: every new game starts with the choice (at the
+  start of the program, File -> New, the welcome window). Multicolor:
+  characters with colour 8-15 show 4 x 8 double-wide pixels in
+  background, multicolour 1, multicolour 2 (for the whole map, under
+  "Game") and the character colour. Map, screen view, character editor
+  and the game show it; the engine sets $D016/$D022/$D023. The HUD
+  letters at the top or bottom and the dialog box stay hires. CharPad
+  maps in multicolour are read with their colours. The window title
+  shows the mode.
+- Every enemy on the map has its own speed: 1/4 to 4 pixels per frame
+  in quarter steps ("type" = the speed of its type). The engine adds
+  the speed to a remainder each frame and walks the whole pixels.
+- Sound generator (Sounds): kinds shot, death, explosion, walk, enemy
+  death, enemy walk; "Random" makes a sound that suits the kind and
+  plays it, "Use" keeps it as an own sound (saved in the game) for an
+  event. Own sounds can be played and deleted.
+- Two new events: "Player walks" and "Enemy walks" repeat while the
+  figures move (only when voice 3 is free).
+- Sound: a built-in SID (3 voices, all waveforms, ADSR, ring and sync,
+  no filter) plays every sound with the play button and the sound
+  effects and music in the game test (M = sound on/off). Output: Core
+  Audio on macOS, waveOut on Windows, PipeWire/PulseAudio/ALSA on Linux
+  (pw-cat, paplay or aplay) - all pure Go.
+- Sound effects can use their pulse width.
+- Multicolor tutorial (Help -> Tutorial from the beginning: multicolor
+  game): the same six rooms with new multicolour tiles and multicolour
+  sprites and pictures (tools/maketutorial_mc.py), two extra steps
+  about multicolour. Both tutorials have new steps for the own enemy
+  speed and the sound generator.
+
+Changed
+- The Quit button at the top right is gone (File -> Quit).
+- Help (EN/DE): new topics "Hires and multicolor" and "Sound generator";
+  map, actions, enemies, sounds, test, keys, files, limits, technical
+  background and info updated.
+
+
 Version 0.4
 -----------
 

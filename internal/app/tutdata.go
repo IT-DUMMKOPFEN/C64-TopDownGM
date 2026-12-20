@@ -20,7 +20,19 @@ import (
 // and three pictures put together from them.
 
 //go:embed tutdata/tutorial.json tutdata/title.png tutdata/gameover.png tutdata/won.png
+//go:embed tutdata/tutorial_mc.json tutdata/title_mc.png tutdata/gameover_mc.png tutdata/won_mc.png
 var tutFiles embed.FS
+
+// tutMode: the tutorial of a multicolour game (other characters, sprites and pictures, the same
+// map layout and character numbers, so every step works in both).
+var tutMode bool
+
+func tutSuffix() string {
+	if tutMode {
+		return "_mc"
+	}
+	return ""
+}
 
 type tutData struct {
 	W, H        int
@@ -44,16 +56,22 @@ type tutData struct {
 		First int
 	}
 	Shot      int
-	EnemyShot int `json:"enemyShot"`
+	EnemyShot int  `json:"enemyShot"`
+	Multi     bool `json:"multi"`
+	MC1       byte `json:"mc1"`
+	MC2       byte `json:"mc2"`
+	SprMulti  bool `json:"sprMulti"`
+	SprMC1    byte `json:"sprMC1"`
+	SprMC2    byte `json:"sprMC2"`
 }
 
-var tutCache *tutData
+var tutCache = map[bool]*tutData{}
 
 func tutLoad() *tutData {
-	if tutCache != nil {
-		return tutCache
+	if d := tutCache[tutMode]; d != nil {
+		return d
 	}
-	b, err := tutFiles.ReadFile("tutdata/tutorial.json")
+	b, err := tutFiles.ReadFile("tutdata/tutorial" + tutSuffix() + ".json")
 	if err != nil {
 		panic(err)
 	}
@@ -61,7 +79,7 @@ func tutLoad() *tutData {
 	if err := json.Unmarshal(b, d); err != nil {
 		panic(err)
 	}
-	tutCache = d
+	tutCache[tutMode] = d
 	return d
 }
 
@@ -70,6 +88,10 @@ func tutMap() *charmap.Project {
 	d := tutLoad()
 	p := charmap.New(d.W, d.H, 1, 1)
 	p.BG, p.Border = d.BG, d.Border
+	p.Multi, p.MC1, p.MC2 = d.Multi, d.MC1, d.MC2
+	if !d.Multi {
+		p.MC1, p.MC2 = 11, 12
+	}
 	p.SetCount(max(256, len(d.Chars)))
 	for i, h := range d.Chars {
 		b, _ := hex.DecodeString(h)
@@ -95,6 +117,7 @@ func tutSprites() []c64.Sprite {
 		b, _ := hex.DecodeString(s.Data)
 		copy(sp.Data[:], b)
 		sp.Color = s.Color & 15
+		sp.Multi = d.SprMulti
 		out = append(out, sp)
 	}
 	return out
@@ -102,7 +125,7 @@ func tutSprites() []c64.Sprite {
 
 // tutPicture: one of the three pictures (title, gameover, won).
 func tutPicture(name string) *game.Picture {
-	b, err := tutFiles.ReadFile("tutdata/" + name + ".png")
+	b, err := tutFiles.ReadFile("tutdata/" + name + tutSuffix() + ".png")
 	if err != nil {
 		return nil
 	}
@@ -118,7 +141,7 @@ func tutPicture(name string) *game.Picture {
 	for i := range px {
 		px[i] = int(pm.Pix[i]) & 15
 	}
-	pic := game.PictureFromPixels(px, false, 0)
+	pic := game.PictureFromPixels(px, tutMode, 0)
 	pic.Border = 0
 	return pic
 }

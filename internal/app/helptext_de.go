@@ -15,6 +15,12 @@ Das Tutorial baut das Spiel „PIXEL QUEST“ mit sechs Räumen Schritt für Sch
 
 @tutorial
 
+## Hires oder Multicolor
+
+Ein neues Spiel beginnt mit einer Wahl (beim Start des Programms und mit **Datei → Neu**): **Hires** oder **Multicolor**. Der Modus bleibt für dieses Spiel fest.
+
+-> modes | Hires und Multicolor
+
 ## Ein Spiel in zehn Schritten
 
 - **Karte**: Datei → Karte laden (CharPad .ctm).
@@ -35,7 +41,9 @@ Das Tutorial baut das Spiel „PIXEL QUEST“ mit sechs Räumen Schritt für Sch
 -> story | Story und Dialoge
 -> hud | Das HUD
 -> media | Sounds, Bilder, Musik
+-> sounds | Sound-Generator
 -> test | Testen und Export
+-> modes | Hires und Multicolor
 -> screen | Der Bildschirm
 -> info | Info: Version und Danksagungen
 `},
@@ -52,20 +60,21 @@ Das Tutorial baut **PIXEL QUEST**: einen Helden, sechs Räume (Dorf, Wald, See, 
 - Die Stelle zum Klicken ist mit einem blinkenden Rahmen **markiert**: ein Knopf, ein Abschnitt einer Seitenleiste (er öffnet und scrollt sich von selbst) oder Zellen der Karte (die Karte fährt dorthin).
 - Hast du den Schritt erledigt, steht dort **Geschafft!** und „Weiter“ leuchtet. Du kannst jederzeit vor und zurück.
 - **Zeig es mir** erledigt den Schritt für dich – praktisch bei langen Arbeiten wie allen Mauern.
-- Das Tutorial merkt sich den Schritt. Schließe es, wann du willst; **Hilfe → Tutorial** macht dort weiter. **Hilfe → Tutorial von vorn beginnen** startet ein neues Tutorial-Spiel.
+- Das Tutorial merkt sich den Schritt. Schließe es, wann du willst; **Hilfe → Tutorial** macht dort weiter.
+- Es gibt zwei Tutorials mit denselben Schritten: **Hilfe → Tutorial von vorn: Hires-Spiel** und **… Multicolor-Spiel**. Das Multicolor-Tutorial nutzt Multicolor-Zeichen und Multicolor-Sprites und hat zwei zusätzliche Schritte dazu. Auch das Willkommensfenster beim ersten Start fragt nach dem Modus.
 
 > Das Tutorial beginnt mit einem **neuen Spiel**. Hat dein aktuelles Spiel Änderungen, wirst du vorher gefragt, ob du es speichern willst.
 
 ## Die Grafiken
 
-Alle Grafiken von PIXEL QUEST wurden für C64 TopDown GM gezeichnet: 16 × 16-Kacheln (je 2 × 2 Hires-C64-Zeichen) und Figuren als Hires-Sprites. Du darfst sie frei in eigenen Spielen verwenden – ändere sie im Zeichen- und Sprite-Editor.
+Alle Grafiken von PIXEL QUEST wurden für C64 TopDown GM gezeichnet: 16 × 16-Kacheln (je 2 × 2 C64-Zeichen, Hires oder Multicolor) und Figuren als Hires- oder Multicolor-Sprites. Du darfst sie frei in eigenen Spielen verwenden – ändere sie im Zeichen- und Sprite-Editor.
 `},
 	{id: "screen", title: "Der Bildschirm", body: `
 # Der Bildschirm
 
 ## Menüleiste
 
-**Datei** (neu, öffnen, speichern, Karte und Sprites laden, exportieren), **Bearbeiten** (rückgängig, wiederholen), **Ansicht** (Karte / Bildschirm mit HUD, Zoom, Test), **Werkzeuge** (Sprite-, Zeichen- und PETSCII-Editor) und **Hilfe**. Rechts: die Sprache (EN/DE), Hell/Dunkel, Hilfe und **Beenden**.
+**Datei** (neu, öffnen, speichern, Karte und Sprites laden, exportieren), **Bearbeiten** (rückgängig, wiederholen), **Ansicht** (Karte / Bildschirm mit HUD, Zoom, Test), **Werkzeuge** (Sprite-, Zeichen- und PETSCII-Editor) und **Hilfe**. Rechts: die Sprache (EN/DE), Hell/Dunkel und Hilfe. **Beenden** steht im Menü Datei. Die Titelleiste zeigt den Modus des Spiels (Hires / Multicolor).
 
 ## Zwei Ansichten
 
@@ -97,7 +106,7 @@ Mausrad scrollt hoch und runter, Umschalt + Mausrad seitwärts, Strg + Mausrad z
 
 ## CharPad-Karten
 
-**Datei → Karte laden (CharPad .ctm)** (oder der Knopf unter **Spiel**) liest ein **CharPad**-Projekt der Versionen 4, 5, 7 und 9 in **Hires** (eine Farbe pro Zeichen). Übernommen werden die Karte, die Zeichen und die Farbe jedes Zeichens. Blöcke (Tiles) werden in Zeichen aufgelöst.
+**Datei → Karte laden (CharPad .ctm)** (oder der Knopf unter **Spiel**) liest ein **CharPad**-Projekt der Versionen 4, 5, 7 und 9 in **Hires** (eine Farbe pro Zeichen) oder **Multicolor** (Farben 8–15 machen ein Zeichen mehrfarbig; Multicolor 1 und 2 kommen aus der Datei). Eine Hires-Karte in einem Multicolor-Spiel behält Hires-Zeichen (Farben 8–15 werden zu 0–7); eine Multicolor-Karte in einem Hires-Spiel erscheint in Hires. Übernommen werden die Karte, die Zeichen und die Farbe jedes Zeichens. Blöcke (Tiles) werden in Zeichen aufgelöst.
 
 - Das Spiel nutzt **einen Zeichensatz**: höchstens **256 verschiedene Zeichen** auf der Karte (235 mit HUD links oder rechts, weil Ziffern, Energiebalken und Herz dazukommen).
 - Jedes Zeichen hat **seine eigene Farbe** (Farb-RAM); Hintergrund ($D021) und Rahmen stellst du unter **Spiel** ein.
@@ -131,7 +140,7 @@ Am schnellsten: **Auswahl (1)**, Zelle anklicken – links unter **Kartenzeichen
 - **Tod**: Berührung kostet sofort ein Leben.
 - **Start** (Nummer 1–32): Start 1 ist der Spielbeginn und der Ort, an den der Spieler nach einem verlorenen Leben zurückkehrt. **Zurück zu Ziel**: Wer diesen Start erneut betritt, kommt zurück zu diesem Ziel – so kann der Spieler in den Kartenteil zurück, aus dem er kam.
 - **Ziel** (Nummer 1–32): **Führt zu Start** schickt den Spieler zu diesem Start (ein anderer Kartenteil, ein „Portal“). Ein Ziel mit Start **0** gewinnt das Spiel.
-- **Gegner**: Startpunkt eines Gegners: Typ 1–5 und Verhalten. Höchstens **6 Gegner pro Raum**; sie kommen zurück, wenn der Spieler den Raum wieder betritt.
+- **Gegner**: Startpunkt eines Gegners: Typ 1–5, Verhalten und **Tempo** (¼ bis 4 Pixel pro Bild in Viertelschritten; der niedrigste Wert „Art“ nimmt das Tempo seiner Art). Höchstens **6 Gegner pro Raum**; sie kommen zurück, wenn der Spieler den Raum wieder betritt.
 -> enemies | Gegner-Verhalten
 - **Story-Punkt** (1–100): wirkt nur direkt nach dem Story-Punkt davor. Er zeigt seinen Dialog und öffnet die Türen seiner Nummer.
 -> story | Story und Dialoge
@@ -179,7 +188,7 @@ Unter **Spieler, Gegner, Schüsse** wählst du eine Figur, klickst ein Sprite in
 - Jede Richtung (hoch, hoch rechts, rechts, runter rechts, runter, runter links, links, hoch links, **Stillstand**) hat **3 Bilder**, gespielt **1 2 3 2**.
 - Leere Plätze nehmen die Sprites einer anderen Richtung.
 - **Spiegeln**: die linken Richtungen entstehen aus den rechten.
-- **Tempo**: 1–3 Pixel pro Bild.
+- **Tempo**: 1–3 Pixel pro Bild (die Vorgabe; jeder Gegner auf der Karte kann sein eigenes Tempo haben).
 - Gegner haben zusätzlich **Name**, **nötige Treffer**, **Schaden** (Energie bei Berührung), **Punkte** und **schießt auf den Spieler**.
 - **Schuss** und **Gegnerschuss**: bis zu 4 Sprites im Wechsel und das Tempo.
 
@@ -188,7 +197,7 @@ Ohne Sprites zeigt das Spiel Kreise.
 	{id: "enemies", title: "Gegner-Verhalten", body: `
 # Gegner-Verhalten
 
-Jeder Gegner auf der Karte hat einen **Typ** (1–5: Sprites, Tempo, Treffer, Schaden, Punkte, Schießen) und ein **Verhalten**:
+Jeder Gegner auf der Karte hat einen **Typ** (1–5: Sprites, Tempo, Treffer, Schaden, Punkte, Schießen), ein **Verhalten** und ein eigenes **Tempo**:
 
 - **Verfolgt den Spieler** – läuft auf den Spieler zu.
 - **Läuft zufällig** – läuft in zufälligen Richtungen hin und her.
@@ -254,7 +263,9 @@ Wähle links ein Zeichen und eine Farbe und male mit dem HUD-Werkzeug (rechte Ta
 
 ## Sounds
 
-Jedes Ereignis – Schuss, Gegner getroffen, Gegner besiegt, Spieler getroffen, Leben verloren, Extra-Energie, Extra-Leben, Tür geht auf, Story-Punkt, nächste Dialogseite, nächster Raum, Ziel – bekommt einen Sound aus der Bibliothek mit **14 fertigen Effekten**. Klick auf einen Knopf wählt den nächsten Sound („keiner“ schaltet ihn ab). Die Effekte nutzen SID-Stimme 3.
+Jedes Ereignis – Schuss, Gegner getroffen, Gegner besiegt, Spieler getroffen, Leben verloren, Extra-Energie, Extra-Leben, Tür geht auf, Story-Punkt, nächste Dialogseite, nächster Raum, Ziel – bekommt einen Sound: einen der **14 fertigen Effekte** oder einen **eigenen Sound** (★) aus dem Sound-Generator. Dazu kommen **Spieler läuft** und **Gegner läuft**. Klick auf einen Knopf wählt den nächsten Sound („keiner“ schaltet ihn ab), **▶** spielt ihn wie der C64. Die Effekte nutzen SID-Stimme 3.
+
+-> sounds | Sound-Generator
 
 ## Bilder
 
@@ -263,6 +274,46 @@ Jedes Ereignis – Schuss, Gegner getroffen, Gegner besiegt, Spieler getroffen, 
 ## Musik
 
 **Musik (SID) → Laden …** nimmt eine **PSID**-Melodie (einmal pro Bild aufgerufen, z. B. aus GoatTracker). Sie spielt im ganzen Spiel; die Engine liegt im Speicher dahinter. **Song** wählt einen Song der Melodie (0 = ihr Start-Song). Die Soundeffekte nutzen Stimme 3 – eine Melodie, die Stimme 3 frei lässt, klingt am besten.
+`},
+	{id: "sounds", title: "Sound-Generator", body: `
+# Sound-Generator
+
+Unter **Sounds** macht der Generator **eigene Sounds** per Zufall:
+
+- Wähle eine **Art**: **Schuss**, **Tod**, **Explosion**, **Laufen**, **Gegner-Tod** oder **Gegner-Laufen**. Jede Art hat ihren eigenen Bereich an Wellenformen, Hüllkurven, Tonhöhen und Längen.
+- **Zufall** macht einen neuen Sound und spielt ihn ab. Klick so lange, bis er dir gefällt; **▶** spielt ihn noch einmal.
+- **für:** das Ereignis, das ihn bekommt (von der Art vorgegeben; Klick wählt das nächste).
+- **Verwenden** behält den Sound im Spiel (★ in den Listen) und gibt ihn diesem Ereignis.
+
+**Eigene Sounds** listet sie mit **▶** und **✕** (löschen; Ereignisse damit bekommen keinen Sound). Sie werden in der .c64game-Datei gespeichert und lassen sich jedem Ereignis zuordnen.
+
+## Laufgeräusche
+
+**Spieler läuft** und **Gegner läuft** klingen immer wieder, solange sich der Spieler oder ein Gegner bewegt – etwas langsamer als die Länge des Sounds. Andere Effekte haben Vorrang: Ein Laufgeräusch beginnt nur, wenn Stimme 3 frei ist.
+
+> Alle Sounds klingen wie auf dem C64: Dieselben Werte gehen Bild für Bild in dieselben SID-Register, im Editor (▶) und im Test.
+`},
+	{id: "modes", title: "Hires und Multicolor", body: `
+# Hires und Multicolor
+
+Jedes Spiel ist entweder **Hires** oder **Multicolor**. Du wählst beim Anlegen des Spiels – im Fenster beim Start des Programms oder mit **Datei → Neu** –, später lässt es sich nicht mehr ändern.
+
+## Hires
+
+Jedes Zeichen hat 8 × 8 Pixel in **einer Farbe** (0–15) auf dem Hintergrund.
+
+## Multicolor
+
+- Ein Zeichen mit einer Farbe von **8–15** hat 4 × 8 **doppelt breite** Pixel in vier Farben: Hintergrund, **Multicolor 1**, **Multicolor 2** (beide für die ganze Karte, unter **Spiel**) und die Zeichenfarbe (0–7).
+- Ein Zeichen mit einer Farbe von 0–7 bleibt Hires.
+- Die C64-Buchstaben des HUD oben oder unten und die Dialogbox bleiben immer Hires (ihre Farben 0–7). Ein HUD links oder rechts nutzt die Zeichen der Karte und kann mehrfarbig sein.
+- Karte, Bildschirm mit HUD und Zeichen-Editor zeigen die Multicolor-Zeichen.
+
+## Sprites
+
+**Sprites** können in beiden Spielarten Hires oder Multicolor sein (umschalten im Sprite-Editor); Sprite-Multicolor 1 und 2 teilen sich alle Sprites.
+
+> Das Tutorial gibt es für beides: Hilfe → Tutorial von vorn: Hires-Spiel / Multicolor-Spiel.
 `},
 	{id: "memory", title: "Speicher", body: `
 # Speicher
@@ -284,7 +335,10 @@ Ist das Spiel zu groß: weniger oder ruhigere Räume, kürzere Dialoge, weniger 
 
 = Cursortasten | Joystick in Port 2
 = Strg oder Enter | Feuer (halten: zielen ohne zu laufen)
+= M | Ton an / aus
 = Esc | Test beenden
+
+Der Test spielt die Soundeffekte und die Musik über den eingebauten SID (ohne dessen Filter).
 
 ## Export
 
@@ -293,7 +347,7 @@ Ist das Spiel zu groß: weniger oder ruhigere Räume, kürzere Dialoge, weniger 
 
 ## Speichern
 
-**Datei → Speichern** (Strg+S) sichert das ganze Projekt als **.c64game** (Karte, Aktionen, Ränder, Sprites, Figuren, Story, HUD, Sounds, Bilder, Musik). Eine .c64game- oder Sprite-Datei auf das Fenster ziehen öffnet sie bzw. fügt sie hinzu.
+**Datei → Speichern** (Strg+S) sichert das ganze Projekt als **.c64game** (Modus, Karte, Aktionen, Ränder, Sprites, Figuren, Story, HUD, Sounds und eigene Sounds, Bilder, Musik). Eine .c64game- oder Sprite-Datei auf das Fenster ziehen öffnet sie bzw. fügt sie hinzu.
 
 -> play | So spielt sich das Spiel
 `},
@@ -354,7 +408,7 @@ Rechts: alle Sprites – **Hinzufügen**, **Duplizieren**, **Löschen**, **Versc
 
 **Werkzeuge → Zeichen-Editor: Zeichen der Karte … (F7)** (oder **Zeichen bearbeiten …** unter **Spiel**) öffnet den Editor mit den **ersten 256 Zeichen der Karte**. **Zurück zum Game Editor** übernimmt das neue Aussehen ins Spiel – die Karte selbst bleibt gleich. Ein Schritt, den Strg+Z zurücknimmt. **Werkzeuge → Zeichen-Editor (eigene Dateien) …** arbeitet mit Zeichensatz-Dateien.
 
-> Das Spiel zeigt die Karte in **Hires**: eine Farbe pro Zeichen, festgelegt in CharPad.
+> In einem **Hires**-Spiel ist jedes Zeichen Hires. In einem **Multicolor**-Spiel öffnet der Zeichen-Editor in Multicolor mit den Farben der Karte; dort geänderte Multicolor-Farben 1 und 2 werden ins Spiel übernommen.
 
 ## Malen
 
@@ -430,6 +484,7 @@ Rechts: alle Sprites – **Hinzufügen**, **Duplizieren**, **Löschen**, **Versc
 
 = Cursortasten | Joystick in Port 2
 = Strg oder Enter | Feuer
+= M | Ton an / aus
 = Esc | beenden
 
 ## Dialoge
@@ -443,7 +498,7 @@ Rechts: alle Sprites – **Hinzufügen**, **Duplizieren**, **Löschen**, **Versc
 # Dateien
 
 = .c64game | das Projekt: Karte, Aktionen, Ränder, Sprites, Figuren, Story, HUD, Sounds, Bilder, Musik (JSON)
-= .ctm | CharPad-Karte (Versionen 4, 5, 7, 9; Hires)
+= .ctm | CharPad-Karte (Versionen 4, 5, 7, 9; Hires oder Multicolor)
 = .spd / .spr | SpritePad-Sprites
 = .c64sprites | Sprites des Sprite-Editors
 = .bin / .raw / .prg | rohe Sprites (je 64 Bytes) oder ein roher Zeichensatz
@@ -459,13 +514,13 @@ Einstellungen: {SETTINGS}
 	{id: "limits", title: "Grenzen", body: `
 # Grenzen der Testversion
 
-- Ein **Hires**-Zeichensatz für die Karte: höchstens 256 verschiedene Zeichen (235 mit HUD links oder rechts).
+- Ein Zeichensatz für die Karte (Hires oder Multicolor): höchstens 256 verschiedene Zeichen (235 mit HUD links oder rechts).
 - Etwa **158 Sprites** (gespiegelte mitgezählt).
 - **255 Räume**; 36 Aktionen pro Raum außer Mauern und tödlichen Feldern; **6 Gegner** pro Raum.
 - **32** Starts und Ziele, **100** Story-Punkte, **256** Pickups.
 - Dialoge: nur Großbuchstaben, eine Eingabezeile pro Story-Punkt („//“ = neue Seite).
 - Das Programm muss unter **$B000** enden.
-- Die Sounds sind im Editor nicht hörbar (nur im Test).
+- Der Filter des SID wird nicht nachgebildet: Im Editor und im Test klingt gefilterte Musik heller als auf dem C64.
 - Getestet im eingebauten Emulator; der Raster-Split am HUD kann auf einem echten C64 eine Zeile versetzt sein.
 `},
 	{id: "tech", title: "Technischer Hintergrund", body: `
@@ -492,7 +547,9 @@ Das erzeugte Programm ist eine 6502-Engine (etwa 7,7 KB) plus Tabellen und gepac
 - **Flip-Screen**: Zeichen, Flags und Aktionen eines Raums werden beim Betreten entpackt (ein eigener LZ-Packer).
 - **Raster-Interrupt**: eine sortierte Ereignisliste pro Bild schaltet den Zeichensatz für HUD und Dialogbox um und verwendet Sprites mehrfach (Multiplexer: bis zu 13 Objekte).
 - Kollision mit der Karte über Punkte an den Kanten der Figurenbox, Bewegung in 1-Pixel-Schritten.
-- Soundeffekte auf Stimme 3; SID-Musik einmal pro Bild.
+- Soundeffekte auf Stimme 3 (Wellenform, ADSR, Startfrequenz, Änderung pro Bild, Länge, Pulsbreite); Laufgeräusche wiederholen sich, während sich die Figuren bewegen; SID-Musik einmal pro Bild.
+- Multicolor: $D016 Bit 4, $D022/$D023 = Multicolor 1 und 2 der Karte; Zeichen mit Farbe 8–15 sind mehrfarbig.
+- Gegner-Tempo in Viertelpixeln: Jedes Bild wird das Tempo zu einem Rest addiert; die ganzen Pixel werden gelaufen.
 - I/O an, keine ROMs ($01 = $35), eigene Interrupt-Vektoren.
 `},
 	{id: "tips", title: "Tipps", body: `
@@ -522,7 +579,8 @@ Ein Draufsicht-Spielbaukasten für den Commodore 64 für Windows, macOS und Linu
 - 5 Gegnerarten mit 5 Verhalten, auf Wunsch schießend; bis zu 6 Gegner pro Raum.
 - Sprite-Multiplexer für bis zu 13 Objekte; Raster-Interrupt für HUD und Dialogbox.
 - Story-Punkte 1–100, Türen, Dialoge mit Seiten; Extra-Energie, Extra-Leben, tödliche Felder, Mauern, Starts und Ziele.
-- 14 Soundeffekte, SID-Musik, Titel-, Game-Over- und Gewonnen-Bild.
+- Hires- oder Multicolor-Spiele; jeder Gegner mit eigenem Tempo.
+- 14 Soundeffekte und ein Sound-Generator (Schuss, Tod, Explosion, Laufen, Gegner-Tod, Gegner-Laufen) mit Vorhören; SID-Musik, Titel-, Game-Over- und Gewonnen-Bild.
 - Gepackte Daten; das ganze Spiel in einem Programm, dazu sein ACME-Quelltext.
 
 ## Grafiken des Tutorials

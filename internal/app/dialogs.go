@@ -1,6 +1,7 @@
 package app
 
 import (
+	"c64topdowngm/internal/audio"
 	"fmt"
 
 	"c64topdowngm/internal/c64"
@@ -20,6 +21,9 @@ type canceler interface{ Cancel(a *App) }
 func (a *App) closeModal(cancel bool) {
 	a.modalDragging = false
 	a.modalTitle = gfx.Rect{}
+	if _, ok := a.modal.(*emuDialog); ok {
+		audio.Stop()
+	}
 	if cancel {
 		if c, ok := a.modal.(canceler); ok {
 			c.Cancel(a)

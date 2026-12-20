@@ -91,6 +91,25 @@ func (a *App) gameLeft(x, y, w int) int {
 			}
 			if target.AI == game.AIStory {
 				num("Story point", &target.N, 1, 100, "Touching the figure works like this story point (and shows its dialog)")
+			} else {
+				// own speed: 0 = the speed of the type, else 1/4 … 4 pixels per frame
+				m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 110, H: 22}, "Speed", th.Text)
+				r := gfx.Rect{X: x + 112, Y: y, W: w - 112, H: 22}
+				show := func(v int) string {
+					if v == 0 {
+						return fmt.Sprintf(T("type (%d)"), e.p.Enemies[clampI(target.Enemy, 0, 4)].Speed)
+					}
+					return speedText(v)
+				}
+				if nv := u.SpinnerText("ge_p_speed", r, target.Speed, 0, game.MaxEnemySpeed, 1, show); nv != target.Speed {
+					if target != &e.tpl && !changed {
+						e.push()
+					}
+					target.Speed = nv
+					changed = true
+				}
+				u.Tip("ge_p_speed", r, "Pixels per frame of this enemy (¼ steps); the lowest value takes the speed of its type")
+				y += 26
 			}
 		case game.ActWall:
 			y = a.panelText(x, y, w, "The player cannot walk over it. Drag to paint many cells.", true)
@@ -274,6 +293,11 @@ func (a *App) gameRight(x, y, w int) int {
 		}
 		y += 30
 		y = a.panelText(x, y, w, fmt.Sprintf(T("Map %d × %d, %d characters"), p.Map.W, p.Map.H, p.Map.N()), true)
+		if p.Map.Multi {
+			y = a.panelText(x, y, w, "Graphics mode: multicolor (characters with colour 8–15 show in four colours)", true)
+		} else {
+			y = a.panelText(x, y, w, "Graphics mode: hires", true)
+		}
 		if !e.titleTF.focus && e.titleTF.String() != p.Title {
 			e.titleTF.Set(p.Title)
 		}
@@ -291,6 +315,11 @@ func (a *App) gameRight(x, y, w int) int {
 		y = a.panelText(x, y, w, "Border and background:", true)
 		y += a.toolPalette("ge_border", x, y, w, int(p.Border), func(v int) { e.push(); p.Border = byte(v) }) + 2
 		y += a.toolPalette("ge_bg", x, y, w, int(p.BG), func(v int) { e.push(); p.BG = byte(v) }) + 6
+		if p.Map.Multi {
+			y = a.panelText(x, y, w, "Multicolor 1 and 2 of the map ($D022, $D023):", true)
+			y += a.toolPalette("ge_mc1", x, y, w, int(p.Map.MC1), func(v int) { e.push(); p.Map.MC1 = byte(v) }) + 2
+			y += a.toolPalette("ge_mc2", x, y, w, int(p.Map.MC2), func(v int) { e.push(); p.Map.MC2 = byte(v) }) + 6
+		}
 	}
 	if y, open = a.edSection("ge.Memory", "Memory", y, 0); open {
 		y = a.gameMemory(x, y, w)
@@ -381,24 +410,7 @@ func (a *App) gameRight(x, y, w int) int {
 		y += a.toolPalette("ge_pcol", x, y, w, int(*cp), func(v int) { e.push(); *cp = byte(v) }) + 4
 	}
 	if y, open = a.edSection("ge.Sounds", "Sounds", y, 0); open {
-		for ev := 0; ev < game.SndEvents; ev++ {
-			lab(game.SoundEventNames[ev])
-			cur := p.Sounds[ev]
-			name := T("none")
-			if cur >= 0 && cur < len(game.SoundLibrary) {
-				name = T(game.SoundLibrary[cur].Name)
-			}
-			r := gfx.Rect{X: x + 122, Y: y, W: w - 122, H: 22}
-			if u.Button("ge_snd"+itoa(ev), r, name) {
-				e.push()
-				p.Sounds[ev]++
-				if p.Sounds[ev] >= len(game.SoundLibrary) {
-					p.Sounds[ev] = -1
-				}
-			}
-			u.Tip("ge_snd"+itoa(ev), r, "Click for the next sound of the library")
-			y += 26
-		}
+		y = a.gameSoundsPanel(x, y, w)
 	}
 	if y, open = a.edSection("ge.Media", "Pictures and music", y, 0); open {
 		pics := []**game.Picture{&p.TitlePic, &p.GameOverPic, &p.WonPic}

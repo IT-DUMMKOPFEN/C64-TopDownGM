@@ -77,7 +77,11 @@ type Action struct {
 	Target int `json:"target,omitempty"` // goal: start it leads to; start: goal it leads back to
 	Enemy  int `json:"enemy,omitempty"`  // enemy type 0..4
 	AI     int `json:"ai,omitempty"`
+	Speed  int `json:"speed,omitempty"` // enemy: own speed in 1/4 pixels per frame (0: the speed of its type)
 }
+
+// MaxEnemySpeed: the fastest own speed of an enemy (in 1/4 pixels per frame: 4 pixels).
+const MaxEnemySpeed = 16
 
 // Frames: the sprites of one direction (up to 3, played 1 2 3 2); -1: none.
 type Frames [3]int
@@ -153,11 +157,13 @@ const (
 	SndDialog
 	SndSection
 	SndGoal
+	SndWalk      // the player walks (repeated)
+	SndEnemyWalk // enemies walk (repeated)
 	SndEvents
 )
 
 // SoundEventNames for the editor.
-var SoundEventNames = [SndEvents]string{"Shot", "Enemy hit", "Enemy defeated", "Player hit", "Player loses a life", "Extra energy", "Extra life", "Door opens", "Story point", "Next dialog page", "Next section", "Goal"}
+var SoundEventNames = [SndEvents]string{"Shot", "Enemy hit", "Enemy defeated", "Player hit", "Player loses a life", "Extra energy", "Extra life", "Door opens", "Story point", "Next dialog page", "Next section", "Goal", "Player walks", "Enemy walks"}
 
 // Project is a game.
 type Project struct {
@@ -185,22 +191,30 @@ type Project struct {
 	DoorChar     byte `json:"doorChar"`
 	DoorColor    byte `json:"doorColor"`
 	// play
-	Lives       int            `json:"lives"`
-	Energy      int            `json:"energy"`
-	Border      byte           `json:"border"`
-	BG          byte           `json:"bg"`
-	Sounds      [SndEvents]int `json:"sounds"` // library sound per event, -1 none
-	Title       string         `json:"title"`
-	TitlePic    *Picture       `json:"titlePicture,omitempty"`
-	GameOverPic *Picture       `json:"gameOverPicture,omitempty"`
-	WonPic      *Picture       `json:"wonPicture,omitempty"`
-	SID         []byte         `json:"sid,omitempty"` // PSID file
-	SIDSong     int            `json:"sidSong"`
+	Lives        int            `json:"lives"`
+	Energy       int            `json:"energy"`
+	Border       byte           `json:"border"`
+	BG           byte           `json:"bg"`
+	Sounds       [SndEvents]int `json:"sounds"`                 // sound per event (library, then own sounds), -1 none
+	CustomSounds []Sound        `json:"customSounds,omitempty"` // own sounds (sound generator)
+	Title        string         `json:"title"`
+	TitlePic     *Picture       `json:"titlePicture,omitempty"`
+	GameOverPic  *Picture       `json:"gameOverPicture,omitempty"`
+	WonPic       *Picture       `json:"wonPicture,omitempty"`
+	SID          []byte         `json:"sid,omitempty"` // PSID file
+	SIDSong      int            `json:"sidSong"`
 }
 
 const formatName = "c64dpainter-game"
 
 // New: an empty game with a small map.
+// NewMode makes an empty game in hires or multicolour (fixed for the game).
+func NewMode(multi bool) *Project {
+	p := New()
+	p.Map.Multi = multi
+	return p
+}
+
 func New() *Project {
 	p := &Project{Format: formatName, Version: 1, Map: charmap.New(80, 40, 1, 1), SprMC1: 11, SprMC2: 12,
 		Lives: 3, Energy: 64, EnergyAmount: 16, Border: 0, BG: 0, Title: "MY C64 GAME",

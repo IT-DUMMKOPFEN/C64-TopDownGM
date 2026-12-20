@@ -55,11 +55,32 @@ func lang() int {
 	return 0
 }
 
-// startTutorial starts the tutorial with a new game (or goes on where it stopped).
+// startTutorial starts the tutorial (goes on where it stopped, else in the mode of the game).
 func (a *App) startTutorial() {
 	if a.tut != nil {
 		return
 	}
+	mc := a.ge.p.Map.Multi
+	if a.set.TutorialStep > 0 {
+		mc = a.set.TutorialMC
+	}
+	a.startTutorialMode(mc, false)
+}
+
+// startTutorialMode: the tutorial of a hires or multicolour game (fresh: from the beginning).
+func (a *App) startTutorialMode(mc, fresh bool) {
+	if fresh {
+		a.tut = nil
+		a.set.TutorialStep = 0
+	}
+	if a.tut != nil {
+		return
+	}
+	if mc != a.set.TutorialMC {
+		a.set.TutorialStep = 0
+	}
+	a.set.TutorialMC = mc
+	tutMode = mc
 	cont := a.set.TutorialStep > 0 && a.tutIsMap()
 	if !cont {
 		if !a.gameAskSave() {
@@ -67,7 +88,7 @@ func (a *App) startTutorial() {
 		}
 		e := a.ge
 		e.push()
-		e.p, e.path, e.dirty, e.selX = game.New(), "", false, -1
+		e.p, e.path, e.dirty, e.selX = game.NewMode(mc), "", false, -1
 		e.storyFor, e.nameFor = -1, -1
 		e.view, e.tool, e.zoom, e.sx, e.sy = 0, gePaint, 2, 0, 0
 		e.gen++
@@ -589,7 +610,7 @@ func (a *App) tutFiguresDone() bool {
 // --- the steps --------------------------------------------------------------------------------------
 
 func tutSteps() []tutStep {
-	return []tutStep{
+	steps := []tutStep{
 		{title: tx("Welcome to the tutorial", "Willkommen im Tutorial"),
 			text: tx("Together we make “PIXEL QUEST”: a hero, six rooms, five kinds of enemies, a story with four dialogs, doors, a portal and a lost key. On the way you meet every function of the program. All graphics of the tutorial are free to use in your own games. The tutorial has started a new, empty game. Move this window by its title bar; “–” folds it.",
 				"Zusammen bauen wir „PIXEL QUEST“: ein Held, sechs Räume, fünf Gegnerarten, eine Story mit vier Dialogen, Türen, ein Portal und ein verlorener Schlüssel. Dabei lernst du alle Funktionen des Programms kennen. Alle Grafiken des Tutorials darfst du frei in eigenen Spielen verwenden. Das Tutorial hat ein neues, leeres Spiel angelegt. Verschiebe dieses Fenster an der Titelleiste; „–“ klappt es ein.")},
@@ -646,6 +667,9 @@ func tutSteps() []tutStep {
 				e := a.ge
 				e.push()
 				e.p.Sprites = tutSprites()
+				if d := tutLoad(); d.SprMulti {
+					e.p.SprMC1, e.p.SprMC2 = d.SprMC1&15, d.SprMC2&15
+				}
 			}},
 		{title: tx("9. The hero", "9. Der Held"), section: "ge.Figures", figure: 1, target: "ge_fig0",
 			text: tx("Under “Player, enemies, shots” every figure has 9 rows: 8 directions and standing, 3 frames each (played 1 2 3 2). Click a sprite in the strip above, then a place. Empty places take the sprites of another direction; “mirror” makes the left directions from the right ones. Give the hero sprites 0 and 1 – or “Show me” sets all figures.",
@@ -925,4 +949,53 @@ func tutSteps() []tutStep {
 			text: tx("PIXEL QUEST is finished. Make it your own: more rooms, other enemies, longer dialogs. Everything is explained in the help (F1); the tutorial can be started again any time from the Help menu.",
 				"PIXEL QUEST ist fertig. Mach es zu deinem Spiel: mehr Räume, andere Gegner, längere Dialoge. Alles steht in der Hilfe (F1); das Tutorial kannst du jederzeit über das Menü Hilfe neu starten.")},
 	}
+	// extra steps: multicolour (only in that tutorial), own enemy speed, sound generator
+	insertAfter := func(prefix string, add ...tutStep) {
+		for i := range steps {
+			if strings.HasPrefix(steps[i].title[0], prefix) {
+				steps = append(steps[:i+1], append(add, steps[i+1:]...)...)
+				return
+			}
+		}
+	}
+	if tutMode {
+		insertAfter("1. ", tutStep{title: tx("Multicolor: four colours per character", "Multicolor: vier Farben pro Zeichen"), target: "ge_mc1", section: "ge.Game",
+			text: tx("This game is a multicolour game. A character with a colour of 8–15 shows 4 × 8 double-wide pixels in four colours: background, “Multicolour 1” and “Multicolour 2” (marked, the same for the whole map) and the character colour (0–7). Characters with a colour of 0–7 stay hires. The letters of the HUD at the top or bottom and the dialog box always stay hires. The mode was chosen when the game was made and cannot be changed.",
+				"Dieses Spiel ist ein Multicolor-Spiel. Ein Zeichen mit einer Farbe von 8–15 zeigt 4 × 8 doppelt breite Pixel in vier Farben: Hintergrund, „Multicolor 1“ und „Multicolor 2“ (markiert, für die ganze Karte gleich) und die Zeichenfarbe (0–7). Zeichen mit einer Farbe von 0–7 bleiben Hires. Die Buchstaben des HUD oben oder unten und die Dialogbox bleiben immer Hires. Der Modus wurde beim Anlegen des Spiels gewählt und lässt sich nicht mehr ändern.")})
+		insertAfter("8. ", tutStep{title: tx("Multicolour sprites", "Multicolor-Sprites"), target: "ge_smc1", section: "ge.Sprites",
+			text: tx("The sprites of this tutorial are multicolour sprites: 12 × 21 double-wide pixels in the sprite colour and the two sprite multicolours (marked), which all sprites share. Every sprite can be hires or multicolour – in both kinds of game; the sprite editor switches it.",
+				"Die Sprites dieses Tutorials sind Multicolor-Sprites: 12 × 21 doppelt breite Pixel in der Sprite-Farbe und den beiden Sprite-Multicolorfarben (markiert), die alle Sprites gemeinsam haben. Jedes Sprite kann Hires oder Multicolor sein – in beiden Spielarten; der Sprite-Editor schaltet das um.")})
+	}
+	insertAfter("14. ", tutStep{title: tx("Each enemy its own speed", "Jeder Gegner sein eigenes Tempo"), target: "ge_p_speed", section: "ge.Props", view: 1, cells: tutGhostsB,
+		text: tx("The speed of a type is only the default. Choose the Select tool (1), click one of the ghosts and set “Speed” on the left to ½ px (marked): this ghost floats slowly, the other one keeps the speed of its type. Speeds go from ¼ to 4 pixels per frame in quarter steps.",
+			"Das Tempo einer Art ist nur die Vorgabe. Wähle das Auswahl-Werkzeug (1), klicke einen der Geister an und stelle links „Tempo“ auf ½ px (markiert): Dieser Geist schwebt langsam, der andere behält das Tempo seiner Art. Das Tempo geht von ¼ bis 4 Pixel pro Bild in Viertelschritten."),
+		targetFn: func(a *App) string {
+			if a.ge.tool == geSelect && a.ge.selX >= 0 {
+				return "ge_p_speed"
+			}
+			return "ge_sel"
+		},
+		done: func(a *App) bool {
+			for _, c := range tutGhostsB {
+				if ac := a.ge.p.ActionAt(c[0], c[1]); ac != nil && ac.Kind == game.ActEnemy && ac.Speed > 0 {
+					return true
+				}
+			}
+			return false
+		},
+		show: func(a *App) {
+			e := a.ge
+			c := tutGhostsB[0]
+			if ac := e.p.ActionAt(c[0], c[1]); ac != nil && ac.Kind == game.ActEnemy {
+				e.push()
+				ac.Speed = 2
+				e.tool, e.selX, e.selY = geSelect, c[0], c[1]
+			}
+		}})
+	insertAfter("28. ", tutStep{title: tx("The sound generator", "Der Sound-Generator"), target: "ge_sgen", section: "ge.Sounds",
+		text: tx("Own sounds come from the generator (marked): choose a kind – shot, death, explosion, walk, enemy death, enemy walk – and click “Random”. ▶ plays it; “Use” puts it into the game for an event. “Player walks” and “Enemy walks” play while the figures move. “Show me” makes a walking sound for the hero.",
+			"Eigene Sounds kommen aus dem Generator (markiert): Wähle eine Art – Schuss, Tod, Explosion, Laufen, Gegner-Tod, Gegner-Laufen – und klicke auf „Zufall“. ▶ spielt ihn ab; „Verwenden“ setzt ihn für ein Ereignis ins Spiel. „Spieler läuft“ und „Gegner läuft“ klingen, während sich die Figuren bewegen. „Zeig es mir“ macht einen Laufen-Sound für den Helden."),
+		done: func(a *App) bool { return a.ge.p.Sounds[game.SndWalk] >= len(game.SoundLibrary) },
+		show: func(a *App) { a.tutWalkSound() }})
+	return steps
 }

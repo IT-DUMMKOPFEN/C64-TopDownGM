@@ -7,13 +7,14 @@ import (
 
 // Sound: a ready-made sound effect for SID voice 3.
 type Sound struct {
-	Name   string
-	Wave   byte // control register without gate: $10 triangle, $20 saw, $40 pulse, $80 noise
-	AD, SR byte
-	Freq   int // start frequency (SID value)
-	Delta  int // change per frame (signed)
-	Len    int // frames
-	Pulse  int // pulse width (12 bit)
+	Name  string `json:"name"`
+	Wave  byte   `json:"wave"` // control register without gate: $10 triangle, $20 saw, $40 pulse, $80 noise
+	AD    byte   `json:"ad"`
+	SR    byte   `json:"sr"`
+	Freq  int    `json:"freq"`  // start frequency (SID value)
+	Delta int    `json:"delta"` // change per frame (signed)
+	Len   int    `json:"len"`   // frames
+	Pulse int    `json:"pulse"` // pulse width (12 bit)
 }
 
 // SoundLibrary: the sounds to choose from.
@@ -35,15 +36,17 @@ var SoundLibrary = []Sound{
 }
 
 // default sound of each event (index into SoundLibrary)
-var defaultSound = [SndEvents]int{0, 3, 2, 12, 10, 4, 5, 6, 7, 8, 9, 11}
+var defaultSound = [SndEvents]int{0, 3, 2, 12, 10, 4, 5, 6, 7, 8, 9, 11, -1, -1}
 
 // sfxTables: the sounds used by the game as tables (sound n = index into these tables).
-func sfxTables(used []int) string {
-	var cols [8][]string
-	for _, i := range used {
-		s := SoundLibrary[i]
+func sfxTables(used []Sound) string {
+	var cols [10][]string
+	for _, s := range used {
 		d := s.Delta & 0xFFFF
-		v := []int{int(s.Wave), int(s.AD), int(s.SR), s.Freq & 255, s.Freq >> 8, d & 255, d >> 8, s.Len}
+		v := []int{int(s.Wave), int(s.AD), int(s.SR), s.Freq & 255, s.Freq >> 8 & 255, d & 255, d >> 8, s.Len, s.Pulse & 255, s.Pulse >> 8 & 15}
+		if s.Pulse == 0 {
+			v[9] = 8 // a square wave
+		}
 		for k := range cols {
 			cols[k] = append(cols[k], fmt.Sprintf("$%02x", v[k]&255))
 		}
@@ -53,13 +56,27 @@ func sfxTables(used []int) string {
 			cols[k] = []string{"0"}
 		}
 	}
-	names := []string{"sfwav", "sfad", "sfsr", "sffl", "sffh", "sfdl", "sfdh", "sflen"}
+	names := []string{"sfwav", "sfad", "sfsr", "sffl", "sffh", "sfdl", "sfdh", "sflen", "sfpl", "sfph"}
 	var sb strings.Builder
 	for k, n := range names {
 		fmt.Fprintf(&sb, "%-8s!byte %s\n", n, strings.Join(cols[k], ","))
 	}
 	return sb.String()
 }
+
+// SoundAt: sound i of the project (the library first, then the project's own sounds).
+func (p *Project) SoundAt(i int) (Sound, bool) {
+	if i >= 0 && i < len(SoundLibrary) {
+		return SoundLibrary[i], true
+	}
+	if k := i - len(SoundLibrary); k >= 0 && k < len(p.CustomSounds) {
+		return p.CustomSounds[k], true
+	}
+	return Sound{}, false
+}
+
+// NumSounds: library sounds plus own sounds.
+func (p *Project) NumSounds() int { return len(SoundLibrary) + len(p.CustomSounds) }
 
 // sfxAsm: the sound player (voice 3); "sound" starts sound A, "sfxplay" runs every frame.
 const sfxAsm = `
@@ -83,9 +100,9 @@ sound   cmp #$ff
         sta sfd
         lda sfdh,x
         sta sfd+1
-        lda #$00
+        lda sfpl,x
         sta $d410
-        lda #$08
+        lda sfph,x
         sta $d411
         lda sflen,x
         sta sft

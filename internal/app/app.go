@@ -3,6 +3,7 @@
 package app
 
 import (
+	"fmt"
 	"path/filepath"
 
 	"c64topdowngm/internal/c64"
@@ -13,7 +14,7 @@ import (
 var AppName = "C64 TopDown GM"
 
 // AppVersion is the version of the program.
-const AppVersion = "0.4"
+const AppVersion = "0.5"
 
 // AppAuthor and AppLicense appear on the info page.
 const AppAuthor = "IT-Dummköpfen"
@@ -105,8 +106,14 @@ func New(host Host) *App {
 		a.set.HelpSeen = true
 		a.saveSettings()
 		a.later(func() { a.modal = &welcomeDialog{} })
+	} else {
+		a.later(func() {
+			if a.modal == nil && a.tut == nil && a.ge.path == "" {
+				a.modal = &newGameDialog{start: true}
+			}
+		})
 	}
-	a.setStatus("Welcome to " + AppName + " " + AppVersion + "! Press F1 for help.")
+	a.setStatus(fmt.Sprintf(T("Welcome to C64 TopDown GM %s! Press F1 for help."), AppVersion))
 	return a
 }
 
@@ -315,7 +322,11 @@ func (a *App) updateTitle() {
 	if a.ge != nil && a.ge.dirty {
 		mark = "*"
 	}
-	a.host.SetTitle(mark + name + " – " + AppName)
+	mode := " (Hires)"
+	if a.ge != nil && a.ge.p.Map.Multi {
+		mode = " (Multicolor)"
+	}
+	a.host.SetTitle(mark + name + mode + " – " + AppName)
 }
 
 // --- the frame ---------------------------------------------------------------------------------

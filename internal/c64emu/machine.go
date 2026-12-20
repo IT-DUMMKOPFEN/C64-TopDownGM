@@ -2,7 +2,7 @@
 // RAM with the I/O area, the VIC raster (63 cycles × 312 lines, raster IRQ, badlines that stop the CPU)
 // and a character-mode display that is drawn line by line. No ROMs are included; programs that switch the
 // ROMs off ($01 = $35) and use their own interrupt vectors run as on a real C64. Sprites are drawn inside the
-// display window (no collisions); hires and multicolour bitmaps are shown; sound is not emulated.
+// display window (no collisions); hires and multicolour bitmaps are shown; sound goes to the SID set in Machine.SID.
 package c64emu
 
 import (
@@ -48,6 +48,8 @@ type Machine struct {
 	// LogIO records all writes to $D000-$DFFF while set
 	LogIO bool
 	IOLog []Write
+	// SID gets the writes to the sound chip ($D400-$D7FF) when set
+	SID interface{ Write(reg, val byte) }
 	// Stop is set when the program jumps to the reset routine ($FCE2) or the CPU jams
 	Stopped bool
 }
@@ -220,6 +222,9 @@ func (m *Machine) poke(a uint16, v byte) {
 			}
 			m.VIC[r] = v
 		case a < 0xD800:
+			if m.SID != nil {
+				m.SID.Write(byte(a&0x1F), v)
+			}
 		case a < 0xDC00:
 			m.Color[a&0x3FF] = v & 0x0F
 		case a < 0xDD00:

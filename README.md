@@ -4,7 +4,7 @@
 
 A **top view game maker for the Commodore 64** for Windows 11, macOS (Apple silicon) and Linux. It turns a CharPad map, sprites and a few settings into a complete C64 game: a C64 program (**.prg**) and its **ACME source**. The sprite, character and PETSCII editors of [C64 DPainter](https://github.com/IT-DUMMKOPFEN/C64DPainter) are built in.
 
-Version 0.4 (test version) · Created by IT-Dummköpfen · Free for private use. Interface in German and English.
+Version 0.5 (test version) · Created by IT-Dummköpfen · Free for private use. Interface in German and English.
 
 ## Download
 
@@ -19,16 +19,17 @@ The programs are not signed: on Windows click **More info → Run anyway**; on m
 
 ## What it does
 
-- **Map**: CharPad .ctm (hires), flip screen (section by section), open world or levels with closed edges.
-- **Action layer**: start, goal, wall, death, enemies (6 per section, 5 types with 5 behaviours), story points 1–100 with dialogs, doors, extra energy and extra lives.
+- **Hires or multicolor** games (chosen when a game is made).
+- **Map**: CharPad .ctm (hires or multicolour), flip screen (section by section), open world or levels with closed edges.
+- **Action layer**: start, goal, wall, death, enemies (6 per section, 5 types with 5 behaviours, each with its own speed), story points 1–100 with dialogs, doors, extra energy and extra lives.
 - **Figures**: player and 5 enemy types with 8 directions + standing, 3 frames each; shots in 8 directions.
 - **HUD** top, bottom, left or right with energy bar, lives, score, story point.
-- **Sound effects** (library of 14), **SID music**, title / game over / won pictures.
+- **Sound effects** (library of 14 plus a **sound generator** for shot, death, explosion, walk, enemy death, enemy walk), walking sounds, **listening** through a built-in SID, **SID music**, title / game over / won pictures.
 - **Test** in the built-in C64 emulator, **export** .prg and ACME .asm, memory display.
 
-### Interactive tutorial (new in 0.4)
+### Interactive tutorials
 
-Help → Tutorial builds "PIXEL QUEST", a game of six rooms, in 39 steps and shows every function: each step marks the place on the screen, ticks itself off when done and can do its work for you ("Show me"). Its graphics were drawn for this program and may be used freely in your own games.
+Help → Tutorial builds "PIXEL QUEST", a game of six rooms, step by step – as a hires or a multicolor game and shows every function: each step marks the place on the screen, ticks itself off when done and can do its work for you ("Show me"). Its graphics were drawn for this program and may be used freely in your own games.
 
 ### Built-in editors
 
@@ -49,7 +50,7 @@ go test ./internal/...
 DIST=dist tools/build-topdowngm.sh        # MAC_INTEL=1 also builds macOS Intel
 ```
 
-`docs/HANDOVER.md` describes the code and the 6502 engine. The tutorial data (`internal/app/tutdata`) is made by `tools/maketutorial.py` from the artwork in `tools/tutorial_art.py`.
+`docs/HANDOVER.md` describes the code and the 6502 engine. The tutorial data (`internal/app/tutdata`) is made by `tools/maketutorial.py` and `tools/maketutorial_mc.py` (multicolour) from the artwork in `tools/tutorial_art.py`.
 
 ## Credits
 

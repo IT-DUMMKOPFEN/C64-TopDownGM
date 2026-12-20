@@ -535,7 +535,11 @@ func (g *gen) tables(w func(string, ...any), starts, goals map[int]*Action) {
 				c = int(g.local[uint16(c)])
 			}
 			hc = append(hc, c)
-			hk = append(hk, int(p.HUD.Colors[y*hw+x]&15))
+			k := int(p.HUD.Colors[y*hw+x] & 15)
+			if p.Map.Multi && p.HUD.Pos < HUDRight {
+				k &= 7 // the C64 letters stay hires in multicolour
+			}
+			hk = append(hk, k)
 			a := 0xc000 + (hoy+y)*40 + hox + x
 			hal, hah = append(hal, a&255), append(hah, a>>8)
 		}
@@ -623,7 +627,11 @@ func (g *gen) data(w func(string, ...any)) {
 			if a.Kind == ActEnergy || a.Kind == ActLife {
 				nn = pickIDs[[2]int{a.X, a.Y}]
 			}
-			acts = append(acts, byte(x), byte(y), byte(a.Kind), byte(nn), byte(a.Target), byte(a.Enemy), byte(a.AI))
+			ai := a.AI & 7
+			if a.Kind == ActEnemy {
+				ai |= clamp(a.Speed, 0, MaxEnemySpeed) << 3 // own speed in 1/4 pixels (0: the type's)
+			}
+			acts = append(acts, byte(x), byte(y), byte(a.Kind), byte(nn), byte(a.Target), byte(a.Enemy), byte(ai))
 			n++
 		}
 		if n > maxActs {

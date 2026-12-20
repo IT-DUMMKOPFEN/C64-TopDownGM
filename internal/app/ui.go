@@ -325,6 +325,38 @@ func (u *UI) Spinner(id string, r gfx.Rect, val, lo, hi, step int, unit string) 
 	return clampI(val, lo, hi)
 }
 
+// SpinnerText is a Spinner that shows its value with show.
+func (u *UI) SpinnerText(id string, r gfx.Rect, val, lo, hi, step int, show func(int) string) int {
+	th := u.th
+	bw := 20
+	if u.ButtonEx(id+"-", gfx.Rect{X: r.X, Y: r.Y, W: bw, H: r.H}, "−", false, val > lo) {
+		val -= step
+	}
+	if u.ButtonEx(id+"+", gfx.Rect{X: r.Right() - bw, Y: r.Y, W: bw, H: r.H}, "+", false, val < hi) {
+		val += step
+	}
+	mid := gfx.Rect{X: r.X + bw, Y: r.Y, W: r.W - 2*bw, H: r.H}
+	u.mark(id, r)
+	u.img.Fill(mid, th.PanelAlt)
+	u.img.Frame(mid, th.BtnBorder)
+	if u.hover(mid) && u.in.Wheel != 0 && !u.wheelUsed {
+		val += sign(u.in.Wheel) * step
+		u.wheelUsed = true
+	}
+	val = clampI(val, lo, hi)
+	u.img.TextC(font.UI, mid, show(val), th.Text)
+	return val
+}
+
+// speedText: a speed in 1/4 pixels per frame as text ("1¾ px").
+func speedText(q int) string {
+	frac := []string{"", "¼", "½", "¾"}[q&3]
+	if q < 4 {
+		return frac + " px"
+	}
+	return fmt.Sprintf("%d%s px", q>>2, frac)
+}
+
 // Header zeichnet eine Abschnittsüberschrift.
 func (u *UI) Header(r gfx.Rect, text string) {
 	th := u.th

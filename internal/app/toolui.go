@@ -34,6 +34,7 @@ func (a *App) toolPalette(id string, x, y, w, cur int, pick func(int)) int {
 		}
 		u.Tip(id+itoa(i), br, c64.ColorNames[i])
 	}
+	u.mark(id, gfx.Rect{X: x, Y: y, W: 8 * sw, H: 2*(sw-4) + 2})
 	return 2*(sw-4) + 6
 }
 

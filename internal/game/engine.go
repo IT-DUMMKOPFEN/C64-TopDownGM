@@ -104,6 +104,12 @@ shc     = $bea0
 shm     = $bec0
 shh     = $bee0
 shn     = $bf00         ; 2: sprites in each shadow
+ospd    = $bf10         ; speed of each object in 1/4 pixels per frame
+oacc    = $bf20         ; quarter pixels left over
+wkp     = $bf30         ; frames to the next walking sound of the player
+wke     = $bf31         ; … of the enemies
+pmoved  = $bf32         ; the player moved in this frame
+emoved  = $bf33         ; an enemy moved in this frame
 i0      = $50           ; (zero page of the interrupt)
 i1      = $51
 i2      = $52
@@ -203,8 +209,18 @@ newgame lda #LIVES0
         jsr clrscr
         lda #D18TOP
         sta $d018
-        lda #$08
+        lda #1
+        sta wkp
+        sta wke
+        lda #0
+        sta pmoved
+        sta emoved
+        lda #D16MAP
         sta $d016
+        lda #MC1
+        sta $d022
+        lda #MC2
+        sta $d023
         jsr drawhud
         lda #1
         sta hdirty
@@ -231,6 +247,7 @@ gloop   lda fflag
         jmp gl2
 +       jsr player
         jsr enemies
+        jsr walksnd
         jsr shots
         jsr collide
         lda invul
@@ -256,6 +273,33 @@ gl2     lda hdirty
         jsr showpic
         jsr waitfire
         jmp title
+
+; walking sounds: every WALKRATE frames while the player walks, else for the enemies
+walksnd lda pmoved
+        beq ws2
+        dec wkp
+        bne wsx
+        lda #WALKRATE
+        sta wkp
+        lda sft
+        bne wsx
+        lda #SNDWALK
+        jsr sound
+        jmp wsx
+ws2     lda emoved
+        beq wsx
+        dec wke
+        bne wsx
+        lda #EWALKRATE
+        sta wke
+        lda sft
+        bne wsx
+        lda #SNDEWALK
+        jsr sound
+wsx     lda #0
+        sta pmoved
+        sta emoved
+        rts
 
 ; back to the simple interrupt, no sprites
 toquiet lda #0
@@ -819,10 +863,13 @@ spl     lda cnt
 +       ldy #2
         lda (p2),y
         cmp #ACTENEMY
-        bne spn
-        ldx k
+        beq +
+        jmp spn
++       ldx k
         cpx #7
-        bcs spn
+        bcc +
+        jmp spn
++
         lda #1
         sta oact,x
         ldy #5
@@ -833,9 +880,23 @@ spl     lda cnt
         tay
         lda thits,y
         sta ohp,x
-        ldy #6
+        ldy #6                  ; behaviour (bits 0-2), own speed in 1/4 pixels (bits 3-7, 0: the type's)
         lda (p2),y
+        pha
+        and #7
         sta oai,x
+        pla
+        lsr
+        lsr
+        lsr
+        bne +
+        ldy otyp,x
+        lda tspd,y
+        asl
+        asl
++       sta ospd,x
+        lda #0
+        sta oacc,x
         ldy #3
         lda (p2),y
         sta ostory,x
@@ -1230,6 +1291,9 @@ plmove  lda movd
         lda pdy,x
         sta mdy
         jsr trymove
+        lda moved
+        ora pmoved
+        sta pmoved
         inc oanim
         lda oanim
         lsr
@@ -1586,17 +1650,28 @@ enmove  ldx cur                 ; direction of the sprite, speed
         lda #0
         sta ophase,x
         jmp enshoot
-+       ldy otyp,x
-        lda tspd,y
++       lda oacc,x              ; quarter pixels: whole pixels this frame, the rest later
+        clc
+        adc ospd,x
+        tay
+        and #3
+        sta oacc,x
+        tya
+        lsr
+        lsr
         sta t0
+        beq enan                ; slower than 1 pixel: no step in this frame
         jsr mulsp
         jsr trymove
         ldx cur
         lda moved
-        bne +
-        lda #0                  ; blocked: new direction next time
+        beq +
+        sta emoved
+        bne enan
++       lda #0                  ; blocked: new direction next time
         sta otim,x
-+       inc oanim,x
+enan    ldx cur
+        inc oanim,x
         lda oanim,x
         lsr
         lsr
@@ -2490,6 +2565,8 @@ frame1  inc fflag
         sta ready
 +       lda #D18TOP
         sta $d018
+        lda #D16MAP
+        sta $d016
         lda evbase
         lsr
         sta i0

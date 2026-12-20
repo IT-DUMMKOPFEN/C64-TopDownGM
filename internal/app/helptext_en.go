@@ -16,6 +16,12 @@ The tutorial builds the game "PIXEL QUEST" with six rooms step by step and shows
 
 @tutorial
 
+## Hires or multicolor
+
+A new game starts with a choice (at the start of the program and with **File → New**): **hires** or **multicolor**. The mode stays fixed for that game.
+
+-> modes | Hires and multicolor
+
 ## A game in ten steps
 
 - **Map**: File → Load map (CharPad .ctm).
@@ -36,7 +42,9 @@ The tutorial builds the game "PIXEL QUEST" with six rooms step by step and shows
 -> story | Story and dialogs
 -> hud | The HUD
 -> media | Sounds, pictures, music
+-> sounds | Sound generator
 -> test | Test and export
+-> modes | Hires and multicolor
 -> screen | The screen
 -> info | Info: version and credits
 `},
@@ -53,20 +61,21 @@ The tutorial makes **PIXEL QUEST**: a hero, six rooms (village, forest, lake, ru
 - The place to click is **marked** with a blinking frame: a button, a section of a side panel (it opens and scrolls by itself) or cells of the map (the map moves to them).
 - When you have done the step, it says **Done!** and "Next" lights up. You can always go on or back.
 - **Show me** does the work of the step for you – useful for long jobs like all the walls.
-- The tutorial remembers the step. Close it at any time; **Help → Tutorial** goes on there. **Help → Start the tutorial again from the beginning** starts a new tutorial game.
+- The tutorial remembers the step. Close it at any time; **Help → Tutorial** goes on there.
+- There are two tutorials with the same steps: **Help → Tutorial from the beginning: hires game** and **… multicolor game**. The multicolor tutorial uses multicolour characters and multicolour sprites and has two more steps about them. The welcome window at the first start asks for the mode too.
 
 > The tutorial starts with a **new game**. If your current game has changes, you are asked to save it first.
 
 ## The graphics
 
-All graphics of PIXEL QUEST were drawn for C64 TopDown GM: 16 × 16 tiles (each 2 × 2 hires C64 characters) and figures as hires sprites. You may use them freely in your own games – change them in the character and sprite editors.
+All graphics of PIXEL QUEST were drawn for C64 TopDown GM: 16 × 16 tiles (each 2 × 2 C64 characters, hires or multicolour) and figures as hires or multicolour sprites. You may use them freely in your own games – change them in the character and sprite editors.
 `},
 	{id: "screen", title: "The screen", body: `
 # The screen
 
 ## Menu bar
 
-**File** (new, open, save, load map and sprites, export), **Edit** (undo, redo), **View** (map / screen with HUD, zoom, test), **Tools** (the sprite, character and PETSCII editors) and **Help**. On the right: the language (EN/DE), light/dark and help, and **Quit**.
+**File** (new, open, save, load map and sprites, export), **Edit** (undo, redo), **View** (map / screen with HUD, zoom, test), **Tools** (the sprite, character and PETSCII editors) and **Help**. On the right: the language (EN/DE), light/dark and help. **Quit** is in the File menu. The window title shows the mode of the game (Hires / Multicolor).
 
 ## Two views
 
@@ -98,7 +107,7 @@ Mouse wheel scrolls up and down, Shift + wheel sideways, Ctrl + wheel zooms (als
 
 ## CharPad maps
 
-**File → Load map (CharPad .ctm)** (or the button under **Game**) reads a **CharPad** project, versions 4, 5, 7 and 9, in **hires** (one colour per character). The map, the characters and the colour of each character are taken. Blocks (tiles) are resolved into characters.
+**File → Load map (CharPad .ctm)** (or the button under **Game**) reads a **CharPad** project, versions 4, 5, 7 and 9, in **hires** (one colour per character) or **multicolor** (colours 8–15 make a character multicolour; multicolour 1 and 2 are taken from the file). A hires map in a multicolor game keeps its characters hires (colours 8–15 become 0–7); a multicolour map in a hires game shows as hires. The map, the characters and the colour of each character are taken. Blocks (tiles) are resolved into characters.
 
 - The game uses **one character set**: at most **256 different characters** on the map (235 with the HUD on the left or right, because digits, the energy bar and the heart are added).
 - Every character has **its own colour** (colour RAM); the background ($D021) and the border are set under **Game**.
@@ -132,7 +141,7 @@ The quickest way: **Select (1)**, click a cell – under **Map character $xx** o
 - **Death**: touching it costs a life at once.
 - **Start** (number 1–32): start 1 is where the game begins and where the player comes back after losing a life. **Back to goal**: walking onto this start again leads back to that goal – so the player can return to the part of the map he came from.
 - **Goal** (number 1–32): **Leads to start** sends the player to that start (another part of the map, a "portal"). A goal with start **0** wins the game.
-- **Enemy**: the start of an enemy: type 1–5 and behaviour. At most **6 enemies per room**; they come back when the player enters the room again.
+- **Enemy**: the start of an enemy: type 1–5, behaviour and **speed** (¼ to 4 pixels per frame in quarter steps; the lowest value, "type", takes the speed of its type). At most **6 enemies per room**; they come back when the player enters the room again.
 -> enemies | Enemy behaviour
 - **Story point** (1–100): works only right after the story point before it. It shows its dialog and opens the doors of its number.
 -> story | Story and dialogs
@@ -180,7 +189,7 @@ Under **Player, enemies, shots** choose a figure, click a sprite in the strip an
 - Every direction (up, up right, right, down right, down, down left, left, up left, **standing**) has **3 frames**, played **1 2 3 2**.
 - Empty places take the sprites of another direction.
 - **Mirror**: the left directions are made from the right ones.
-- **Speed**: 1–3 pixels per frame.
+- **Speed**: 1–3 pixels per frame (the default; every enemy on the map can have its own speed).
 - Enemies also have a **name**, **hits needed**, **damage** (energy taken on touch), **points** and **shoots at the player**.
 - **Shot** and **Enemy shot**: up to 4 sprites in a loop and the speed.
 
@@ -189,7 +198,7 @@ Without sprites the game uses circles.
 	{id: "enemies", title: "Enemy behaviour", body: `
 # Enemy behaviour
 
-Each enemy on the map has a **type** (1–5: sprites, speed, hits, damage, points, shooting) and a **behaviour**:
+Each enemy on the map has a **type** (1–5: sprites, speed, hits, damage, points, shooting), a **behaviour** and its own **speed**:
 
 - **Chase the player** – walks towards the player.
 - **Walk at random** – walks to and fro in random directions.
@@ -255,7 +264,9 @@ The game fills **fields**: choose one on the left and click into the HUD (right 
 
 ## Sounds
 
-Every event – shot, enemy hit, enemy defeated, player hit, life lost, extra energy, extra life, door opens, story point, next dialog page, next room, goal – gets a sound from the library of **14 ready-made effects**. Click a button for the next sound ("none" switches it off). The effects use SID voice 3.
+Every event – shot, enemy hit, enemy defeated, player hit, life lost, extra energy, extra life, door opens, story point, next dialog page, next room, goal, **player walks** and **enemy walks** – gets a sound: one of the **14 ready-made effects** or one of your **own sounds** (★) from the sound generator. Click a button for the next sound ("none" switches it off), **▶** plays it as the C64 does. The effects use SID voice 3.
+
+-> sounds | Sound generator
 
 ## Pictures
 
@@ -264,6 +275,46 @@ Every event – shot, enemy hit, enemy defeated, player hit, life lost, extra en
 ## Music
 
 **Music (SID) → Load …** takes a **PSID** tune (called once per frame, e.g. from GoatTracker). It plays during the whole game; the engine is placed behind it in memory. **Song** chooses a song of the tune (0 = its start song). The sound effects use voice 3 – a tune that leaves voice 3 free sounds best.
+`},
+	{id: "sounds", title: "Sound generator", body: `
+# Sound generator
+
+Under **Sounds** the generator makes **own sounds** by chance:
+
+- Choose a **kind**: **Shot**, **Death**, **Explosion**, **Walk**, **Enemy death** or **Enemy walk**. Each kind has its own range of waveforms, envelopes, pitches and lengths.
+- **Random** makes a new sound and plays it. Click again until you like it; **▶** plays it again.
+- **for:** the event that gets it (set by the kind; click for the next event).
+- **Use** keeps the sound in the game (★ in the lists) and gives it to that event.
+
+**Own sounds** lists them with **▶** and **✕** (delete; events with it get no sound). They are saved in the .c64game file and can be chosen for any event.
+
+## Walking sounds
+
+**Player walks** and **Enemy walks** sound again and again while the player or any enemy moves – a little slower than the length of the sound. Other effects come first: a walking sound only starts when voice 3 is free.
+
+> All sounds are played as on the C64: the same values go into the same SID registers frame by frame, in the editor (▶) and in the test.
+`},
+	{id: "modes", title: "Hires and multicolor", body: `
+# Hires and multicolor
+
+Every game is either **hires** or **multicolor**. You choose when the game is made – in the window at the start of the program or with **File → New** – and it cannot be changed later.
+
+## Hires
+
+Every character has 8 × 8 pixels in **one colour** (0–15) on the background.
+
+## Multicolor
+
+- A character with a colour of **8–15** has 4 × 8 **double-wide** pixels in four colours: the background, **multicolour 1**, **multicolour 2** (both for the whole map, under **Game**) and the character colour (0–7).
+- A character with a colour of 0–7 stays hires.
+- The C64 letters of the HUD at the top or bottom and the dialog box always stay hires (their colours 0–7). A HUD on the left or right uses the characters of the map and can be multicolour.
+- The map, the screen with HUD and the character editor show the multicolour characters.
+
+## Sprites
+
+**Sprites** can be hires or multicolour in both kinds of game (switch it in the sprite editor); sprite multicolour 1 and 2 are shared by all sprites.
+
+> The tutorial exists for both: Help → Tutorial from the beginning: hires game / multicolor game.
 `},
 	{id: "memory", title: "Memory", body: `
 # Memory
@@ -285,7 +336,10 @@ If the game is too big: fewer or calmer rooms, shorter dialogs, fewer pictures.
 
 = Cursor keys | joystick in port 2
 = Ctrl or Enter | fire (hold: aim without walking)
+= M | sound on / off
 = Esc | end the test
+
+The test plays the sound effects and the music through the built-in SID (without its filter).
 
 ## Export
 
@@ -294,7 +348,7 @@ If the game is too big: fewer or calmer rooms, shorter dialogs, fewer pictures.
 
 ## Save
 
-**File → Save** (Ctrl+S) keeps the whole project as **.c64game** (map, actions, edges, sprites, figures, story, HUD, sounds, pictures, music). Drop a .c64game or a sprite file onto the window to open or add it.
+**File → Save** (Ctrl+S) keeps the whole project as **.c64game** (mode, map, actions, edges, sprites, figures, story, HUD, sounds and own sounds, pictures, music). Drop a .c64game or a sprite file onto the window to open or add it.
 
 -> play | How the game plays
 `},
@@ -355,7 +409,7 @@ On the right: all sprites – **Add**, **Duplicate**, **Delete**, **Move**. **Sp
 
 **Tools → Character editor: characters of the map … (F7)** (or **Edit the characters …** under **Game**) opens the editor with the **first 256 characters of the map**. **Back to the game editor** takes the new look into the game – the map itself stays the same. One step that Ctrl+Z undoes. **Tools → Character editor (own files) …** works on character set files.
 
-> The game shows the map in **hires**: one colour per character, set in CharPad.
+> In a **hires** game every character is hires. In a **multicolor** game the character editor opens in multicolour with the colours of the map; multicolour 1 and 2 changed there are taken into the game.
 
 ## Drawing
 
@@ -431,6 +485,7 @@ On the right: all sprites – **Add**, **Duplicate**, **Delete**, **Move**. **Sp
 
 = Cursor keys | joystick in port 2
 = Ctrl or Enter | fire
+= M | sound on / off
 = Esc | end
 
 ## Dialogs
@@ -444,7 +499,7 @@ On the right: all sprites – **Add**, **Duplicate**, **Delete**, **Move**. **Sp
 # Files
 
 = .c64game | the project: map, actions, edges, sprites, figures, story, HUD, sounds, pictures, music (JSON)
-= .ctm | CharPad map (versions 4, 5, 7, 9; hires)
+= .ctm | CharPad map (versions 4, 5, 7, 9; hires or multicolour)
 = .spd / .spr | SpritePad sprites
 = .c64sprites | sprites of the sprite editor
 = .bin / .raw / .prg | raw sprites (64 bytes each) or a raw character set
@@ -460,13 +515,13 @@ Settings: {SETTINGS}
 	{id: "limits", title: "Limits", body: `
 # Limits of the test version
 
-- One **hires** character set for the map: at most 256 different characters (235 with the HUD left or right).
+- One character set for the map (hires or multicolour): at most 256 different characters (235 with the HUD left or right).
 - About **158 sprites** (mirrored ones included).
 - **255 rooms**; 36 actions per room besides walls and deadly cells; **6 enemies** per room.
 - **32** starts and goals, **100** story points, **256** pickups.
 - Dialogs: capitals only, one input line per story point ("//" = new page).
 - The program must end below **$B000**.
-- The sounds cannot be heard in the editor (only in the test).
+- The SID filter is not emulated: in the editor and the test, filtered music sounds brighter than on a C64.
 - Tested in the built-in emulator; the raster split at the HUD may be a line off on a real C64.
 `},
 	{id: "tech", title: "Technical background", body: `
@@ -493,7 +548,9 @@ The generated program is a 6502 engine (about 7.7 KB) plus tables and packed dat
 - **Flip screen**: the characters, flags and actions of a room are unpacked when the player enters it (an LZ packer of its own).
 - **Raster interrupt**: a sorted event list per frame switches the character set for HUD and dialog box and reuses sprites (multiplexer: up to 13 objects).
 - Collision with the map by points on the edges of the figure's box, movement in 1-pixel steps.
-- Sound effects on voice 3; SID music called once per frame.
+- Sound effects on voice 3 (wave, ADSR, start frequency, change per frame, length, pulse width); walking sounds repeat while the figures move; SID music called once per frame.
+- Multicolor: $D016 bit 4, $D022/$D023 = multicolour 1 and 2 of the map; characters with colour 8–15 are multicolour.
+- Enemy speed in quarter pixels: every frame the speed is added to a remainder; the whole pixels are walked.
 - I/O on, no ROMs ($01 = $35), own interrupt vectors.
 `},
 	{id: "tips", title: "Tips", body: `
@@ -523,7 +580,8 @@ A top view game maker for the Commodore 64 for Windows, macOS and Linux. It turn
 - 5 enemy types with 5 behaviours, optionally shooting; up to 6 enemies per room.
 - Sprite multiplexer for up to 13 objects; raster interrupt for HUD and dialog box.
 - Story points 1–100, doors, dialogs with pages; extra energy, extra lives, deadly cells, walls, starts and goals.
-- 14 sound effects, SID music, title, game over and won pictures.
+- Hires or multicolor games; every enemy with its own speed.
+- 14 sound effects plus a sound generator (shot, death, explosion, walk, enemy death, enemy walk) with listening; SID music, title, game over and won pictures.
 - Packed data; the whole game in one program, plus its ACME source.
 
 ## Graphics of the tutorial

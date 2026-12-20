@@ -803,3 +803,4 @@
 3066	Use the title picture
 3067	Character set (*.c64font)
 3068	Welcome to C64 TopDown GM 0.4! Press F1 for help.
+3069	The tutorial has done %d skipped steps for you

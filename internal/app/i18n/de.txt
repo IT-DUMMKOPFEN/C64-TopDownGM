@@ -798,3 +798,4 @@
 3066	Titelbild nehmen
 3067	Zeichensatz (*.c64font)
 3068	Willkommen bei C64 TopDown GM 0.4! F1 öffnet die Hilfe.
+3069	Das Tutorial hat %d übersprungene Schritte für dich erledigt

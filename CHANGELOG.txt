@@ -26,6 +26,8 @@ New
   off when done, can do its work ("Show me") and is remembered.
   All tiles, figures and pictures of the tutorial are drawn for this
   program (tools/tutorial_art.py) and free to use in own games.
+- Skipped tutorial steps ("Next" without doing them) are done by the
+  tutorial itself, so the map, sprites and pictures are always there.
 - "All walls" / "All deadly" / "Remove …": with the Select tool, one
   click puts walls or deadly cells on every cell of a map character.
 - Help and info page written new (EN/DE): every function of this app,

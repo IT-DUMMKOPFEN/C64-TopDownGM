@@ -91,3 +91,28 @@ func emuShot(t *testing.T, m *c64emu.Machine, dir, name string) {
 	png.Encode(f, img)
 	f.Close()
 }
+
+// Clicking only "Next" (never "Show me"): the skipped steps are done by themselves, so the map,
+// the sprites and the pictures are there in every later step and the game builds.
+func TestTutorialNextOnly(t *testing.T) {
+	a := newTestApp(t)
+	a.startTutorial()
+	for i := range a.tut.steps {
+		a.tutGo(i)
+		a.Frame()
+		if i > 2 && !a.tutIsMap() {
+			t.Fatalf("step %d: no map", i+1)
+		}
+	}
+	for i, s := range a.tut.steps {
+		if !s.noAuto && s.done != nil && !s.done(a) {
+			t.Errorf("step %d (%s) not done", i+1, s.title[0])
+		}
+	}
+	if len(a.ge.p.Sprites) == 0 || a.ge.p.TitlePic == nil {
+		t.Fatal("no sprites or pictures")
+	}
+	if _, _, err := a.ge.p.PRG(); err != nil {
+		t.Fatal(err)
+	}
+}

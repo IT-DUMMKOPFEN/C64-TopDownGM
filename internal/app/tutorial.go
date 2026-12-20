@@ -30,6 +30,7 @@ type tutStep struct {
 	enter       func(a *App)
 	done        func(a *App) bool
 	show        func(a *App)
+	noAuto      bool // not done by itself when skipped (test, editors, save, export)
 }
 
 type tutorial struct {
@@ -91,7 +92,9 @@ func (a *App) stopTutorial() {
 
 func (a *App) tutGo(i int) {
 	t := a.tut
-	t.cur = clampI(i, 0, len(t.steps)-1)
+	i = clampI(i, 0, len(t.steps)-1)
+	a.tutCatchUp(i)
+	t.cur = i
 	a.set.TutorialStep = t.cur
 	a.saveSettings()
 	s := &t.steps[t.cur]
@@ -120,6 +123,27 @@ func (a *App) tutGo(i int) {
 	}
 	if s.enter != nil {
 		s.enter(a)
+	}
+}
+
+// tutCatchUp does the work of the steps before step i that were skipped ("Next" without doing
+// them), so the game is always complete up to the current step: the map, the sprites, the
+// figures … Without it a skipped "Load the map" left every later step without graphics.
+func (a *App) tutCatchUp(i int) {
+	t := a.tut
+	n := 0
+	for j := 0; j < i && j < len(t.steps); j++ {
+		s := &t.steps[j]
+		if s.noAuto || s.show == nil || s.done == nil || s.done(a) {
+			continue
+		}
+		s.show(a)
+		n++
+	}
+	if n > 0 {
+		a.ge.gen++
+		a.ge.storyFor, a.ge.nameFor = -1, -1
+		a.setStatus(fmt.Sprintf(T("The tutorial has done %d skipped steps for you"), n))
 	}
 }
 
@@ -610,7 +634,7 @@ func tutSteps() []tutStep {
 			show: func(a *App) {
 				a.tutPut(game.Action{X: tutStart1[0], Y: tutStart1[1], Kind: game.ActStart, N: 1})
 			}},
-		{title: tx("7. A first test", "7. Ein erster Test"), target: "ge_play",
+		{noAuto: true, title: tx("7. A first test", "7. Ein erster Test"), target: "ge_play",
 			text: tx("Already playable! Press F5 (or the play button, marked): the game runs in the built-in C64. Cursor keys = joystick in port 2, Ctrl or Enter = fire. Without sprites the hero is a circle. Walk through the rooms, then close the test with Esc.",
 				"Schon spielbar! Drücke F5 (oder den Play-Knopf, markiert): Das Spiel läuft im eingebauten C64. Cursortasten = Joystick in Port 2, Strg oder Enter = Feuer. Ohne Sprites ist der Held ein Kreis. Lauf durch die Räume und schließe den Test mit Esc."),
 			done: func(a *App) bool { return a.ge.tests > a.tut.tests0 }, show: (*App).gameTest},
@@ -849,11 +873,11 @@ func tutSteps() []tutStep {
 		{title: tx("31. Memory", "31. Speicher"), target: "esec_ge.Memory", section: "ge.Memory",
 			text: tx("“Memory” shows what the C64 program needs: engine, character sets, sprites, rooms, dialogs, pictures, music – and what is still free (everything must end below $B000). The map shows the packed size of each room.",
 				"„Speicher“ zeigt, was das C64-Programm braucht: Engine, Zeichensätze, Sprites, Räume, Dialoge, Bilder, Musik – und was noch frei ist (alles muss unter $B000 enden). Die Karte zeigt die gepackte Größe jedes Raums.")},
-		{title: tx("32. Play it!", "32. Spiel es!"), target: "ge_play",
+		{noAuto: true, title: tx("32. Play it!", "32. Spiel es!"), target: "ge_play",
 			text: tx("F5: talk to the sage, cross the forest, read the sign, take the bridge, reach the ruins, find the open gate, take the portal, find the key and go home. Esc ends the test.",
 				"F5: Sprich mit dem Weisen, durchquere den Wald, lies das Schild, nimm die Brücke, erreiche die Ruinen, finde das offene Tor, nimm das Portal, finde den Schlüssel und geh nach Hause. Esc beendet den Test."),
 			done: func(a *App) bool { return a.ge.tests > a.tut.tests0 }, show: (*App).gameTest},
-		{title: tx("33. The sprite editor", "33. Der Sprite-Editor"), target: "ge_spred",
+		{noAuto: true, title: tx("33. The sprite editor", "33. Der Sprite-Editor"), target: "ge_spred",
 			text: tx("F6 opens the built-in sprite editor with the sprites of the game: paint, copy, mirror, rotate, animate, hires or multicolour. Change the hero a little, then “Back to the game editor” (top right) takes the sprites into the game – one step that Ctrl+Z undoes.",
 				"F6 öffnet den eingebauten Sprite-Editor mit den Sprites des Spiels: malen, kopieren, spiegeln, drehen, animieren, Hires oder Multicolor. Ändere den Helden ein wenig; „Zurück zum Game Editor“ (oben rechts) übernimmt die Sprites ins Spiel – ein Schritt, den Strg+Z zurücknimmt."),
 			enter: func(a *App) { a.tut.flags["spr"] = false },
@@ -870,7 +894,7 @@ func tutSteps() []tutStep {
 					a.gameEditSprites()
 				}
 			}},
-		{title: tx("34. The character editor", "34. Der Zeichen-Editor"), target: "ge_chred",
+		{noAuto: true, title: tx("34. The character editor", "34. Der Zeichen-Editor"), target: "ge_chred",
 			text: tx("F7 opens the character editor with the first 256 characters of the map: change a flower or a tree, go back – the map shows the new look at once. (The PETSCII editor, F8, you already know.)",
 				"F7 öffnet den Zeichen-Editor mit den ersten 256 Zeichen der Karte: Ändere eine Blume oder einen Baum und geh zurück – die Karte zeigt sofort das neue Aussehen. (Den PETSCII-Editor, F8, kennst du schon.)"),
 			enter: func(a *App) { a.tut.flags["fnt"] = false },
@@ -887,12 +911,12 @@ func tutSteps() []tutStep {
 					a.gameEditChars()
 				}
 			}},
-		{title: tx("35. Save", "35. Speichern"), target: "menu_File",
+		{noAuto: true, title: tx("35. Save", "35. Speichern"), target: "menu_File",
 			text: tx("File → Save (Ctrl+S) keeps the whole project as a .c64game file: map, actions, sprites, figures, story, HUD, sounds, pictures and music.",
 				"Datei → Speichern (Strg+S) sichert das ganze Projekt als .c64game-Datei: Karte, Aktionen, Sprites, Figuren, Story, HUD, Sounds, Bilder und Musik."),
 			done: func(a *App) bool { return a.ge.path != "" && !a.ge.dirty },
 			show: func(a *App) { a.gameSave(false) }},
-		{title: tx("36. Export", "36. Exportieren"), target: "ge_xprg", section: "ge.Build",
+		{noAuto: true, title: tx("36. Export", "36. Exportieren"), target: "ge_xprg", section: "ge.Build",
 			text: tx("“Export .prg” writes the finished C64 program (LOAD and RUN on a C64 or in VICE); “Export .asm” writes its ACME source (acme --cpu 6510 -f cbm -o game.prg game.asm).",
 				"„Export .prg“ schreibt das fertige C64-Programm (LOAD und RUN auf dem C64 oder in VICE); „Export .asm“ schreibt seinen ACME-Quelltext (acme --cpu 6510 -f cbm -o game.prg game.asm)."),
 			done: func(a *App) bool { return a.ge.exports > a.tut.expo0 },

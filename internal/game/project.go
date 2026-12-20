@@ -1,0 +1,376 @@
+// Package game is the C64 Game Editor (hires, top view): the project (map, action layer,
+// sprites, enemies, story, HUD, sounds, pictures, music) and the generator that turns it into a
+// C64 program and its ACME source.
+package game
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"c64dpainter/internal/c64"
+	"c64dpainter/internal/charmap"
+)
+
+// HUD positions.
+const (
+	HUDTop    = 0 // 40 × 5 above, play field 40 × 20
+	HUDBottom = 1 // 40 × 5 below
+	HUDRight  = 2 // 10 × 25 right, play field 30 × 25
+	HUDLeft   = 3 // 10 × 25 left
+)
+
+// Action kinds (one per map cell, on the layer above the map).
+const (
+	ActNone   = 0
+	ActWall   = 1 // the player cannot walk over it
+	ActDeath  = 2 // costs a life
+	ActStart  = 3 // start of the player (N: number; Target: goal it leads back to)
+	ActGoal   = 4 // goal (N: number; Target: start it leads to, 0 = game won)
+	ActEnemy  = 5 // start of an enemy (Enemy: type 0..4, AI)
+	ActStory  = 6 // story point N (1..100)
+	ActDoor   = 7 // wall, open from story point N
+	ActEnergy = 8 // extra energy (vanishes)
+	ActLife   = 9 // extra life (vanishes)
+	ActKinds  = 10
+)
+
+// ActNames for the editor.
+var ActNames = [ActKinds]string{"Nothing", "Wall", "Death", "Start", "Goal", "Enemy", "Story point", "Door", "Extra energy", "Extra life"}
+
+// Enemy AI.
+const (
+	AIChase  = 0 // follows the player
+	AIRandom = 1 // walks to and fro at random
+	AIWait   = 2 // walks at random and waits
+	AIFlee   = 3 // runs away from the player
+	AIStory  = 4 // stands; touching it shows a dialog
+	AIs      = 5
+)
+
+// AINames for the editor.
+var AINames = [AIs]string{"Chase the player", "Walk at random", "Walk and wait", "Flee from the player", "Story (dialog)"}
+
+// Directions of the sprite sets: the 8 directions and standing.
+const (
+	DirUp = iota
+	DirUpRight
+	DirRight
+	DirDownRight
+	DirDown
+	DirDownLeft
+	DirLeft
+	DirUpLeft
+	DirStand
+	Dirs
+)
+
+// DirNames for the editor.
+var DirNames = [Dirs]string{"Up", "Up right", "Right", "Down right", "Down", "Down left", "Left", "Up left", "Standing"}
+
+// Action is one cell of the action layer.
+type Action struct {
+	X      int `json:"x"`
+	Y      int `json:"y"`
+	Kind   int `json:"kind"`
+	N      int `json:"n,omitempty"`      // story / door: story point; start / goal: number
+	Target int `json:"target,omitempty"` // goal: start it leads to; start: goal it leads back to
+	Enemy  int `json:"enemy,omitempty"`  // enemy type 0..4
+	AI     int `json:"ai,omitempty"`
+}
+
+// Frames: the sprites of one direction (up to 3, played 1 2 3 2); -1: none.
+type Frames [3]int
+
+// Actor: the sprites of the player or an enemy type.
+type Actor struct {
+	Name   string       `json:"name"`
+	Frames [Dirs]Frames `json:"frames"`
+	Mirror bool         `json:"mirror"` // left directions: the right ones mirrored
+	Speed  int          `json:"speed"`  // pixels per frame (1..3)
+	Hits   int          `json:"hits"`   // enemies: shots needed
+	Damage int          `json:"damage"` // enemies: energy taken on touch
+	Points int          `json:"points"` // enemies: score
+	Shoots bool         `json:"shoots"` // enemies: shoots at the player
+}
+
+// Shot: the sprites of a shot (up to 4, looped).
+type Shot struct {
+	Frames [4]int `json:"frames"`
+	Speed  int    `json:"speed"`
+}
+
+// HUDField: a place on the HUD the game fills.
+type HUDField struct {
+	Kind int `json:"kind"` // HUDEnergy, …
+	X    int `json:"x"`
+	Y    int `json:"y"`
+	Len  int `json:"len"`
+}
+
+// HUD fields.
+const (
+	FieldEnergy = 0 // bar
+	FieldLives  = 1 // digits
+	FieldScore  = 2 // 6 digits
+	FieldStory  = 3 // 3 digits
+	FieldHearts = 4 // a heart per life
+	FieldKinds  = 5
+)
+
+// FieldNames for the editor.
+var FieldNames = [FieldKinds]string{"Energy bar", "Lives (number)", "Score", "Story point", "Lives (hearts)"}
+
+// HUD: position, its characters and colours, and the fields.
+type HUD struct {
+	Pos    int        `json:"pos"`
+	Chars  []byte     `json:"chars"`  // w × h (screen codes; side HUD: characters of the map)
+	Colors []byte     `json:"colors"` // w × h
+	Fields []HUDField `json:"fields"`
+}
+
+// Picture: a title, game over or won picture (bitmap as on the C64).
+type Picture struct {
+	Multi  bool   `json:"multi"`
+	Bitmap []byte `json:"bitmap"` // 8000
+	Screen []byte `json:"screen"` // 1000
+	Color  []byte `json:"color"`  // 1000 (multicolour)
+	BG     byte   `json:"bg"`
+	Border byte   `json:"border"`
+}
+
+// Sound events.
+const (
+	SndShot = iota
+	SndEnemyHit
+	SndEnemyDead
+	SndPlayerHit
+	SndPlayerDead
+	SndEnergy
+	SndLife
+	SndDoor
+	SndStory
+	SndDialog
+	SndSection
+	SndGoal
+	SndEvents
+)
+
+// SoundEventNames for the editor.
+var SoundEventNames = [SndEvents]string{"Shot", "Enemy hit", "Enemy defeated", "Player hit", "Player loses a life", "Extra energy", "Extra life", "Door opens", "Story point", "Next dialog page", "Next section", "Goal"}
+
+// Project is a game.
+type Project struct {
+	Format  string           `json:"format"`
+	Version int              `json:"version"`
+	Map     *charmap.Project `json:"map"`
+	Actions []Action         `json:"actions"`
+	// Edges: for every section, closed edges (bit 0 up, 1 right, 2 down, 3 left)
+	Edges   []byte       `json:"edges"`
+	Sprites []c64.Sprite `json:"sprites"`
+	SprMC1  byte         `json:"sprMC1"`
+	SprMC2  byte         `json:"sprMC2"`
+	Player  Actor        `json:"player"`
+	Enemies [5]Actor     `json:"enemies"`
+	Shot    Shot         `json:"shot"`
+	EShot   Shot         `json:"enemyShot"`
+	Story   []string     `json:"story"` // dialog of story point 1..100 (index 0 = 1)
+	HUD     HUD          `json:"hud"`
+	// pickups and doors: the character (and colour) that replaces them
+	EnergyChar   byte `json:"energyChar"`
+	EnergyColor  byte `json:"energyColor"`
+	EnergyAmount int  `json:"energyAmount"`
+	LifeChar     byte `json:"lifeChar"`
+	LifeColor    byte `json:"lifeColor"`
+	DoorChar     byte `json:"doorChar"`
+	DoorColor    byte `json:"doorColor"`
+	// play
+	Lives       int            `json:"lives"`
+	Energy      int            `json:"energy"`
+	Border      byte           `json:"border"`
+	BG          byte           `json:"bg"`
+	Sounds      [SndEvents]int `json:"sounds"` // library sound per event, -1 none
+	Title       string         `json:"title"`
+	TitlePic    *Picture       `json:"titlePicture,omitempty"`
+	GameOverPic *Picture       `json:"gameOverPicture,omitempty"`
+	WonPic      *Picture       `json:"wonPicture,omitempty"`
+	SID         []byte         `json:"sid,omitempty"` // PSID file
+	SIDSong     int            `json:"sidSong"`
+}
+
+const formatName = "c64dpainter-game"
+
+// New: an empty game with a small map.
+func New() *Project {
+	p := &Project{Format: formatName, Version: 1, Map: charmap.New(80, 40, 1, 1), SprMC1: 11, SprMC2: 12,
+		Lives: 3, Energy: 64, EnergyAmount: 16, Border: 0, BG: 0, Title: "MY C64 GAME",
+		EnergyChar: 32, LifeChar: 32, DoorChar: 32}
+	p.Map.Empty = 32
+	for i := range p.Map.Map {
+		p.Map.Map[i] = 32
+	}
+	none := Frames{-1, -1, -1}
+	p.Player = Actor{Name: "Player", Speed: 2}
+	for d := range p.Player.Frames {
+		p.Player.Frames[d] = none
+	}
+	for i := range p.Enemies {
+		e := Actor{Name: fmt.Sprintf("Enemy %d", i+1), Speed: 1, Hits: 1, Damage: 8, Points: 100}
+		for d := range e.Frames {
+			e.Frames[d] = none
+		}
+		p.Enemies[i] = e
+	}
+	p.Shot = Shot{Frames: [4]int{-1, -1, -1, -1}, Speed: 4}
+	p.EShot = Shot{Frames: [4]int{-1, -1, -1, -1}, Speed: 2}
+	p.Story = make([]string, 100)
+	for i := range p.Sounds {
+		p.Sounds[i] = defaultSound[i]
+	}
+	p.SetHUDPos(HUDBottom)
+	return p
+}
+
+// HUDSize: width and height of the HUD.
+func HUDSize(pos int) (int, int) {
+	if pos >= HUDRight {
+		return 10, 25
+	}
+	return 40, 5
+}
+
+// FieldSize: width and height of the play field (a section of the map).
+func FieldSize(pos int) (int, int) {
+	if pos >= HUDRight {
+		return 30, 25
+	}
+	return 40, 20
+}
+
+// FieldOrigin: top left of the play field on the screen (characters).
+func FieldOrigin(pos int) (int, int) {
+	switch pos {
+	case HUDTop:
+		return 0, 5
+	case HUDLeft:
+		return 10, 0
+	}
+	return 0, 0
+}
+
+// HUDOrigin: top left of the HUD on the screen.
+func HUDOrigin(pos int) (int, int) {
+	switch pos {
+	case HUDBottom:
+		return 0, 20
+	case HUDRight:
+		return 30, 0
+	}
+	return 0, 0
+}
+
+// SetHUDPos changes the HUD position (a new, empty HUD of the right size).
+func (p *Project) SetHUDPos(pos int) {
+	w, h := HUDSize(pos)
+	if p.HUD.Pos == pos && len(p.HUD.Chars) == w*h {
+		return
+	}
+	p.HUD = HUD{Pos: pos, Chars: make([]byte, w*h), Colors: make([]byte, w*h)}
+	for i := range p.HUD.Chars {
+		p.HUD.Chars[i] = 32
+		p.HUD.Colors[i] = 1
+	}
+	p.fixEdges()
+}
+
+// Sections: number of sections across and down.
+func (p *Project) Sections() (int, int) {
+	fw, fh := FieldSize(p.HUD.Pos)
+	return (p.Map.W + fw - 1) / fw, (p.Map.H + fh - 1) / fh
+}
+
+func (p *Project) fixEdges() {
+	sw, sh := p.Sections()
+	for len(p.Edges) < sw*sh {
+		p.Edges = append(p.Edges, 0)
+	}
+	p.Edges = p.Edges[:sw*sh]
+}
+
+// ActionAt: the action of a cell (nil: none).
+func (p *Project) ActionAt(x, y int) *Action {
+	for i := range p.Actions {
+		if p.Actions[i].X == x && p.Actions[i].Y == y {
+			return &p.Actions[i]
+		}
+	}
+	return nil
+}
+
+// SetAction puts an action into a cell (kind ActNone removes it).
+func (p *Project) SetAction(a Action) {
+	for i := range p.Actions {
+		if p.Actions[i].X == a.X && p.Actions[i].Y == a.Y {
+			if a.Kind == ActNone {
+				p.Actions = append(p.Actions[:i], p.Actions[i+1:]...)
+			} else {
+				p.Actions[i] = a
+			}
+			return
+		}
+	}
+	if a.Kind != ActNone && a.X >= 0 && a.Y >= 0 && a.X < p.Map.W && a.Y < p.Map.H {
+		p.Actions = append(p.Actions, a)
+	}
+}
+
+// SectionOf: the section of a map cell.
+func (p *Project) SectionOf(x, y int) (int, int) {
+	fw, fh := FieldSize(p.HUD.Pos)
+	return x / fw, y / fh
+}
+
+// EnemiesIn: the enemy starts of a section.
+func (p *Project) EnemiesIn(sx, sy int) int {
+	n := 0
+	for _, a := range p.Actions {
+		if a.Kind == ActEnemy {
+			if x, y := p.SectionOf(a.X, a.Y); x == sx && y == sy {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+// Marshal: the project file (.c64game).
+func (p *Project) Marshal() ([]byte, error) { return json.Marshal(p) }
+
+// Load reads a project file.
+func Load(data []byte) (*Project, error) {
+	p := New()
+	if err := json.Unmarshal(data, p); err != nil {
+		return nil, err
+	}
+	if p.Format != formatName || p.Map == nil {
+		return nil, errors.New("not a C64 Game Editor project")
+	}
+	for len(p.Story) < 100 {
+		p.Story = append(p.Story, "")
+	}
+	w, h := HUDSize(p.HUD.Pos)
+	if len(p.HUD.Chars) != w*h || len(p.HUD.Colors) != w*h {
+		pos := p.HUD.Pos
+		p.HUD.Pos = -1
+		p.SetHUDPos(pos)
+	}
+	p.fixEdges()
+	return p, nil
+}
+
+// Clone: a deep copy (for undo).
+func (p *Project) Clone() *Project {
+	d, _ := json.Marshal(p)
+	q, _ := Load(d)
+	return q
+}

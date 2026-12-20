@@ -1,0 +1,41 @@
+C64 TopDown GM - Changelog
+==========================
+
+A top view game maker for the Commodore 64 (test version)
+for Windows 11, macOS (Apple silicon) and Linux.
+
+
+Version 0.3
+-----------
+
+New name: C64 TopDown GM (before: C64 Game Editor), own repository,
+own settings (apart from C64 DPainter).
+
+Built-in editors of C64 DPainter (menu Tools, buttons on the right):
+- Sprite editor (F6): edits the sprites of the game and multicolour
+  1 and 2; up to 158 sprites. Places of figures whose sprite was
+  deleted become empty.
+- Character editor (F7): edits the first 256 characters of the map
+  (the font editor of C64 DPainter).
+- PETSCII editor (F8): edits the HUD at the top or bottom at its place
+  on the screen; only the HUD rows are taken back.
+- "Back to the game editor" takes the changes into the game as one
+  undo step; unchanged data makes no step. Quitting with an editor
+  open also takes its data into the game.
+- Tools -> ... (own files) opens the editors without the game.
+- Buttons "Edit the characters", "Paint in the sprite editor" and
+  "Paint in the PETSCII editor" in the panels.
+
+Fixes
+- The first start no longer shows the paint-mode dialog of C64 DPainter;
+  it opens the game editor help.
+- "Close the game editor" is now "Quit".
+
+Help (DE/EN): new chapter 11 about the three editors.
+
+
+Version 0.2
+-----------
+
+- Memory display: use by part, size of every room, free memory.
+

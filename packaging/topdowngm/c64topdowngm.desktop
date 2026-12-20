@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=C64 TopDown GM
+GenericName=C64 Top View Game Maker
+Comment=Make top view games for the Commodore 64
+Exec=c64topdowngm %f
+Icon=c64topdowngm
+Terminal=false
+Categories=Development;Game;
+Keywords=C64;Commodore;game;maker;sprites;PETSCII;

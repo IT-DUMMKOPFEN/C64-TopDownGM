@@ -1,0 +1,793 @@
+C64 DPainter - Changelog
+========================
+
+A paint program for Commodore 64 bitmap pictures (multicolor and hires)
+for Windows 11, macOS (Apple silicon and Intel) and Linux.
+
+
+Version 1.6.1
+-------------
+
+- D64 disk manager: the PETSCII characters for names are shown twice
+  as big.
+
+
+Version 1.6
+-----------
+
+Map editors
+- Flags per character (8 bits, the low 4 are the CharPad material),
+  shown on the map with View -> Show collision flags. "Block flags ->
+  characters" gives every character the flags of its blocks.
+- Level tester: a circle walks through the map, steered with the
+  joystick in port 2. Jump & run (gravity, fire jumps, ladders) or top
+  view (8 directions). Which flag bit is solid, deadly, ladder and goal
+  is set in the editor, as are speed and jump height. Deadly
+  characters make the circle blink red, the goal green; then it starts
+  again at event 1. Maps with up to 256 different characters scroll
+  with the circle, bigger ones change the screen. Runs in the app and
+  exports as C64 program (.prg).
+- Scrolling viewer: the joystick scrolls the map pixel by pixel in 8
+  directions (1, 2 or 4 pixels per frame), hires and multicolour, with
+  animated characters. Export as .prg.
+
+D64 disk manager (Tools)
+- New tool: make and change .d64 disk images: add files from the PC,
+  save files on the PC, rename, sort, delete, change the type, disk
+  name and ID.
+- The viewers and the level tester of the map editor go straight on
+  the disk.
+- Directory art: DEL lines with names of PETSCII characters (also the
+  reversed control codes), shown as the C64 lists the directory.
+
+Emulator
+- The built-in C64 shows sprites (for the level tester).
+
+
+Version 1.5
+-----------
+
+Map editors
+- Tools now has two map editors: "Map-Editor-Hires" (the map editor
+  so far) and the new "Map-Editor-MC" for multicolour maps. Each keeps
+  its own project.
+- Map-Editor-MC: background ($D021), multicolour 1 ($D022) and
+  multicolour 2 ($D023) plus a colour 0-7 per character; characters
+  can also stay hires. Multicolour CharPad projects (version 4, 5, 7
+  and 9) are shown and saved in multicolour; a hires project opened in
+  the MC editor goes to the hires editor and the other way round.
+  Picture -> map makes multicolour maps from Koala and other
+  multicolour pictures.
+- Character editor in both editors: draw the pixels of a character
+  (multicolour with the pens BG, MC1, MC2 and character colour),
+  mirror, turn (hires), invert, shift, copy and paste characters.
+- Block names and 8 flag bits per block (e.g. solid, deadly, ladder),
+  saved in CharPad 9 and exported in the ACME source.
+- Event layer: one byte per map cell for enemies, doors, triggers ...
+  New tool (9), shown over the map, exported as .bin and in the ACME
+  source.
+- Animated characters: a character and the following ones take turns
+  with a speed in 1/50 s; shown on the map and in the C64 viewer.
+- Events, animations, block names and flags are also saved beside the
+  .ctm as "name.ctm.extras" and read again when the project is opened.
+- Both C64 viewers show multicolour maps and animate characters.
+
+
+Version 1.4.1
+-------------
+
+Map editor
+- Character sets with more than 256 characters, as made by CharPad
+  Pro (e.g. 1024 characters for 256 blocks of 2 x 2): such CharPad 9
+  files are now read correctly - before, every character from 256 on
+  became character 255. The character set shows pages of 256
+  (arrows turn the pages); "Characters" sets the size of the set.
+- Map and blocks keep 16 bit character numbers; CharPad 9 is saved
+  with all characters. CharPad 5 (CharPad 2.x) holds at most 256
+  characters and says so. Binary and ACME exports use 16 bit numbers
+  when more than 256 characters are used.
+- CharPad files of version 7 (CharPad 2.7) can be opened.
+- C64 viewer for big maps: maps with more than 256 characters or more
+  than 42 screens get a block viewer. It keeps the map as blocks and
+  builds its own character set for every screen (on a hidden screen,
+  then switches), so maps like a CharPad Pro project with 1024
+  characters and 60 screens fit into the C64. One screen can show 255
+  different characters; screens that need more are named on export.
+- Both viewers switch off the BASIC ROM: data from $A000 on was read
+  wrong before.
+
+
+Version 1.4
+-----------
+
+Map editor (Tools -> Map editor ...)
+- Maps of characters for games and demos: a hires character set (256
+  characters, one colour per character), blocks of 1 x 1 to 16 x 16
+  characters and a large map (up to 4096 x 4096 characters). Blocks
+  are stamped on the block raster or anywhere; single characters go
+  anywhere.
+- Tools: character, block, eraser, rectangle, fill, pick, select
+  (copy, cut, paste, delete, selection -> new blocks), move the view;
+  zoom 1-8x, character grid, block grid and the C64 screens (40 x 25)
+  as yellow lines; undo / redo.
+- CharPad: opens .ctm files of version 4, 5 and 9 and saves version 9
+  (CharPad Pro / Free 2.8) or 5 (CharPad 2.x). On saving the map is cut
+  into blocks: your blocks are used where they fit, the rest become
+  new blocks. Multicolour projects are shown and saved as hires.
+- Character sets from C64 DPainter fonts (.c64font), CharPad projects
+  or raw files (.64c, .bin, .chr).
+- Picture -> map: an Art Studio or other C64 picture, a PNG of any
+  size or the current picture becomes a character set and a map.
+- Export: a viewer for the C64 (.prg) - the joystick in port 2 moves
+  one screen up, down, left or right, space ends it with a reset; an
+  ACME source with everything; the map as PNG; binary files (character
+  set, colours, map, blocks, map of blocks). The play button shows the
+  viewer as on the C64 (cursor keys = joystick).
+- The CharPad format follows VChar64 by Ricardo Quesada (Apache
+  License 2.0).
+
+
+Version 1.3.1
+-------------
+
+Linux
+- File dialogs open again: the program now uses its own file dialogs,
+  which open in the program window. The dialogs of zenity/kdialog ran
+  as a separate window that some desktops put behind the program
+  window or did not show at all, while the program waited for them.
+  Options -> File dialogs -> Desktop uses zenity/kdialog again; if
+  they cannot run, the built-in dialog opens instead.
+- Built-in file dialog: all file types can be chosen (arrows step
+  through them when they do not fit in one row).
+
+
+Version 1.3
+-----------
+
+Intro generator (Tools -> Intro generator ...)
+- Makes a small C64 intro: a logo of characters, stable raster bars,
+  a scroll text and a SID tune (1x speed), saved as a C64 program
+  (.prg, LOAD and RUN) or ACME source (.asm). The preview runs the
+  generated program in an emulator, as on the C64 (without sound).
+- Logo from a Koala, Art Studio or other C64 picture, a PNG of
+  320 x 200, or "Use the current picture" (the picture you paint).
+  Up to 40 x 12 characters; cells that need other colours are marked.
+- Raster bars: presets plus 13 gradients and 8 patterns after Daniel
+  Krajzewicz, "Stretching the c64 Palette" (CC BY 4.0); an empty line
+  between the colour lines, bar height (free rows above the scroller),
+  rolling without seams, bars also in the border. Every raster line
+  changes its colour in the same clock cycle, also on badlines.
+- Scroller: fonts made with C64 DPainter (.c64font) or C64 character
+  sets (whole set or only the important characters), colours from
+  many sources (also the colours of the raster bars), edge fade,
+  moving colours, speed codes in the text (0 = stop, 1 = normal,
+  +1 ... +5 = faster).
+- On the C64 the space key or the fire button of joystick 2 ends the
+  intro, then the C64 makes a reset.
+- Also available as a stand-alone program for macOS (C64 Intro
+  Generator).
+
+
+Version 1.21
+------------
+
+Languages
+- The interface speaks 10 languages: English, Deutsch, Espanol,
+  Francais, Nederlands, Italiano, Dansk, Norsk, Suomi and Svenska.
+  The language button (e.g. "EN") at the top right chooses it; the
+  choice is saved.
+- The help and the About window are in German and English.
+
+Paint modes (Options -> Paint modes, side panel)
+- Stencil: lock colors so they are never painted over ("Lock all but
+  BG" protects everything already painted).
+- Pixel-perfect freehand: 1 pixel lines without double corners.
+- Tile mode: painting wraps around the picture edges - for seamless
+  patterns and backgrounds.
+- Cycle draw: the color steps through a ramp while you paint.
+- Antialias (smooth edges, Brush section and Options menu, off by
+  default): dots, freehand, line, curve, circle, ellipse, triangle,
+  hexagon and star get in-between colors at their edges, chosen from
+  the 16 colors on the way from the background to the drawing color.
+  Only colors that fit into the cell are used, so there are never
+  new color conflicts (best in multicolor and free hires).
+
+Selection, brushes and tools
+- Lasso and magic wand as selection shapes (Shift+click with the wand
+  selects every pixel of that color).
+- Cell repair brush and Tools -> Repair all cells: cells with too many
+  colors keep their most used colors.
+- Brushes -> Outline the brush (color 1) / Remove the outline.
+- Undo history with thumbnails (Edit -> Undo history).
+- Magnifier (F6): a floating, enlarged second view you can paint in.
+- Toolbox: buttons that belong together stand side by side (line /
+  curve, rectangle / square, circle / ellipse, zoom in / out, undo /
+  redo ...).
+
+Animation
+- Up to 64 frames per page with onion skin, playback, Page Up / Page
+  Down and an Animation menu; frames are saved in the project.
+- Export as a C64 program or ACME source: the first frame in full, then
+  only the changed cells, switched in step with the raster beam.
+
+Sprites over the picture (Tools menu)
+- Up to 8 sprites from the sprite editor over the bitmap - hires detail
+  on a multicolor picture, one more color per sprite. Shown on the
+  canvas, saved in the project, exported as PRG or ACME source.
+
+Color cycling (Tools menu)
+- The C64 Color Cycling app inside C64 DPainter: mark regions (lasso,
+  rectangle, magic wand, cells, mask brush), give them a color chain or
+  steps (blink, flicker, chaser ...), offsets and streaks, presets,
+  analysis and automatic repair, preview, and export as PRG (PAL/NTSC,
+  optionally packed) or ACME source. Projects (.d64cc) are compatible
+  with the app.
+
+FlipperJ: FLI converter (Tools menu)
+- A port of FlipperJ by nanzee73 (github.com/nanzee73/FlipperJ) and of
+  C64GfxLib: any picture (PNG, JPEG, GIF, BMP or C64 pictures such as
+  Koala, FLI, Gunpaint, Drazlace) becomes an FLI, AFLI, IFLI, NUFLI,
+  MUFLI or MUIFLI picture - with exactly the same C64 data as the
+  original.
+- All functions of FlipperJ: live preview with original / pre-convert
+  and result / error map, zoom, pan, linked views and grid; crop &
+  scale (also directly in the preview); source and destination
+  palettes with a custom palette editor (.vpl/.gpl/hex); matching in
+  RGB, YUV or HSL; prepare (contrast, brightness, gamma, saturation);
+  nine dithers with strength, bleeding, serpentine, passes and
+  background; undo/redo of all settings; projects (.flipperj, the same
+  format and folders as FlipperJ) with recent projects; FLI test
+  picture for VICE; settings.
+- Output as runnable .prg and - new - as ACME source (.asm) that
+  assembles to exactly the same .prg; raw data and NUFLI / MUFLI /
+  MUIFLI editor files; PNG of the result, error map and pre-converted
+  picture.
+- Command line: c64dpainter --flipperj [options] picture out.prg.
+- FlipperJ and C64GfxLib are under the PolyForm Noncommercial License
+  1.0.0; the license texts and Required Notices are in the folder
+  Licenses of every package. Thank you, nanzee73!
+
+Mufflon: NUFLI/MUIFLI converter (Tools menu)
+- Mufflon 3.0, the high quality NUFLI and MUIFLI converter of the C64
+  scene by Bitbreaker/Metalvotze, Crossbow/Crest and DeeKay/Crest (GUI
+  by enthusi/Onslaught, Mr.SID/HVSC and A Life in Hell, v3.0 by
+  daddlerTL), ported from C to Go: the .nuf and .mui files, result,
+  error and flicker maps are byte-identical to the original.
+- A window after the original GUI: NUFLI and MUIFLI tabs with their
+  own settings; palettes Pepto, DeeKay, PALette, Colodore, Custom;
+  prepare (RGB/YUV/HSL, dither, luma ramp, weights), contrast,
+  brightness, gamma, saturation; FLI bug, multiple passes, blocked
+  sprite colour, deblock; different inks/papers/sprites, FLI bug
+  colour, deflicker, brute force. PC pictures, any C64 picture and
+  Gunpaint/Funpaint/Drazlace input (rastered or blended); crop &
+  scale; live pre-convert preview; result, error and flicker maps;
+  zoom, pan, linked views; undo/redo; progress and cancel.
+- Output: the NUFLI / MUIFLI Editor file (starts with SYS 12288) and -
+  new - a runnable .prg and ACME source (.asm); PNG exports of all
+  maps; the command line of the current settings.
+- Command line: c64dpainter --mufflon [mufflon3 options] in -o out.
+- Mufflon is free to use (zlib-style license, in the folder Licenses
+  of every package); this is an altered version. Thank you to
+  Bitbreaker, Crossbow, DeeKay, enthusi, Mr.SID, A Life in Hell and
+  daddlerTL!
+
+Text tool
+- Many more fonts: the C64 ROM (also tall), Narrow, the character set
+  of the font editor, two own fonts (Tiny 3x5, Classic 5x7 with lower
+  case), 17 free pixel fonts (SIL Open Font License): Press Start 2P,
+  Silkscreen, Tiny5, Micro 5, Bytesized, Bitcount Grid, Coral Pixels,
+  VT323, Jersey 10-25, Handjet, Jacquarda Bastarda 9, Jacquard 12/24,
+  and 32 free bitmap fonts: unscii, Spleen, Tamzen, Cozette, Gohufont,
+  Creep2, Scientifica, Micro, Matrix Sans Screen, Proggy Clean,
+  Monocraft and three CC0 font sheets.
+- The font list follows the picture mode: multicolor offers the
+  multicolor version of every font, hires the single-pixel fonts.
+- Hires strict (2 colors per cell: text and background color, with or
+  without gaps) and hires free (all effects and colors).
+- Your own fonts: TrueType / OpenType files, C64 character sets (hires
+  and multicolor) and font sheet images (characters in a grid, like the
+  demo scene fonts) with cell size, start and character order.
+- Layout: size 1x-6x, spacing, line gap, left / center / right, bold,
+  italic, wide or even pixels in multicolor; zoomable preview.
+- Effects, all combinable: fill, inline, bevel, outline 1 and 2 (with
+  distance and thickness), and a drop, long (3D) or perspective shadow
+  (floor or wall, length, lean, direction). Every effect has its own
+  color, mix, fade, color ramp and dither method.
+- 20 ready-made styles (Chrome, Gold, Fire, Ice, Neon, Comic, 3D block,
+  Perspective, Demo logo ...) and your own saved styles.
+- C64 check: cells with too many colors are marked; "Fit to the C64
+  cells" reduces them; the brush can snap to the cell grid when placed.
+
+PETSCII, sprite and font editor
+- New look, the same as the paint program: menu bar with drop-down
+  menus, light / dark switch and help button, foldable sections on the
+  left and right, tool icons on the far right and the status bar.
+- PETSCII editor: select tool (7) with invert, delete, mirror (the
+  characters are swapped for their mirrored partners), turn 180 degrees,
+  use as brush and moving copies; block pen 2x2 (8) paints with quarter
+  blocks in 80 x 50 resolution.
+- Sprite editor: Rotate ... turns a sprite by any angle (1-359 degrees,
+  clockwise or counter-clockwise) without distortion - also as an
+  animation into the following sprites (steps, "one full turn").
+- Sprite editor: sprite groups from 1x2 to 4x4, edited as one large
+  picture; strokes and fills run across the sprite borders.
+- Font editor: select a rectangle of characters (drag or Shift+click);
+  clear, invert, flip, copy, paste and Original work on all of them.
+- Font editor: "Picture of the characters" is always available - all
+  256 characters as a 320x200 PNG or as Art Studio / Koala picture.
+
+Help and fonts
+- The help describes all new functions; new topics Animation, Sprites
+  over the picture and Color cycling.
+- The interface font has the letters for all 10 languages (also Œ œ Ÿ).
+
+About
+- The firework of version 1.0 is gone again.
+
+
+Version 1.1
+-----------
+
+Layers
+- Up to 15 paint layers plus the template (16 in total). New, Delete,
+  Duplicate, Up / Down, Merge down and Rename in the Layers panel and
+  the Layer menu.
+- Free layers ("F"): a free layer ignores the multicolor / hires color
+  rules and never changes the layers below it.
+- Saving a picture with free layers as KLA, Art Studio, Doodle or PRG
+  shows a warning with a preview (converted / picture / split): all
+  layers are merged and every cell gets its most frequent colors.
+- The project file (.c64dp) keeps all layers, their names, order and
+  free flags. Projects without the new features can still be opened
+  by version 1.0.
+
+Selection and brushes
+- Bend: bend a selection or a brush horizontally (an arch) or
+  vertically (sideways) with two handles; the highest point of the
+  curve can be moved. Brushes > Bend brush ...
+- Snap to grid: new selections cover whole cells.
+- Copy into the other page: copies the selection (or the whole
+  picture) of the active layer to the same place and layer on the other
+  page; background-colored pixels are left out, so the other page shows
+  through (for example a logo with a hole over a pattern).
+
+Patterns
+- 42 new large patterns, always square on screen: 16 x 16, 32 x 32 and
+  64 x 64 screen pixels (multicolor 8 x 16, 16 x 32, 32 x 64 pixels).
+- Pattern editor (New pattern ..., Edit ..., right-click a pattern).
+- Selection as pattern (Selection menu).
+- Your own patterns are saved as PNG files in a pattern folder that is
+  asked for once (Options > Pattern folder ...).
+- The pattern list scrolls.
+
+Gradient fill
+- 17 transitions: None, Classic 25/50/75 %, Bayer 2x2/4x4/8x8, Blue
+  noise, Lines, Cluster dots, the artist styles Artist, Scanlines,
+  Checker and Stripes, and Floyd-Steinberg, Stucki, Sierra, Atkinson
+  and Jarvis.
+- Mix width: how wide the transition between two color bands is.
+
+Font editor
+- Picture -> chars: turns a 320 x 200 picture (image file or the current
+  picture) into a character set plus a 40 x 25 map and the colors, in
+  hires or multicolor. Equal characters are stored once; when more than
+  256 (or a lower limit) are needed, a warning appears and the most
+  similar characters are merged. Image adjustments (automatic contrast,
+  brightness, contrast, saturation, hue, gamma), no dithering.
+- Export: the viewer program (.asm), the data (_data.asm with !byte
+  lines for the character set, map and colors) and a ready PRG. The
+  built-in assembler gives the same bytes as ACME.
+
+More file formats
+- Save and load: Advanced Art Studio (.ocp), Amica Paint (.ami),
+  Koala compressed (.gg), Drazpaint (.drz, packed), Image System
+  (.ism), Vidcom 64 (.vid), Blazing Paddles (.pi) and, for hires,
+  Hi-Eddi (.hed) and Doodle compressed (.jj).
+- Load only: Saracen Paint (.sar), Run Paint (.rpm, .rph), Interpaint
+  (.ipt, .iph), Face Painter (.fpt), Image System hires (.ish).
+- File > Export > Other C64 formats ... lists the formats for the
+  current mode; they are also in Save as.
+- Import & convert: "Convert to" (multicolor, hires, hires free) and
+  "Then save as": the imported picture is saved at once in the chosen
+  format (all formats above, Koala, Art Studio, Doodle, PRG, ACME or raw
+  data); Ctrl+S then saves into this file.
+- ACME program + data: name.asm (viewer), name_data.asm (colors,
+  bitmap, screen RAM, color RAM as !byte lines) and name.prg - for every
+  picture, whatever format it came from. Same bytes as ACME.
+- Raw data + ACME source: bitmap, screen RAM and color RAM as .bin files
+  plus an .asm file that includes them.
+- Font editor, Picture -> chars: a box in the window lists what the
+  export saves (font, map, color map, colors).
+
+Fixes
+- Dithering: the Bayer 8x8 matrix was built in 4x4 blocks and gave
+  coarse checkerboards; it is now the real Bayer matrix (import,
+  hires, gradients). Cell pattern no longer makes stripes (its first
+  level is a checkerboard), and Clustered dot makes round dots on a
+  diagonal grid in multicolor instead of horizontal dashes.
+- Large brushes (for example a brush made from a big selection) are now
+  shown completely and scaled down in the brush preview of the side panel
+  and in the "My brushes" window.
+- The undo memory is limited, so many huge layer changes can no longer
+  use up all memory.
+
+
+Version 1.0
+-----------
+
+The first full version. Thank you to everybody who tried the betas and
+sent ideas!
+
+About
+- A little firework left and right of the icon in Help > About.
+
+Better import (compared with Retropixels)
+- Automatic contrast before converting (each color channel, as the
+  "normalize" of Retropixels, or only the brightness).
+- Ordered dithering as in Retropixels: the pattern shifts the brightness,
+  then the nearest color is taken - calm, regular patterns instead of
+  scattered dots. The cell colors are chosen from the patterned picture.
+- Error diffusion without stray colors: the cell colors come from the
+  picture itself and the spread error is limited.
+- New dithering: blue noise, Yliluoma (2 colors) and a cell pattern that
+  sits on the 4 x 8 color cells.
+- Presets: Recommended (Bayer 4x4, YUV, best fit, automatic contrast -
+  the new default), Retropixels look, Smooth and Sharp.
+- The same improvements for hires and hires free imports; the PETSCII
+  converter got the automatic contrast too.
+- The presets are shown as four small previews of your picture - one
+  click picks the look you like best.
+
+Side border sprites (experimental)
+- Layer > Side border sprites opens the side border of a multicolor
+  picture: left and right of the picture there is a strip of 12 x 200
+  multicolor pixels made of 10 sprites per side. Each 12 x 21 block has
+  its own color, multicolor 1 and 2 are shared, transparent pixels show
+  the background color.
+- Dots, freehand, lines, curves, shapes, fill, airbrush, eraser and the
+  color picker paint into the strips; a new side panel section sets the
+  shared colors. Projects keep the sprites, the PNG with border shows
+  them.
+- File > Export > C64 program with side border (.prg) and ACME source
+  with side border (.asm): a cycle-exact viewer with a stable raster and
+  a sprite multiplexer that opens the border in every line (PAL only,
+  checked in VICE x64sc).
+
+Safety and comfort
+- Crash recovery: changed pictures are saved quietly every minute. After
+  a crash the next start offers to restore them; a normal quit removes
+  the files.
+- The import settings are kept for the next start (the picture
+  adjustments start at 0 for every new image).
+- The window opens where it was last time, with the same size (macOS and
+  Windows also the position; Linux the size).
+- Export PNG 640 x 400 and 1280 x 800 (2x / 4x larger, sharp pixels) for
+  showing pictures on the web.
+- README and release notes explain how to open the program the first
+  time on Windows, macOS and Linux.
+
+Graphics modes: hires and hires free
+- At the start and with File > New a window asks for the mode:
+  Multicolor (160 x 200, 4 x 8 cells, background + 3 colors), Hires
+  (320 x 200, standard bitmap mode, 8 x 8 cells with 2 colors) or Hires
+  free (320 x 200, all 16 colors without rules).
+- Hires follows the rules of the standard bitmap mode; empty pixels show
+  the paper color. A third color in a cell is blocked, replaces the
+  rarest color or uses the nearest one, as in multicolor.
+- Hires free has no color limits and marks nothing; cells with more than
+  two colors are reduced to their two most frequent colors only when the
+  picture is exported for the C64.
+- All tools, layers, selection, text, gradients and the import work in
+  hires (the converter makes hires or hires free pictures). Auto dither
+  and the dither brush stay multicolor only.
+- New file formats: Art Studio hires (.art) and Doodle (.dd), load and
+  save; a hires C64 program (.prg) with its own viewer; projects keep the
+  mode.
+
+Perspective
+- Selection > Perspective handles (also in the side panel and the
+  transform window): six handles on the corners and edges. Top/bottom
+  (corners move left/right) or left/right (corners move up/down);
+  "Opposite" moves the other corner of the edge the other way, "Free"
+  moves every corner on its own; the middle handles move a whole edge.
+- Brushes > Brush as selection puts the brush into the picture to
+  transform (and distort) it.
+
+Layers
+- "Protect other layers on clashes" (Layers panel, Layer menu): when a
+  cell is full, only colors of the active layer may be replaced.
+
+Font editor
+- Hires or multicolor character sets: background $D021, multicolor 1
+  $D022, multicolor 2 $D023 and the character color (0-7); keys 0-3 choose
+  the drawing color, C switches the mode. Multicolor import, project
+  files and ACME export with all colors.
+
+Text fields
+- Click into a text to place the cursor, select with the mouse or
+  Shift+arrows, Home/End, Delete, Ctrl+A (text tool, test text, built-in
+  file window).
+- macOS: the open and save panels are opened after the click is finished,
+  so the name field of the save panel takes clicks again; an Edit menu
+  brings Cut/Copy/Paste/Select All to the panels.
+
+Version 0.99 beta
+-----------------
+
+macOS for Intel
+- There is now also a macOS version for Macs with an Intel processor.
+  The downloads are named C64DPainter-macOS-Silicon.zip (M chips) and
+  C64DPainter-macOS-Intel.zip.
+
+Auto backup
+- New option Options > Auto backup (every 3 minutes). It is off at every
+  start of the program.
+- When it is on, the picture is saved every 3 minutes into the working
+  folder as "Backup.c64dp" - always in the C64 DPainter project format,
+  with all layers and the template. When the spare page is used, it is
+  saved as "Backup (page 2).c64dp" too.
+- A backup is only written when the picture has changed; the file is
+  overwritten each time.
+
+Recent files
+- The File menu lists the last 8 files you opened or saved. A click opens
+  the file again; files that no longer exist are removed from the list.
+  "Clear list" empties it.
+
+More file formats
+- Open now also reads Advanced Art Studio (.ocp) and Amica Paint (.ami)
+  multicolor pictures (format details from RECOIL by Piotr Fusik). They
+  are only read: save the picture as project, KLA, PNG or PRG.
+
+My brushes
+- The ready-made stamp silhouettes were removed.
+- "My brushes" stays: a window (toolbox button or Brushes > My brushes)
+  with all brushes saved in the "brushes" folder of the working folder.
+  The chosen brush becomes the brush and the tool switches to Dots.
+
+Sprite editor (new, menu Tools)
+- A full-window editor for up to 64 sprites in the look of the PETSCII
+  editor. Every sprite is hires (24 x 21) or multicolor (12 x 21) with its
+  own color; multicolor 1 and 2 and the background are shared.
+- Tools: pencil, line, rectangle, filled box, fill; mirror left/right,
+  overlay of a second sprite, flip, shift, invert, copy/paste, expand X/Y,
+  undo/redo. Alt+click picks, right button paints transparent.
+- Sprite list with add, duplicate, delete and move; preview at 1x/2x and
+  an animation preview (range, speed, ping-pong).
+- Import from the multicolor picture or a 320 x 200 image: place the
+  frame, or take a whole raster of sprites (columns, rows, gap), hires or
+  multicolor, background and shared colors automatic or chosen.
+- Project files (.c64sprites); export ACME assembler source with all
+  colors, flags and animation settings, raw BIN (64 bytes per sprite)
+  and PNG. "Use as brush" hands a multicolor sprite to the painter.
+- View > Sprite grid (24x21) and a Sprite 24x21 preset in the grid
+  settings for drawing sprites in the multicolor editor.
+- Ideas from Spritemate, MagSpriteEd and Sprite Studio 64 (all MIT).
+
+Font editor (new, menu Tools)
+- A full-window editor for C64 character sets (256 hires characters),
+  starting with the C64 font.
+- Tools: pencil, line, rectangle, fill; tiles 1x1, 2x1, 1x2, 2x2
+  (neighbors or quarters layout), flip, rotate, invert, shift, copy/paste,
+  back to the original ROM character, compare with the ROM, inverse half
+  (128-255), test text.
+- Import from the multicolor picture, a 320 x 200 image or the C64 font
+  (upper/lower case): cells are read row by row into the chosen
+  characters.
+- Project files (.c64font); open raw character sets (.bin/.64c); export
+  ACME assembler source, raw BIN and PNG.
+- Ideas from KANJI and the C64 BDF font editor (both MIT).
+
+PETSCII editor (new, menu Tools)
+- A full-window editor for PETSCII pictures (C64 text mode: 40 x 25
+  characters from the character ROM, one color per character, a common
+  background). Close it to get back to the multicolor editor.
+- Convert the multicolor picture or any image into PETSCII: character set
+  upper/lower case, all characters / no letters / blocks only, inverted
+  characters, color matching, brightness, contrast and background.
+- Tools: draw, colorize, character only, eraser, brush (copy a rectangle
+  and stamp it), text input; Alt+click picks, Shift draws straight lines,
+  Alt+arrows shift the screen, undo/redo, grid.
+- Character selector with a dropdown for the arrangement: Standard PETSCII
+  (always first), sorted by shape (Petmate), letters & digits, lines &
+  frames, blocks & shades, curves & symbols.
+- Save and open Petmate files (.petmate); export PRG (runnable viewer),
+  ACME assembler source (.asm) and PNG.
+- Ideas from Petmate (nurpax, MIT), petsciirender (gnacu), PETSCII editor
+  (Marq / ventti, WTFPL) and Image-to-PETSCII (amb, idea only). The
+  characters are the original C64 character ROM (c) Commodore.
+
+Text tool (new, toolbox and Brushes > Text)
+- Writes text in multicolor pixels and turns it into the brush.
+- Fonts: C64 wide (8x8, the C64 characters with wide pixels), C64 tall
+  (8x16) and Narrow (an own 3x7 font that fits one cell).
+- Upper or lower case, letter spacing, several lines, shadow or outline
+  in a second color - never more than two colors per cell.
+
+Gradient fill
+- Custom ramps: the last ramp of the 3-, 4- and 5-color tabs is your own.
+  Click its color fields and choose the colors; they are saved and come
+  back after a restart. The Shade brush can use them too.
+
+Swap colors
+- A color can now be replaced by the background color (its pixels become
+  %00). The background itself still cannot be replaced.
+- New toolbox button with an icon for the cell color swap brush.
+
+Import & convert (ideas from Retropixels by Michel de Bree)
+- Color matching: choose how "the most similar color" is measured -
+  RGB (as before), YUV, XYZ, Lab, OkLab or brightness only.
+- Cell colors: Best fit (as before), Most frequent (the three most
+  frequent colors of each cell) or Same in all cells (the background plus
+  the same three colors in the whole picture - good for game graphics).
+- New help page "Import & convert".
+
+Auto dither and Dither brush
+- Color matching can be chosen too; it decides which allowed color
+  replaces a color in a full cell.
+
+Layers
+- Changed stacking: layer 2 is now at the bottom, layer 3 above it and
+  layer 4 on top. The list stays 1 - 4 from top to bottom. Projects saved
+  with 0.96 are converted on loading so they look the same.
+
+Side panel
+- Click a section title (Brush, Patterns, Colors, Layers, Cell under the
+  mouse, Navigator and the tool sections) to fold it in and out. At every
+  start all sections are open.
+
+Fixes
+- Saving a Koala picture with the system save dialog could create a name
+  like "picture.kla.kla". Doubled extensions are now removed, and the
+  macOS save dialog no longer adds the extension twice.
+- "Use as brush" on a selection: color 2 (chosen with the right mouse
+  button in the palette) is now transparent in the brush, as in Deluxe
+  Paint.
+
+About
+- New section in the help page "About": "Why This Software Is Free for
+  Personal Use".
+- RECOIL and Retropixels added to the sources.
+
+
+Version 0.96 beta
+-----------------
+
+Layers
+- A picture has four layers: layer 1 is the template for tracing,
+  layers 2 to 4 are paint layers, listed from 1 at the top to 4 at the
+  bottom in the order they lie on top of each other (layer 2 in front,
+  layer 4 at the back).
+- The multicolor rules apply to all paint layers together (hidden layers
+  included), so every combination of visible layers is always a valid C64
+  picture. The cell info marks colors that only come from hidden layers.
+- Switch "Layers 3 + 4" next to the Layers title (also in the Layer menu).
+  At the start only layer 2 is active and layers 3 and 4 are off.
+- Keys 2 / 3 / 4 choose the layer to paint on. All tools, the selection,
+  Auto dither, the Dither brush and Smear work on the active layer.
+- Each page (spare page) has its own layers.
+
+Eraser (W)
+- Makes pixels of the active layer transparent again. "Clear layer"
+  empties the whole active layer.
+
+Project files (.c64dp)
+- Keep all layers with their visibility, the active layer and the
+  template. KLA, PNG and PRG contain the visible layers merged; the
+  program warns before layers would get lost.
+
+Gradient fill (Shift+F)
+- Fills the connected area under the mouse with a color gradient.
+- Gradient window with five tabs: 27 three-color ramps (light -> dark),
+  14 four-color and 13 five-color ramps, and the three-color ramps as
+  five bands (dark -> light -> dark, light -> dark -> light). A note
+  explains the C64 cell color rule for 4- and 5-color gradients.
+- Shapes Linear, Circle and Diamond. Single click: from the click point to
+  the far edge of the area (linear in one of 8 directions); click and
+  drag: direction and width.
+- Options: Reverse colors and Dithered transitions (25 / 50 / 75 %).
+
+Shade brush (Shift+W)
+- Lightens (left button) or darkens (right button) the colors under the
+  brush by one step, once per stroke. Steps: all colors by brightness or
+  one of the 3-, 4- or 5-color ramps.
+
+Symmetry (Shift+X)
+- Paint mirrored left <-> right, top <-> bottom or four-fold, with movable
+  axes. Works with all painting tools, shapes and fills.
+
+New shapes
+- Square (N), Triangle (I), Hexagon (O) and Star (L), outlined and filled
+  (with Shift). New icons; the rectangle icon is clearly wider than the
+  square icon.
+
+Views
+- Mirrored view (Shift+M): only the view is mirrored, painting keeps
+  working.
+- CRT preview window (Shift+V): floating, live while painting, 100 % and
+  200 %, CRT look (scanlines, soft picture, PAL color bleed) on or off.
+
+Selection
+- Dragging a selection moves a copy; with Shift the original is cut out.
+
+Working folder and quick save
+- The working folder is asked for at the start and with File > New; the
+  save and open dialogs start there.
+- F2 saves a numbered PNG (picture_0001.png ...) into the working folder.
+
+Brushes menu
+- Load and save brushes as PNG with a transparent background, selection
+  as brush, standard brush, flip / rotate / resize, own colors.
+- Stamps window with ready-made silhouettes and "My brushes".
+
+Other changes
+- Key 0 fits the picture to the window.
+- About window: supported systems, a thank-you to all users (with a red
+  heart) and a full list of sources with thanks; Multipaint added to the
+  inspirations.
+- macOS: built for Apple silicon (M chips) only.
+- Windows 11 is the supported Windows version (Windows 10 may crash).
+
+
+Version 0.95 beta
+-----------------
+- Dither styles reduced to Artist, Scanlines, Checker and Stripes.
+- New dither style "Color": shades by dithering with a darker color that is
+  already in the 4x8 cell (or fits into a free slot). Auto dither darkens
+  towards darker neighbors, the Dither brush darkens what you paint over
+  (Darkness 25 / 50 / 75 %).
+- Auto dither and the Dither brush are marked as experimental.
+- New Smear brush (Shift+S): drags the colors along the stroke like a
+  smudge tool, with a strength setting; full cells use the nearest cell
+  color, so the multicolor rules always hold.
+- New dithering engine: stepped transitions like pixel artists do it -
+  two colors per transition, a few clean stages (50 %, 25 %, 12 %),
+  outlines, thin lines and small details stay sharp, only color pairs that
+  artists really mix are blended. New settings: Width, Steps, Keep edges,
+  Details, Artist pairs.
+- Help and README updated.
+
+
+Version 0.9 beta
+----------------
+- New Edit > Auto dither (Shift+A): blends the borders between flat color
+  areas, with a live preview (dithered / original / split / changes), for
+  the whole picture or the selection.
+- New Dither brush (Shift+D): the same, only where you paint, with a
+  preview of the pixels it would change.
+- Dither styles reconstructed from 16 hand-pixelled C64 pictures.
+- Color pair affinities measured from the pictures ("color ramps").
+- Cell color modes Keep / Add / Re-choose; Add never causes color
+  conflicts.
+- Help pages, README and version updated.
+
+
+Version 0.8 beta
+----------------
+The first public version.
+- Strict multicolor rules: 160 x 200 pixels, 4 x 8 cells, bit pairs
+  %00 / %01 / %10 / %11. When a cell is full the program can block the
+  pixel, replace the rarest cell color or use the nearest cell color.
+- Tools: dots, freehand, line, curve, fill, airbrush, rectangle, circle and
+  ellipse (each outlined or filled), select and color picker.
+- Round, square and diamond brushes from 1 to 16 pixels, plus custom
+  brushes made from a selection.
+- 42 patterns (density steps, dots, lines, diagonals, grids, textures).
+- Swap colors in the whole picture or with a cell brush.
+- Selections can be moved, copied, flipped, rotated by 90 degrees or
+  freely, scaled and sheared.
+- Zoom from 1x to 32x, configurable grid (8 x 8 by default), pixel grid
+  and C64 border.
+- Only the 16 C64 colors, with 116 palette variants from c64gfx.com;
+  "B" marks the background color in the palette.
+- A template layer (PNG/BMP/JPG/GIF, above or below the picture, with
+  opacity) and a spare page.
+- Import & convert for 320 x 200 images with live multicolor preview,
+  color adjustments and 13 dithering methods.
+- Loading: KLA/KOA, PNG, BMP. Saving: KLA, PNG (320 x 200, 160 x 200,
+  384 x 272 with border) and PRG (a runnable C64 program with a viewer).
+- Detailed built-in help (F1), light and dark theme, interface size
+  100 / 200 / 300 %, movable dialog windows.
+
+
+Created by IT-Dummköpfen - Free for private use.

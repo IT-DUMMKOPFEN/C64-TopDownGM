@@ -1,0 +1,2528 @@
+package game
+
+// engineAsm: the game engine (ACME syntax). The generator writes the constants in front of it
+// and the tables and data behind it (see build.go).
+const engineAsm = `
+; ===================================================================================
+; C64 TopDown GM – engine: top view, flip screen, HUD, sprite multiplexer
+; ===================================================================================
+
+; ---- zero page ----
+lzsrc   = $02
+lzdst   = $04
+lzcp    = $06
+p0      = $08
+p1      = $0a
+p2      = $0c
+t0      = $0e
+t1      = $0f
+t2      = $10
+t3      = $11
+joy     = $12           ; joystick, 1 = pressed: bit 0 up, 1 down, 2 left, 3 right, 4 fire
+fireold = $13
+fflag   = $14           ; counted by the raster interrupt every frame
+mode    = $15           ; 0: picture or text, 1: game
+evbase  = $16           ; 0 / 32: event list shown
+ready   = $17           ; the other list is made
+evi     = $18
+secx    = $19
+secy    = $1a
+secn    = $1b
+story   = $1c
+lives   = $1d
+energy  = $1e
+score   = $1f           ; 3 bytes BCD
+invul   = $22
+dlg     = $23           ; 1: dialog open
+dlgp    = $24           ; 2 bytes
+fcool   = $26
+lastc   = $27           ; 2 bytes: cell of the player
+rstart  = $29           ; start after losing a life
+rnd     = $2a           ; 2 bytes
+hdirty  = $2c
+cur     = $2d           ; object being moved
+mdx     = $2e
+mdy     = $2f
+px16    = $30           ; 2 bytes: point to test
+py8     = $32
+ttyp    = $33
+cnt     = $34
+blk     = $35
+fdir    = $36           ; direction the player looks to
+movd    = $37
+gstate  = $38           ; 1 game over, 2 won
+touch   = $39
+wb      = $3a           ; event list being made (0 / 32)
+sb      = $3b           ; sprite shadow being made (0 / 16)
+nvis    = $3c
+sff     = $3d           ; sound: 2 bytes frequency
+sfd     = $3f           ; 2 bytes change
+sft     = $41
+sfw     = $42
+dlglast = $43
+tmpw    = $44           ; 2 bytes
+oldx    = $46           ; 2 bytes
+oldy    = $48
+moved   = $49
+k       = $4a
+nev     = $4b
+dlgfire = $4c
+
+; ---- buffers ----
+secbuf  = $b000         ; characters of the section
+cfl     = $b400         ; flags of the cells: 1 solid, 2 deadly
+cac     = $b800         ; action of the cell (index + 1 in the list of the section)
+consum  = $bc00         ; collected pickups (32 bytes of bits)
+oact    = $bc20         ; objects: 0 player, 1..6 enemies, 7..9 shots, 10..12 enemy shots
+oxl     = oact+16
+oxh     = oact+32
+oy      = oact+48       ; y + 32
+odir    = oact+64
+ophase  = oact+80
+oanim   = oact+96
+otyp    = oact+112
+ohp     = oact+128
+oai     = oact+144
+otim    = oact+160
+ost     = oact+176
+odx     = oact+192
+ody     = oact+208
+odmg    = oact+224
+ostory  = oact+240
+ocx     = $bd20         ; centre x / 2
+ocy     = $bd30         ; centre y (+ 32)
+vy      = $bd40         ; sprite list: y and object
+vo      = $bd50
+evline  = $bd60         ; event lists: 2 × 32
+evtype  = $bda0
+evarg   = $bde0
+shy     = $be20         ; sprite shadows: 2 × 16
+shx     = $be40
+shxh    = $be60
+shp     = $be80
+shc     = $bea0
+shm     = $bec0
+shh     = $bee0
+shn     = $bf00         ; 2: sprites in each shadow
+i0      = $50           ; (zero page of the interrupt)
+i1      = $51
+i2      = $52
+NOBJ    = 13
+
+        *= $0801
+        !word bend, 2026
+        !byte $9e, SYSD0, SYSD1, SYSD2, SYSD3, SYSD4, 0
+bend    !word 0
+
+        *= CODE
+start   sei
+        cld
+        ldx #$ff
+        txs
+        lda #$7f
+        sta $dc0d
+        sta $dd0d
+        lda $dc0d
+        lda $dd0d
+        lda #$35                ; I/O, no ROMs
+        sta $01
+        lda #<nmi
+        sta $fffa
+        lda #>nmi
+        sta $fffb
+        lda #<irq
+        sta $fffe
+        lda #>irq
+        sta $ffff
+        lda #$ff
+        sta $dc02
+        lda #$7f
+        sta $dc00
+        lda #0
+        sta $dc03
+        lda $dd02
+        ora #3
+        sta $dd02
+        lda $dd00               ; VIC bank 3 ($c000-$ffff)
+        and #$fc
+        sta $dd00
+        lda #0
+        sta $d015
+        sta mode
+        sta fflag
+        sta sft
+        lda #$5a
+        sta rnd
+        lda #$c3
+        sta rnd+1
+        ldx #$18                ; SID quiet
+        lda #0
+-       sta $d400,x
+        dex
+        bpl -
+        jsr gfxinit
+        jsr musinit
+        lda #1
+        sta $d01a
+        lda #$0b
+        sta $d011
+        lda #251
+        sta $d012
+        lda #$ff
+        sta $d019
+        cli
+        jmp title
+nmi     rti
+
+; ---- the states ----------------------------------------------------------------
+title   jsr toquiet
+        lda #0
+        jsr showpic
+        jsr waitfire
+newgame lda #LIVES0
+        sta lives
+        lda #EMAX
+        sta energy
+        lda #0
+        sta score
+        sta score+1
+        sta score+2
+        sta story
+        sta gstate
+        sta dlg
+        sta invul
+        sta touch
+        sta fcool
+        ldx #31
+-       sta consum,x
+        dex
+        bpl -
+        lda #START0
+        sta rstart
+        jsr gfxinit             ; (the picture used the sprite memory)
+        jsr clrscr
+        lda #D18TOP
+        sta $d018
+        lda #$08
+        sta $d016
+        jsr drawhud
+        lda #1
+        sta hdirty
+        ldx rstart
+        jsr gostart
+        lda #0
+        sta evbase
+        sta evi
+        sta ready
+        lda #251
+        sta evline
+        lda #2
+        sta evtype
+        jsr sprites
+        lda #1
+        sta mode
+gloop   lda fflag
+-       cmp fflag
+        beq -
+        jsr input
+        lda dlg
+        beq +
+        jsr dlgstep
+        jmp gl2
++       jsr player
+        jsr enemies
+        jsr shots
+        jsr collide
+        lda invul
+        beq gl2
+        dec invul
+gl2     lda hdirty
+        beq +
+        jsr hud
+        lda #0
+        sta hdirty
++       jsr sprites
+        lda gstate
+        beq gloop
+        cmp #1
+        bne +
+        jsr toquiet
+        lda #1
+        jsr showpic
+        jsr waitfire
+        jmp title
++       jsr toquiet
+        lda #2
+        jsr showpic
+        jsr waitfire
+        jmp title
+
+; back to the simple interrupt, no sprites
+toquiet lda #0
+        sta mode
+        sta $d015
+        lda fflag
+-       cmp fflag
+        beq -
+        rts
+
+input   lda $dc00
+        eor #$ff
+        and #$1f
+        sta joy
+        rts
+
+; wait for the fire button (released, pressed, released)
+waitfire
+-       jsr input
+        and #$10
+        bne -
+-       jsr input
+        and #$10
+        beq -
+-       jsr input
+        and #$10
+        bne -
+        rts
+
+; ---- graphics ------------------------------------------------------------------
+gfxinit php
+        sei
+        lda #$34                ; all RAM: the character sets lie under the I/O area
+        sta $01
+        lda #<pkmapcs
+        sta lzsrc
+        lda #>pkmapcs
+        sta lzsrc+1
+        lda #<$c800
+        sta lzdst
+        lda #>$c800
+        sta lzdst+1
+        jsr unpack
+        lda #<pksyscs
+        sta lzsrc
+        lda #>pksyscs
+        sta lzsrc+1
+        lda #<$d000
+        sta lzdst
+        lda #>$d000
+        sta lzdst+1
+        jsr unpack
+        lda #<pkspr
+        sta lzsrc
+        lda #>pkspr
+        sta lzsrc+1
+        lda #<$d800
+        sta lzdst
+        lda #>$d800
+        sta lzdst+1
+        jsr unpack
+        lda #$35
+        sta $01
+        lda #SPRMC1
+        sta $d025
+        lda #SPRMC2
+        sta $d026
+        lda #0
+        sta $d017
+        sta $d01d
+        sta $d01b
+        plp
+        rts
+
+clrscr  ldx #0
+-       lda #BLANKSYS
+        sta $c000,x
+        sta $c100,x
+        sta $c200,x
+        sta $c2e8,x
+        lda #1
+        sta $d800,x
+        sta $d900,x
+        sta $da00,x
+        sta $dae8,x
+        inx
+        bne -
+        lda #BORDER
+        sta $d020
+        lda #BG
+        sta $d021
+        lda #$1b
+        sta $d011
+        rts
+
+; picture a (0 title, 1 game over, 2 won): bitmap, else text
+showpic tax
+        lda pictab,x
+        bne +
+        jmp showtxt
++       stx t0
+        lda #$0b                ; screen off while unpacking
+        sta $d011
+        txa
+        asl
+        asl
+        asl
+        tax
+        stx t1
+        php
+        sei
+        lda #$34
+        sta $01
+        lda picdat,x
+        sta lzsrc
+        lda picdat+1,x
+        sta lzsrc+1
+        lda #<$e000
+        sta lzdst
+        lda #>$e000
+        sta lzdst+1
+        jsr unpack
+        ldx t1
+        lda picdat+2,x
+        sta lzsrc
+        lda picdat+3,x
+        sta lzsrc+1
+        lda #<$c400
+        sta lzdst
+        lda #>$c400
+        sta lzdst+1
+        jsr unpack
+        lda #$35
+        sta $01
+        ldx t1
+        lda picdat+4,x
+        sta lzsrc
+        lda picdat+5,x
+        sta lzsrc+1
+        lda #<$d800
+        sta lzdst
+        lda #>$d800
+        sta lzdst+1
+        jsr unpack
+        plp
+        ldx t1
+        lda picdat+6,x
+        sta $d021
+        lda picdat+7,x
+        sta $d020
+        ldx t0
+        lda pictab,x
+        and #$10
+        ora #$08
+        sta $d016
+        lda #$18                ; screen $c400, bitmap $e000
+        sta $d018
+        lda #$3b
+        sta $d011
+        rts
+
+; text screen a
+showtxt txa
+        pha
+        jsr clrscr
+        lda #D18SYS
+        sta $d018
+        lda #$08
+        sta $d016
+        pla
+        tax
+        lda txtlo,x
+        sta p0
+        lda txthi,x
+        sta p0+1
+        lda #<($c000+8*40)
+        sta p1
+        lda #>($c000+8*40)
+        sta p1+1
+        jsr prtext
+        rts
+
+; print lines (length, screen codes; $fe = end) centred from p1, a line every 2 rows
+prtext  ldy #0
+        lda (p0),y
+        cmp #$fe
+        bne +
+        rts
++       cmp #$ff
+        bne +
+        jsr inc0
+        jmp prtext
++       sta t0                  ; length
+        jsr inc0
+        lda #40                 ; start = (40 - length) / 2
+        sec
+        sbc t0
+        lsr
+        clc
+        adc p1
+        sta p2
+        lda p1+1
+        adc #0
+        sta p2+1
+        ldy #0
+-       cpy t0
+        beq +
+        lda (p0),y
+        sta (p2),y
+        iny
+        bne -
++       lda p0
+        clc
+        adc t0
+        sta p0
+        bcc +
+        inc p0+1
++       lda p1
+        clc
+        adc #80
+        sta p1
+        bcc +
+        inc p1+1
++       jmp prtext
+
+inc0    inc p0
+        bne +
+        inc p0+1
++       rts
+
+; ---- sections ------------------------------------------------------------------
+; the player to start x (number) / goal x
+gostart lda stsec,x
+        sta secn
+        lda stpxl,x
+        sta oxl
+        lda stpxh,x
+        sta oxh
+        lda stpy,x
+        sta oy
+        jmp enter
+gogoal  lda gosec,x
+        sta secn
+        lda gopxl,x
+        sta oxl
+        lda gopxh,x
+        sta oxh
+        lda gopy,x
+        sta oy
+        jmp enter
+
+; show section secn: characters, colours, actions, enemies
+enter   ldx secn
+        lda secxof,x
+        sta secx
+        lda secyof,x
+        sta secy
+        lda #1
+        sta oact
+        lda #0
+        sta otyp
+        lda #DSTAND
+        sta odir
+        lda #0
+        sta dlg
+        lda $d011               ; (bit 7 reads the raster: keep it 0)
+        and #$6f
+        sta $d011
+        ldx secn
+        lda seclo,x
+        sta lzsrc
+        lda sechi,x
+        sta lzsrc+1
+        lda #<secbuf
+        sta lzdst
+        lda #>secbuf
+        sta lzdst+1
+        jsr unpack
+        jsr drawsec
+        jsr spawn
+        jsr pcell               ; the cell the player stands on does not trigger
+        lda p0
+        sta lastc
+        lda p0+1
+        sta lastc+1
+        lda $d011
+        and #$7f
+        ora #$10
+        sta $d011
+        rts
+
+; the play field from secbuf, then the actions of the section
+drawsec lda #<secbuf
+        sta p0
+        lda #>secbuf
+        sta p0+1
+        lda #<(SCR+FOY*40+FOX)
+        sta p1
+        lda #>(SCR+FOY*40+FOX)
+        sta p1+1
+        lda #<($d800+FOY*40+FOX)
+        sta p2
+        lda #>($d800+FOY*40+FOX)
+        sta p2+1
+        lda #FH
+        sta cnt
+--      ldy #FW-1
+-       lda (p0),y
+        sta (p1),y
+        tax
+        lda colt,x
+        sta (p2),y
+        dey
+        bpl -
+        lda p0
+        clc
+        adc #FW
+        sta p0
+        bcc +
+        inc p0+1
++       lda p1
+        clc
+        adc #40
+        sta p1
+        sta p2
+        bcc +
+        inc p1+1
+        inc p2+1
++       dec cnt
+        bne --
+        ; the cell flags (walls, deadly), no actions yet
+        ldx secn
+        lda sflo,x
+        sta lzsrc
+        lda sfhi,x
+        sta lzsrc+1
+        lda #<cfl
+        sta lzdst
+        lda #>cfl
+        sta lzdst+1
+        jsr unpack
+        lda #<cac
+        sta p0
+        lda #>cac
+        sta p0+1
+        ldx #4
+        lda #0
+        tay
+-       sta (p0),y
+        iny
+        bne -
+        inc p0+1
+        dex
+        bne -
+        ; the actions
+        ldx secn
+        lda salo,x
+        sta p2
+        lda sahi,x
+        sta p2+1
+        ldy #0
+        lda (p2),y
+        sta cnt
+        lda #0
+        sta k
+        jsr inc2
+dsloop  lda k
+        cmp cnt
+        bne +
+        rts
++       ldy #1                  ; cell index = rowl[y] + x
+        lda (p2),y
+        tax
+        ldy #0
+        lda (p2),y
+        clc
+        adc rowl,x
+        sta p0
+        lda rowh,x
+        adc #0
+        sta p0+1
+        ldy #2
+        lda (p2),y              ; kind
+        cmp #ACTDOOR
+        beq dsdoor
+        cmp #ACTENERGY
+        beq dspick
+        cmp #ACTLIFE
+        beq dspick
+        cmp #ACTENEMY
+        beq dsnext
+        ; start, goal, story: the cell has the action
+dsact   lda k
+        clc
+        adc #1
+        ldx #<cac
+        ldy #>cac
+        jsr putcell
+dsnext  inc k
+        lda p2
+        clc
+        adc #7
+        sta p2
+        bcc +
+        inc p2+1
++       jmp dsloop
+dsflag  ldx #<cfl
+        ldy #>cfl
+        jsr orcell
+        jmp dsnext
+dsdoor  ldy #3
+        lda story               ; open from story point n?
+        cmp (p2),y
+        bcs +
+        lda #1
+        jmp dsflag
++       lda #DCHR
+        ldx #DCOL
+        jsr drawcell
+        jmp dsnext
+dspick  ldy #3                  ; pickup: collected?
+        lda (p2),y
+        jsr isconsumed
+        beq dsact
+        ldy #2
+        lda (p2),y
+        cmp #ACTLIFE
+        beq +
+        lda #ECHR
+        ldx #ECOL
+        jsr drawcell
+        jmp dsnext
++       lda #LCHR
+        ldx #LCOL
+        jsr drawcell
+        jmp dsnext
+
+inc2    inc p2
+        bne +
+        inc p2+1
++       rts
+
+; (base x/y + p0) = a
+putcell sta t0
+        txa
+        clc
+        adc p0
+        sta p1
+        tya
+        adc p0+1
+        sta p1+1
+        ldy #0
+        lda t0
+        sta (p1),y
+        rts
+; (base + p0) |= a
+orcell  sta t0
+        txa
+        clc
+        adc p0
+        sta p1
+        tya
+        adc p0+1
+        sta p1+1
+        ldy #0
+        lda (p1),y
+        ora t0
+        sta (p1),y
+        rts
+
+; draw character a with colour x at the cell p0 (index in the play field)
+drawcell
+        sta t0
+        stx t1
+        lda p0                  ; row and column of the cell
+        sta tmpw
+        lda p0+1
+        sta tmpw+1
+        ldx #0
+-       lda tmpw+1              ; row = index / FW (subtract)
+        bne +
+        lda tmpw
+        cmp #FW
+        bcc ++
++       lda tmpw
+        sec
+        sbc #FW
+        sta tmpw
+        bcs +
+        dec tmpw+1
++       inx
+        jmp -
+++      lda scrl+FOY,x          ; screen address of the row + FOX + column
+        clc
+        adc #FOX
+        adc tmpw
+        sta p1
+        lda scrh+FOY,x
+        adc #0
+        sta p1+1
+        ldy #0
+        lda t0
+        sta (p1),y
+        lda p1+1
+        clc
+        adc #>($d800-SCR)
+        sta p1+1
+        lda t1
+        sta (p1),y
+        rts
+
+; pickup a collected? (z clear: yes)
+isconsumed
+        pha
+        lsr
+        lsr
+        lsr
+        tax
+        pla
+        and #7
+        tay
+        lda consum,x
+        and bits,y
+        rts
+setconsumed
+        pha
+        lsr
+        lsr
+        lsr
+        tax
+        pla
+        and #7
+        tay
+        lda consum,x
+        ora bits,y
+        sta consum,x
+        rts
+bits    !byte 1, 2, 4, 8, 16, 32, 64, 128
+nbits   !byte $fe, $fd, $fb, $f7, $ef, $df, $bf, $7f
+
+; the enemies of the section, no shots
+spawn   ldx #NOBJ-1
+        lda #0
+-       sta oact,x
+        dex
+        bne -
+        lda #1
+        sta k                   ; next enemy slot
+        ldx secn
+        lda salo,x
+        sta p2
+        lda sahi,x
+        sta p2+1
+        ldy #0
+        lda (p2),y
+        sta cnt
+        jsr inc2
+spl     lda cnt
+        bne +
+        rts
++       ldy #2
+        lda (p2),y
+        cmp #ACTENEMY
+        bne spn
+        ldx k
+        cpx #7
+        bcs spn
+        lda #1
+        sta oact,x
+        ldy #5
+        lda (p2),y              ; type 0..4 → 1..5
+        clc
+        adc #1
+        sta otyp,x
+        tay
+        lda thits,y
+        sta ohp,x
+        ldy #6
+        lda (p2),y
+        sta oai,x
+        ldy #3
+        lda (p2),y
+        sta ostory,x
+        ldy #0                  ; x = column * 8
+        lda (p2),y
+        sta oxl,x
+        lda #0
+        sta oxh,x
+        asl oxl,x
+        rol oxh,x
+        asl oxl,x
+        rol oxh,x
+        asl oxl,x
+        rol oxh,x
+        ldy #1
+        lda (p2),y
+        asl
+        asl
+        asl
+        clc
+        adc #32
+        sta oy,x
+        lda #DSTAND
+        sta odir,x
+        lda #0
+        sta otim,x
+        sta ost,x
+        sta oanim,x
+        sta ophase,x
+        inc k
+spn     dec cnt
+        lda p2
+        clc
+        adc #7
+        sta p2
+        bcc +
+        inc p2+1
++       jmp spl
+
+; the section next to this one at side a (0 up, 1 right, 2 down, 3 left); c set: changed
+edge    sta t3
+        tax
+        ldy secn
+        lda edgtab,y
+        and bits,x
+        bne edno
+        lda t3
+        beq edup
+        cmp #1
+        beq edright
+        cmp #2
+        beq eddown
+        lda secx                ; left
+        beq edno
+        dec secn
+        lda #<(FWPX-1)          ; x = right edge - box
+        ldy #0
+        sec
+        sbc tbx1,y
+        sta oxl
+        lda #>(FWPX-1)
+        sbc #0
+        sta oxh
+        jmp edgo
+edright lda secx
+        cmp #NSX-1
+        bcs edno
+        inc secn
+        ldy #0
+        lda #0
+        sec
+        sbc tbx0,y
+        sta oxl
+        lda #0
+        sbc #0
+        sta oxh
+        jmp edgo
+edup    lda secy
+        beq edno
+        lda secn
+        sec
+        sbc #NSX
+        sta secn
+        ldy #0
+        lda #32+FHPX-1
+        sec
+        sbc tby1,y
+        sta oy
+        jmp edgo
+eddown  lda secy
+        cmp #NSY-1
+        bcs edno
+        lda secn
+        clc
+        adc #NSX
+        sta secn
+        ldy #0
+        lda #32
+        sec
+        sbc tby0,y
+        sta oy
+edgo    jsr enter
+        lda #SNDSECTION
+        jsr sound
+        sec
+        rts
+edno    clc
+        rts
+
+; ---- cells ---------------------------------------------------------------------
+; flags of the point (px16, py8): a ($80 outside); p0 = index of the cell
+cellat  lda px16+1
+        bmi caout
+        cmp #>FWPX
+        bcc +
+        bne caout
+        lda px16
+        cmp #<FWPX
+        bcs caout
++       lda py8
+        sec
+        sbc #32
+        bcc caout
+        cmp #FHPX
+        bcs caout
+        lsr
+        lsr
+        lsr
+        tay
+        lda px16+1
+        lsr
+        lda px16
+        ror
+        lsr
+        lsr
+        clc
+        adc rowl,y
+        sta p0
+        lda rowh,y
+        adc #0
+        sta p0+1
+        lda p0
+        clc
+        adc #<cfl
+        sta p1
+        lda p0+1
+        adc #>cfl
+        sta p1+1
+        ldy #0
+        lda (p1),y
+        rts
+caout   lda #$80
+        rts
+
+; cell of the centre of the player → p0
+pcell   ldy #0
+        lda oxl
+        clc
+        adc tcxo,y
+        sta px16
+        lda oxh
+        adc #0
+        sta px16+1
+        lda oy
+        clc
+        adc tcyo,y
+        sta py8
+        jmp cellat
+
+; ---- moving --------------------------------------------------------------------
+; move object cur by mdx, mdy (pixels, signed), stopped by walls; moved = pixels moved
+trymove lda #0
+        sta moved
+        ldx cur
+        lda otyp,x
+        sta ttyp
+        lda mdx
+        sta cnt
+tmx     lda cnt
+        beq tmy
+        jsr stepx
+        bcs tmy
+        inc moved
+        lda cnt
+        bmi +
+        dec cnt
+        jmp tmx
++       inc cnt
+        jmp tmx
+tmy     lda mdy
+        sta cnt
+tmy2    lda cnt
+        beq tmend
+        jsr stepy
+        bcs tmend
+        inc moved
+        lda cnt
+        bmi +
+        dec cnt
+        jmp tmy2
++       inc cnt
+        jmp tmy2
+tmend   rts
+
+; one pixel across (cnt: direction); c set: blocked
+stepx   ldx cur
+        ldy ttyp
+        lda cnt
+        bmi +
+        lda tbx1,y
+        clc
+        adc #1
+        jmp ++
++       lda tbx0,y
+        sec
+        sbc #1
+++      jsr addx                ; px16 = x + signed a
+        lda #0
+        sta blk
+        lda ttyp
+        asl
+        asl
+        sta t2
+        lda #4
+        sta t3
+-       ldx cur
+        ldy t2
+        lda oy,x
+        clc
+        adc tey,y
+        sta py8
+        jsr cellat
+        ora blk
+        sta blk
+        inc t2
+        dec t3
+        bne -
+        ldx cur
+        lda blk
+        and #$81
+        beq sxfree
+        bpl sxblk
+        cpx #0                  ; the player at the edge: next section?
+        bne sxblk
+        lda cnt
+        bmi +
+        lda #1
+        jmp ++
++       lda #3
+++      jsr edge
+        bcc sxblk
+        lda #0
+        sta cnt
+        sec
+        rts
+sxblk   sec
+        rts
+sxfree  lda cnt
+        bmi +
+        inc oxl,x
+        bne ++
+        inc oxh,x
+        jmp ++
++       lda oxl,x
+        bne +
+        dec oxh,x
++       dec oxl,x
+++      clc
+        rts
+
+; px16 = x of object cur + signed a
+addx    ldx cur
+        sta t0
+        clc
+        adc oxl,x
+        sta px16
+        lda t0
+        bmi +
+        lda oxh,x
+        adc #0
+        sta px16+1
+        rts
++       lda oxh,x
+        adc #$ff
+        sta px16+1
+        rts
+
+; one pixel up / down
+stepy   ldx cur
+        ldy ttyp
+        lda cnt
+        bmi +
+        lda tby1,y
+        clc
+        adc #1
+        jmp ++
++       lda tby0,y
+        sec
+        sbc #1
+++      clc
+        adc oy,x
+        sta py8
+        lda #0
+        sta blk
+        lda ttyp
+        asl
+        asl
+        sta t2
+        lda #4
+        sta t3
+-       ldy t2
+        lda tex,y
+        jsr addx
+        jsr cellat
+        ora blk
+        sta blk
+        inc t2
+        dec t3
+        bne -
+        ldx cur
+        lda blk
+        and #$81
+        beq syfree
+        bpl syblk
+        cpx #0
+        bne syblk
+        lda cnt
+        bmi +
+        lda #2
+        jmp ++
++       lda #0
+++      jsr edge
+        bcc syblk
+        lda #0
+        sta cnt
+        sec
+        rts
+syblk   sec
+        rts
+syfree  lda cnt
+        bmi +
+        inc oy,x
+        clc
+        rts
++       dec oy,x
+        clc
+        rts
+
+; ---- the player ----------------------------------------------------------------
+player  lda #0
+        sta cur
+        sta mdx
+        sta mdy
+        lda joy
+        and #$0f
+        tax
+        lda jdir,x
+        sta movd
+        lda fcool
+        beq +
+        dec fcool
++       lda joy
+        and #$10
+        beq plmove
+        lda movd                ; fire: aim, shoot, stand
+        cmp #DSTAND
+        beq +
+        sta fdir
++       lda fdir
+        sta odir
+        lda fcool
+        bne +
+        jsr pshoot
+        lda #FIRERATE
+        sta fcool
++       lda #0
+        sta ophase
+        jmp pltrig
+plmove  lda movd
+        cmp #DSTAND
+        bne +
+        lda #DSTAND
+        sta odir
+        lda #0
+        sta ophase
+        jmp pltrig
++       sta fdir
+        sta odir
+        tax
+        lda pdx,x
+        sta mdx
+        lda pdy,x
+        sta mdy
+        jsr trymove
+        inc oanim
+        lda oanim
+        lsr
+        lsr
+        lsr
+        and #3
+        sta ophase
+pltrig  jsr pcell               ; entered a new cell?
+        lda p0
+        cmp lastc
+        bne +
+        lda p0+1
+        cmp lastc+1
+        beq pldeath
++       lda p0
+        sta lastc
+        lda p0+1
+        sta lastc+1
+        lda p0
+        clc
+        adc #<cac
+        sta p1
+        lda p0+1
+        adc #>cac
+        sta p1+1
+        ldy #0
+        lda (p1),y
+        beq pldeath
+        sec
+        sbc #1
+        jsr action
+pldeath lda #0                  ; deadly cells under the inner points
+        sta blk
+        ldx #0
+-       stx t2
+        lda dpx,x
+        jsr addx
+        ldx t2
+        lda oy
+        clc
+        adc dpy,x
+        sta py8
+        jsr cellat
+        ora blk
+        sta blk
+        ldx t2
+        inx
+        cpx #4
+        bne -
+        lda blk
+        and #2
+        beq +
+        jmp loselife
++       rts
+
+; action a (index in the list of the section) of the cell p0
+action  sta t0
+        asl                     ; p2 = list + 1 + 7 * a
+        asl
+        asl
+        sec
+        sbc t0
+        clc
+        adc #1
+        ldx secn
+        clc
+        adc salo,x
+        sta p2
+        lda sahi,x
+        adc #0
+        sta p2+1
+        ldy #2
+        lda (p2),y
+        cmp #ACTSTART
+        beq acstart
+        cmp #ACTGOAL
+        beq acgoal
+        cmp #ACTSTORY
+        beq acstory
+        cmp #ACTENERGY
+        beq acenergy
+        cmp #ACTLIFE
+        bne +
+        jmp aclife
++       rts
+acstart ldy #4                  ; back to the goal the player came from
+        lda (p2),y
+        beq +
+        tax
+        jmp gogoal
++       rts
+acgoal  lda #SNDGOAL
+        jsr sound
+        ldy #4
+        lda (p2),y
+        bne +
+        lda #2                  ; won
+        sta gstate
+        rts
++       sta rstart
+        tax
+        jmp gostart
+acstory ldy #3
+        lda (p2),y
+        jmp storypt
+acenergy
+        ldy #3
+        lda (p2),y
+        jsr setconsumed
+        jsr clrcac
+        lda energy
+        clc
+        adc #ENAMT
+        bcs +
+        cmp #EMAX
+        bcc ++
++       lda #EMAX
+++      sta energy
+        lda #1
+        sta hdirty
+        lda #ECHR
+        ldx #ECOL
+        jsr drawcell
+        lda #SNDENERGY
+        jmp sound
+aclife  ldy #3
+        lda (p2),y
+        jsr setconsumed
+        jsr clrcac
+        lda lives
+        cmp #99
+        bcs +
+        inc lives
++       lda #1
+        sta hdirty
+        lda #LCHR
+        ldx #LCOL
+        jsr drawcell
+        lda #SNDLIFE
+        jmp sound
+clrcac  lda p0
+        clc
+        adc #<cac
+        sta p1
+        lda p0+1
+        adc #>cac
+        sta p1+1
+        ldy #0
+        tya
+        sta (p1),y
+        rts
+
+; story point a reached? (only right after the one before)
+storypt sta t0
+        sec
+        sbc #1
+        cmp story
+        beq +
+        bcs ++                  ; not yet
+        lda t0                  ; already done: show the dialog again
+        jmp dlgopen
+++      rts
++       lda t0
+        sta story
+        lda #1
+        sta hdirty
+        lda #SNDSTORY
+        jsr sound
+        lda t0
+        pha
+        jsr redraw              ; doors that open now
+        pla
+        jmp dlgopen
+
+; the section again (doors, pickups), the player keeps his place
+redraw  jsr drawsec
+        jmp drawhud
+
+loselife
+        lda #SNDPDEAD
+        jsr sound
+        lda #1
+        sta hdirty
+        dec lives
+        bne +
+        lda #1
+        sta gstate
+        rts
++       lda #EMAX
+        sta energy
+        lda #100
+        sta invul
+        ldx rstart
+        jmp gostart
+
+; a shot from the player
+pshoot  ldx #7
+-       lda oact,x
+        beq +
+        inx
+        cpx #10
+        bne -
+        rts
++       lda #6
+        ldy fdir
+        jmp shoot
+
+; shot of type a (6 player, 7 enemy) in slot x from object cur in direction y
+shoot   sta otyp,x
+        sty t0
+        lda #1
+        sta oact,x
+        lda #0
+        sta oanim,x
+        sta ophase,x
+        sta odir,x
+        ldy cur                 ; centre of the shooter - centre offset of the shot
+        lda otyp,y
+        tay
+        lda tcxo,y
+        sta t1
+        lda tcyo,y
+        sta t2
+        ldy otyp,x
+        lda t1
+        sec
+        sbc tcxo,y
+        sta t1                  ; (signed)
+        lda t2
+        sec
+        sbc tcyo,y
+        sta t2
+        ldy cur
+        lda oxl,y
+        clc
+        adc t1
+        sta oxl,x
+        lda t1
+        bmi +
+        lda oxh,y
+        adc #0
+        jmp ++
++       lda oxh,y
+        adc #$ff
+++      sta oxh,x
+        lda oy,y
+        clc
+        adc t2
+        sta oy,x
+        ldy t0
+        lda otyp,x
+        cmp #6
+        bne +
+        lda sdx,y
+        sta odx,x
+        lda sdy,y
+        sta ody,x
+        lda #SNDSHOT
+        jmp sound
++       lda edx,y
+        sta odx,x
+        lda edy,y
+        sta ody,x
+        rts
+
+; ---- the enemies ---------------------------------------------------------------
+enemies lda #1
+        sta cur
+enl     ldx cur
+        lda oact,x
+        bne +
+        jmp ennext
++       lda #0
+        sta mdx
+        sta mdy
+        lda oai,x
+        cmp #AISTORY
+        bne +
+        lda #DSTAND
+        sta odir,x
+        lda #0
+        sta ophase,x
+        jmp ennext
++       cmp #AICHASE
+        beq enchase
+        cmp #AIFLEE
+        beq enflee
+        cmp #AIWAIT
+        beq enwait
+        ; walk at random
+enrand  lda otim,x
+        bne +
+        jsr newdir
++       dec otim,x
+        jmp enwalk
+enwait  lda otim,x
+        bne ++
+        lda ost,x               ; walk ↔ wait
+        eor #1
+        sta ost,x
+        beq +
+        jsr rand
+        and #63
+        clc
+        adc #30
+        sta otim,x
+        jmp ++
++       jsr newdir
+++      dec otim,x
+        lda ost,x
+        beq enwalk
+        lda #DSTAND
+        sta odir,x
+        lda #0
+        sta ophase,x
+        jmp enshoot
+enchase jsr towards
+        jmp enmove
+enflee  jsr towards
+        lda #0
+        sec
+        sbc mdx
+        sta mdx
+        lda #0
+        sec
+        sbc mdy
+        sta mdy
+        jmp enmove
+enwalk  ldy odir,x
+        cpy #DSTAND
+        bcs enmove
+        lda dxt,y
+        sta mdx
+        lda dyt,y
+        sta mdy
+enmove  ldx cur                 ; direction of the sprite, speed
+        lda mdx
+        clc
+        adc #1
+        sta t0
+        lda mdy
+        clc
+        adc #1
+        asl
+        adc mdy
+        adc #1
+        clc
+        adc t0
+        tay
+        lda dirof,y
+        sta odir,x
+        cmp #DSTAND
+        bne +
+        lda #0
+        sta ophase,x
+        jmp enshoot
++       ldy otyp,x
+        lda tspd,y
+        sta t0
+        jsr mulsp
+        jsr trymove
+        ldx cur
+        lda moved
+        bne +
+        lda #0                  ; blocked: new direction next time
+        sta otim,x
++       inc oanim,x
+        lda oanim,x
+        lsr
+        lsr
+        lsr
+        and #3
+        sta ophase,x
+enshoot ldx cur
+        ldy otyp,x
+        lda tshoot,y
+        beq ennext
+        jsr rand
+        cmp #4
+        bcs ennext
+        ldx #10                 ; free enemy shot?
+-       lda oact,x
+        beq +
+        inx
+        cpx #13
+        bne -
+        jmp ennext
++       stx t3
+        jsr towards
+        lda mdx
+        clc
+        adc #1
+        sta t0
+        lda mdy
+        clc
+        adc #1
+        asl
+        adc mdy
+        adc #1
+        clc
+        adc t0
+        tay
+        lda dirof,y
+        cmp #DSTAND
+        beq ennext
+        tay
+        ldx t3
+        lda #7
+        jsr shoot
+        ldx t3
+        ldy cur
+        lda otyp,y
+        tay
+        lda tdmg,y
+        sta odmg,x
+ennext  inc cur
+        lda cur
+        cmp #7
+        beq +
+        jmp enl
++       rts
+
+; mdx / mdy = -1, 0, 1 times the speed in t0
+mulsp   lda mdx
+        beq +
+        bmi ++
+        lda t0
+        jmp +
+++      lda #0
+        sec
+        sbc t0
++       sta mdx
+        lda mdy
+        beq +
+        bmi ++
+        lda t0
+        jmp +
+++      lda #0
+        sec
+        sbc t0
++       sta mdy
+        rts
+
+; mdx / mdy = direction from enemy cur to the player (-1, 0, 1)
+towards ldx cur
+        lda #0
+        sta mdx
+        sta mdy
+        lda ocx
+        sec
+        sbc ocx,x
+        beq ++
+        bcc +
+        cmp #2
+        bcc ++
+        lda #1
+        sta mdx
+        jmp ++
++       cmp #$fe
+        bcs ++
+        lda #$ff
+        sta mdx
+++      lda ocy
+        sec
+        sbc ocy,x
+        beq ++
+        bcc +
+        cmp #2
+        bcc ++
+        lda #1
+        sta mdy
+        rts
++       cmp #$fe
+        bcs ++
+        lda #$ff
+        sta mdy
+++      rts
+
+; a random direction for 30..93 frames
+newdir  jsr rand
+        and #7
+        sta odir,x
+        jsr rand
+        and #63
+        clc
+        adc #30
+        sta otim,x
+        rts
+
+rand    lda rnd
+        asl
+        rol rnd+1
+        bcc +
+        eor #$2d
++       sta rnd
+        eor rnd+1
+        rts
+
+; ---- shots ---------------------------------------------------------------------
+shots   ldx #7
+shl     lda oact,x
+        beq shnext
+        stx cur
+        lda odx,x               ; x += dx
+        clc
+        adc oxl,x
+        sta oxl,x
+        lda odx,x
+        bmi +
+        lda oxh,x
+        adc #0
+        jmp ++
++       lda oxh,x
+        adc #$ff
+++      sta oxh,x
+        lda oy,x
+        clc
+        adc ody,x
+        sta oy,x
+        inc oanim,x
+        lda oanim,x
+        lsr
+        lsr
+        and #3
+        sta ophase,x
+        ldy otyp,x              ; the centre hits a wall or leaves the field?
+        lda tcxo,y
+        jsr addx
+        ldx cur
+        ldy otyp,x
+        lda oy,x
+        clc
+        adc tcyo,y
+        sta py8
+        jsr cellat
+        ldx cur
+        and #$81
+        beq shnext
+        lda #0
+        sta oact,x
+shnext  inx
+        cpx #13
+        bne shl
+        rts
+
+; ---- collisions ----------------------------------------------------------------
+; centres of all objects
+centres ldx #0
+-       lda oact,x
+        beq +
+        ldy otyp,x
+        lda oxl,x
+        clc
+        adc tcxo,y
+        sta t0
+        lda oxh,x
+        adc #0
+        lsr
+        lda t0
+        ror
+        sta ocx,x
+        lda oy,x
+        clc
+        adc tcyo,y
+        sta ocy,x
++       inx
+        cpx #NOBJ
+        bne -
+        rts
+
+; objects x and y overlap? (c set: yes)
+overlap stx t0
+        sty t1
+        lda otyp,x
+        tax
+        lda otyp,y
+        tay
+        lda thw,x
+        clc
+        adc thw,y
+        sta t2
+        lda thh,x
+        clc
+        adc thh,y
+        sta t3
+        ldx t0
+        ldy t1
+        lda ocx,x
+        sec
+        sbc ocx,y
+        bcs +
+        eor #$ff
+        adc #1
++       cmp t2
+        bcs ovno
+        lda ocy,x
+        sec
+        sbc ocy,y
+        bcs +
+        eor #$ff
+        adc #1
++       cmp t3
+        bcs ovno
+        ldx t0
+        ldy t1
+        sec
+        rts
+ovno    ldx t0
+        ldy t1
+        clc
+        rts
+
+collide jsr centres
+        lda #0
+        sta t3
+        ; the player and the enemies
+        ldy #1
+cpl     lda oact,y
+        beq cpn
+        ldx #0
+        jsr overlap
+        bcc cpn
+        lda oai,y
+        cmp #AISTORY
+        bne cphit
+        lda #1
+        sta t3
+        cpy touch               ; a story figure: dialog once per touch
+        beq cpn
+        sty touch
+        lda ostory,y
+        beq cpn
+        jsr storypt
+        rts
+cphit   ldx otyp,y
+        lda tdmg,x
+        jsr hurt
+cpn     iny
+        cpy #7
+        bne cpl
+        lda t3
+        bne +
+        lda #0
+        sta touch
++       ; enemy shots and the player
+        ldy #10
+-       lda oact,y
+        beq +
+        ldx #0
+        jsr overlap
+        bcc +
+        lda #0
+        sta oact,y
+        lda odmg,y
+        jsr hurt
++       iny
+        cpy #13
+        bne -
+        ; the player's shots and the enemies
+        ldy #7
+csl     lda oact,y
+        beq csn
+        ldx #1
+-       lda oact,x
+        beq +
+        lda oai,x
+        cmp #AISTORY
+        beq +
+        jsr overlap
+        bcc +
+        lda #0
+        sta oact,y
+        dec ohp,x
+        bne ++
+        lda #0
+        sta oact,x
+        lda otyp,x
+        jsr addscore
+        lda #SNDEDEAD
+        jsr sound
+        jmp csn
+++      lda #SNDEHIT
+        jsr sound
+        jmp csn
++       inx
+        cpx #7
+        bne -
+csn     iny
+        cpy #10
+        bne csl
+        rts
+
+; the player loses a energy (unless just hurt)
+hurt    sta t0
+        tya
+        pha
+        jsr hurt2
+        pla
+        tay
+        rts
+hurt2   ldx invul
+        bne ++
+        lda t0
+        pha
+        pla
+        lda #50
+        sta invul
+        lda #1
+        sta hdirty
+        lda energy
+        sec
+        sbc t0
+        beq +
+        bcc +
+        sta energy
+        lda #SNDPHIT
+        jmp sound
++       lda #0
+        sta energy
+        jmp loselife
+++      rts
+
+addscore
+        tax
+        sed
+        clc
+        lda score+2
+        adc tpl,x
+        sta score+2
+        lda score+1
+        adc tph,x
+        sta score+1
+        lda score
+        adc #0
+        sta score
+        cld
+        lda #1
+        sta hdirty
+        rts
+
+; ---- the HUD -------------------------------------------------------------------
+drawhud ldx #0
+-       lda hudc,x
+        sta t0
+        lda hudk,x
+        sta t1
+        lda hudal,x
+        sta p1
+        lda hudah,x
+        sta p1+1
+        ldy #0
+        lda t0
+        sta (p1),y
+        lda p1+1
+        clc
+        adc #>($d800-SCR)
+        sta p1+1
+        lda t1
+        sta (p1),y
+        inx
+        cpx #HUDCELLS
+        bne -
+        jmp hud
+
+; two digits of a (0..99) at (p1)
+dec2    ldx #0
+-       cmp #10
+        bcc +
+        sbc #10
+        inx
+        bne -
++       pha
+        txa
+        clc
+        adc #DIG0
+        ldy #0
+        sta (p1),y
+        pla
+        clc
+        adc #DIG0
+        iny
+        sta (p1),y
+        rts
+
+; a BCD byte at (p1),y
+bcd2    pha
+        lsr
+        lsr
+        lsr
+        lsr
+        clc
+        adc #DIG0
+        sta (p1),y
+        iny
+        pla
+        and #15
+        clc
+        adc #DIG0
+        sta (p1),y
+        iny
+        rts
+
+; ---- dialogs -------------------------------------------------------------------
+; dialog of story point a
+dlgopen tax
+        dex
+        lda stlo,x
+        sta dlgp
+        lda sthi,x
+        sta dlgp+1
+        ora dlgp
+        bne +
+        rts
++       lda #1
+        sta dlg
+        lda #1
+        sta dlgfire
+        jmp dlgpage
+
+; fire (newly pressed): next page or close
+dlgstep lda joy
+        and #$10
+        beq +
+        lda dlgfire
+        bne ++
+        lda #1
+        sta dlgfire
+        lda dlglast
+        bne dlgclose
+        lda #SNDDIALOG
+        jsr sound
+        jmp dlgpage
++       lda #0
+        sta dlgfire
+++      rts
+dlgclose
+        lda #0
+        sta dlg
+        jsr drawsec
+        jmp drawhud
+
+; the box (rows BOXR0 .. BOXR0+6, 40 wide) and the lines of the next page
+dlgpage ldx #0
+-       lda scrl+BOXR0,x
+        sta p1
+        lda scrh+BOXR0,x
+        sta p1+1
+        ldy #39
+--      lda #$20
+        cpx #0
+        bne +
+        lda #$40
++       cpx #6
+        bne +
+        lda #$40
++       cpy #0
+        bne +
+        lda #$5d
++       cpy #39
+        bne +
+        lda #$5d
++       sta (p1),y
+        dey
+        bpl --
+        lda p1+1
+        clc
+        adc #>($d800-SCR)
+        sta p1+1
+        ldy #39
+        lda #1
+--      sta (p1),y
+        dey
+        bpl --
+        inx
+        cpx #7
+        bne -
+        lda scrl+BOXR0          ; corners
+        sta p1
+        lda scrh+BOXR0
+        sta p1+1
+        ldy #0
+        lda #$70
+        sta (p1),y
+        ldy #39
+        lda #$6e
+        sta (p1),y
+        lda scrl+BOXR0+6
+        sta p1
+        lda scrh+BOXR0+6
+        sta p1+1
+        ldy #0
+        lda #$6d
+        sta (p1),y
+        ldy #39
+        lda #$7d
+        sta (p1),y
+        lda #1                  ; the lines
+        sta t2
+dpline  ldy #0
+        lda (dlgp),y
+        cmp #$ff
+        beq dpend
+        cmp #$fe
+        beq dplast
+        sta t0
+        jsr incdp
+        ldx t2
+        lda scrl+BOXR0,x
+        clc
+        adc #2
+        sta p1
+        lda scrh+BOXR0,x
+        adc #0
+        sta p1+1
+        ldy #0
+-       cpy t0
+        beq +
+        lda (dlgp),y
+        sta (p1),y
+        iny
+        bne -
++       lda dlgp
+        clc
+        adc t0
+        sta dlgp
+        bcc +
+        inc dlgp+1
++       inc t2
+        jmp dpline
+dpend   jsr incdp
+        ldy #0                  ; another page follows unless the end comes now
+        lda (dlgp),y
+        cmp #$fe
+        beq dplast
+        lda #0
+        sta dlglast
+        rts
+dplast  lda #1
+        sta dlglast
+        rts
+incdp   inc dlgp
+        bne +
+        inc dlgp+1
++       rts
+
+; ---- sprite list and raster events -----------------------------------------------
+sprites lda evbase
+        eor #32
+        sta wb
+        lsr
+        sta sb
+        lda #0
+        sta nvis
+        lda dlg                 ; no sprites over a dialog
+        bne spsort
+        ldx #0
+spc     lda oact,x
+        beq spn2
+        cpx #0                  ; the player blinks while hurt
+        bne +
+        lda invul
+        and #4
+        bne spn2
++       lda oy,x
+        clc
+        adc #SPYB
+        ldy nvis
+        sta vy,y
+        txa
+        sta vo,y
+        inc nvis
+spn2    inx
+        cpx #NOBJ
+        bne spc
+spsort  ldx #1                  ; insertion sort by y
+--      cpx nvis
+        bcs spout
+        lda vy,x
+        sta t0
+        lda vo,x
+        sta t1
+        txa
+        tay
+-       cpy #0
+        beq +
+        lda vy-1,y
+        cmp t0
+        bcc +
+        beq +
+        sta vy,y
+        lda vo-1,y
+        sta vo,y
+        dey
+        jmp -
++       lda t0
+        sta vy,y
+        lda t1
+        sta vo,y
+        inx
+        jmp --
+spout   ldx #0                  ; the shadow
+--      cpx nvis
+        beq spev
+        stx k
+        txa
+        clc
+        adc sb
+        tay                     ; y: place in the shadow
+        lda vy,x
+        sta shy,y
+        txa
+        and #7
+        sta shh,y
+        lda vo,x
+        tax                     ; x: object
+        lda otyp,x              ; the sprite: frame table of the type + 4 * dir + phase
+        sty t3
+        tay
+        lda tfl,y
+        sta p0
+        lda tfh,y
+        sta p0+1
+        lda odir,x
+        asl
+        asl
+        clc
+        adc ophase,x
+        tay
+        lda (p0),y
+        ldy t3
+        sta shp,y
+        sec
+        sbc #PTR0
+        stx t2
+        tax
+        lda spcol,x
+        sta shc,y
+        lda spmc,x
+        sta t0
+        ldx t2
+        lda oxl,x               ; x on the screen
+        clc
+        adc #<SPX0
+        sta shx,y
+        lda oxh,x
+        adc #>SPX0
+        sta t1
+        ldx k
+        lda shh,y
+        tax
+        lda t1
+        and #1
+        beq +
+        lda bits,x
++       sta shxh,y
+        lda t0
+        beq +
+        lda bits,x
++       sta shm,y
+        ldx k
+        inx
+        jmp --
+spev    lda nvis                ; the events: fixed splits, then the sprites 8..
+        ldx sb
+        beq +
+        sta shn+1
+        jmp ++
++       sta shn
+++      ldx wb
+        lda #0
+        sta nev
+SPLITS
+        lda dlg
+        beq +
+        lda #BOXLINE0
+        ldy #D18SYS
+        jsr addev
+        lda #BOXLINE1
+        ldy #D18FIELD
+        jsr addev
++       ldx #8
+--      cpx nvis
+        bcs spevs
+        stx k
+        txa
+        clc
+        adc sb
+        tay                     ; y: place in the shadow
+        lda shy-8,y             ; the last line of the sprite 8 places before (the write
+        clc                     ; lands ~2 lines after the interrupt)
+        adc #20
+        bcs ++
+        sta t0
+        adc #2
+        bcs ++
+        cmp shy,y
+        beq +
+        bcs ++                  ; too close: this one is not shown
++       lda t0
+        cmp #250
+        bcs ++
+        pha
+        lda nev
+        clc
+        adc wb
+        tax
+        pla
+        sta evline,x
+        lda #1
+        sta evtype,x
+        tya
+        sta evarg,x
+        inc nev
+++      ldx k
+        inx
+        jmp --
+spevs   ldx #1                  ; sort the events by line
+--      cpx nev
+        bcs spend
+        stx k
+        txa
+        clc
+        adc wb
+        tax
+        lda evline,x
+        sta t0
+        lda evtype,x
+        sta t1
+        lda evarg,x
+        sta t2
+-       cpx wb
+        beq +
+        lda evline-1,x
+        cmp t0
+        bcc +
+        beq +
+        sta evline,x
+        lda evtype-1,x
+        sta evtype,x
+        lda evarg-1,x
+        sta evarg,x
+        dex
+        jmp -
++       lda t0
+        sta evline,x
+        lda t1
+        sta evtype,x
+        lda t2
+        sta evarg,x
+        ldx k
+        inx
+        jmp --
+spend   lda nev                 ; last: the end of the frame
+        clc
+        adc wb
+        tax
+        lda #251
+        sta evline,x
+        lda #2
+        sta evtype,x
+        lda #1
+        sta ready
+        rts
+
+; an event: line a, charset y
+addev   pha
+        lda nev
+        clc
+        adc wb
+        tax
+        pla
+        sta evline,x
+        lda #0
+        sta evtype,x
+        tya
+        sta evarg,x
+        inc nev
+        rts
+
+; ---- raster interrupt ----------------------------------------------------------
+irq     pha
+        txa
+        pha
+        tya
+        pha
+        lda #$ff
+        sta $d019
+        lda mode
+        bne irqgame
+        jsr frame0
+        lda #251
+        sta $d012
+        jmp irqx
+irqgame
+irqev   ldx evi
+        lda evtype,x
+        beq evcs
+        cmp #1
+        beq evspr
+        jsr frame1              ; end of the frame
+        jmp irqx
+evcs    lda evarg,x
+        sta $d018
+        jmp evnext
+evspr   ldy evarg,x
+        jsr hwspr
+evnext  inc evi
+        ldx evi
+        lda $d012               ; the next one now already?
+        clc
+        adc #1
+        cmp evline,x
+        bcs irqev
+        lda evline,x
+        sta $d012
+irqx    pla
+        tay
+        pla
+        tax
+        pla
+        rti
+
+; sprite from shadow y into its hardware sprite
+hwspr   ldx shh,y
+        lda shp,y
+        sta SCR+$3f8,x
+        lda shc,y
+        sta $d027,x
+        lda $d010
+        and nbits,x
+        ora shxh,y
+        sta $d010
+        lda $d01c
+        and nbits,x
+        ora shm,y
+        sta $d01c
+        txa
+        asl
+        tax
+        lda shx,y
+        sta $d000,x
+        lda shy,y
+        sta $d001,x
+        rts
+
+frame0  inc fflag
+        jsr musplay
+        jmp sfxplay
+
+; end of a game frame: the next list, the first 8 sprites, music
+frame1  inc fflag
+        lda ready
+        beq +
+        lda evbase
+        eor #32
+        sta evbase
+        lda #0
+        sta ready
++       lda #D18TOP
+        sta $d018
+        lda evbase
+        lsr
+        sta i0
+        lda shn
+        ldx i0
+        beq +
+        lda shn+1
++       sta i1
+        tax
+        cpx #9
+        bcc +
+        ldx #8
++       lda enmask,x
+        sta $d015
+        ldx #0
+-       cpx i1
+        beq +
+        cpx #8
+        beq +
+        stx i2
+        txa
+        clc
+        adc i0
+        tay
+        jsr hwspr
+        ldx i2
+        inx
+        jmp -
++       ldx evbase
+        stx evi
+        lda evline,x
+        sta $d012
+        jsr musplay
+        jmp sfxplay
+enmask  !byte 0, 1, 3, 7, 15, 31, 63, 127, 255
+`

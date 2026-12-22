@@ -1,6 +1,6 @@
 # C64 TopDown GM – Übergabe für einen neuen Chat
 
-Stand: 20.12.2026, Version **0.5 (Testversion)**. Repository: `IT-DUMMKOPFEN/C64-TopDownGM` (Branch `main`).
+Stand: 22.12.2026, Version **0.6 (Testversion)**. Repository: `IT-DUMMKOPFEN/C64-TopDownGM` (Branch `main`).
 
 ## 1. Was die App ist
 
@@ -11,6 +11,8 @@ Funktionen: HUD oben/unten/rechts/links; Aktions-Ebene (Mauer, Tod, Start mit �
 Eingebaut (aus dem C64 DPainter übernommen, sonst ist der DPainter-Code raus): **Sprite-Editor (F6)**, **Zeichen-Editor (F7)**, **PETSCII-Editor (F8)**, **Map-Editor (F9, `mapedit*.go`, ohne Ereignisse/Flags/Viewer)** – immer mit den Spieldaten verbunden (Datei → Importieren/Export, Strg+S speichert das Spiel). Neues Spiel: Modus, HUD-Position (danach fest) und Kartengröße in Räumen (`game.NewGame`); importierte Karten werden mit `game.FitMap` auf ganze Räume aufgefüllt. `charmap` ist wieder der volle Stand des DPainter (Blöcke, CTM schreiben), ohne Level-Tester/Viewer.
 
 **Interaktives Tutorial** (Hires 41 / Multicolor 43 Schritte, `tutMode`, Daten `tutdata/*_mc*`): baut „PIXEL QUEST“ mit 6 Räumen und zeigt jede Funktion. Eigene Grafiken, siehe Abschnitt 5.
+
+Neu in 0.6: farbige Schlüssel (rot/blau/gelb, `ActKey`/`ActLock`, HUD-Feld „Keys“), Schalter/Tore (`ActSwitch`/`ActGate`, Nummer 1–16), Speicherpunkte (`ActCheck`), Patrouille h/v (`AIPatrolH/V`), Schussmuster (`Actor.Shots`) und Bosse (`Actor.Boss`), Ja/Nein-Fragen im Dialog (letzte Zeile mit „?“), animierte Zeichen (`Project.Anims`, im Map-Editor), Melodie pro Raum (`Project.RoomSongs`), Highscore-Liste (`Project.Highscores`); Editor: Vorlagen beim neuen Spiel (`templates.go`), Prüfung vor dem Export (`game.Check`, `gamecheck.go`, Umschalt+F7), Raumübersicht F4 (`rooms.go`, `game/rooms.go`), Test ab Raum (Umschalt+F5, `Project.TestFrom`), Test ohne Schaden (`God`), Wand-Überlagerung (W), Auto-Kacheln (Map-Editor Werkzeug 9), Aktionen im Map-Editor (A), Live-Abgleich aller Editoren, automatische Sicherung/.bak/zuletzt geöffnet (`backup.go`), Tontest, SID-Filter.
 
 Oberfläche und Hilfe Deutsch/Englisch.
 
@@ -25,7 +27,7 @@ Modul `c64topdowngm`, reines Go ohne cgo. `cmd/c64topdowngm` (Hosts Windows/macO
 | `charmap` | CTM lesen, Kartenmodell |
 | `c64` | Sprites, Zeichensätze, PETSCII, Paletten, Bild-Konvertierung für die Editoren |
 | `c64emu`, `m6502`, `asm6502` | Emulator für den Test (SID-Schreibzugriffe an `Machine.SID`), 6502, ACME-Teilmenge |
-| `sid`, `audio` | SID-Klang (ohne Filter), Tonausgabe je System |
+| `sid`, `audio` | SID-Klang (mit Filter), Tonausgabe je System |
 | `fli` | C64-Bildformate lesen (Titelbilder) |
 | `font`, `gfx` | Schrift, Zeichnen |
 
@@ -41,7 +43,7 @@ Tutorial: Jeder Schritt hat Text EN/DE, Ziel-Widget (`ui.marks`, gesetzt in `pre
 
 ## 4. Engine (6502)
 
-Speicher: `$0801` BASIC, `$0810…` Code/Tabellen/gepackte Daten (< `$B000`), `$B000` Zeichen des Abschnitts, `$B400` Zellen-Flags, `$B800` Aktionen, `$BC00` Pickups + Objekt-Tabellen, `$C000` Bildschirm, `$C400` Bildschirm der Bilder, `$C800` Karten-Zeichensatz, `$D000` System-Zeichensatz, `$D800–$FF7F` Sprites, `$E000` Bitmap der Bilder. `$01=$35`, eigene Vektoren. Details: Hilfe „Technischer Hintergrund“ und Kommentare in `engine.go`/`build.go`.
+Speicher: `$0801` BASIC, `$0810…` Code/Tabellen/gepackte Daten (< `$B000`), `$B000` Zeichen des Abschnitts, `$B400` Zellen-Flags, `$B800` Aktionen, `$BC00` Pickups + Objekt-Tabellen (16 Objekte ab `$BC20`, Gegnerschüsse 10–15; neue Variablen `$BF34…$BF46`, Animationen `$BF50/$BF60`, Highscores `$BF70`; Zellen-Flags Bit 0 Mauer, Bit 1 Tod, Bit 2 Wand für Gegner/Schüsse), `$C000` Bildschirm, `$C400` Bildschirm der Bilder, `$C800` Karten-Zeichensatz, `$D000` System-Zeichensatz, `$D800–$FF7F` Sprites, `$E000` Bitmap der Bilder. `$01=$35`, eigene Vektoren. Details: Hilfe „Technischer Hintergrund“ und Kommentare in `engine.go`/`build.go`.
 
 Grenzen: ein Zeichensatz (Hires oder Multicolor) (≤ 256 Zeichen, 235 bei Seiten-HUD), ~158 Sprites, 255 Abschnitte, 36 Aktionen/Abschnitt (ohne Mauer/Tod), 6 Gegner/Abschnitt, 32 Starts/Ziele, 256 Pickups. Nur im eingebauten Emulator getestet.
 
@@ -58,7 +60,7 @@ Alle Kacheln und Figuren sind eigene Grafiken, als Pixel-Text in `tools/tutorial
 
 ## 7. Ideen für später
 
-Räume aus CharPad-Blöcken speichern, Nachladen von Diskette (D64), mehrzeiliger Dialog-Editor, Klein-/Großbuchstaben, SID-Filter im eingebauten SID, Mini-Karte, Gegner-Pfade, Schlüssel/Inventar.
+**Scrolling (nächste Runde, mit dem Nutzer abgesprochen)**, Räume aus CharPad-Blöcken speichern, Nachladen von Diskette (D64), mehrzeiliger Dialog-Editor, Klein-/Großbuchstaben, Mini-Karte, Gegner-Pfade, Inventar mit Gegenständen. Test auf echter Hardware/VICE steht aus.
 
 ## 8. Arbeitsweise mit dem Nutzer
 

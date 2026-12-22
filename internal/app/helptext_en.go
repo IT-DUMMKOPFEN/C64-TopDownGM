@@ -20,6 +20,8 @@ The tutorial builds the game "PIXEL QUEST" with six rooms step by step and shows
 
 A new game starts with a choice (at the start of the program and with **File → New**): **hires** or **multicolor**, the **HUD position** and the size of the map in **rooms**. Mode and HUD position stay fixed for that game.
 
+A **template** fills the new game at once: **Empty** (nothing), **Adventure** (village, story figure, key and locked door), **Action** (enemies that shoot in patterns, a boss, high scores) or **Labyrinth** (no shooting, patrolling guards, switches, gates, save points). All templates use the graphics of the tutorial, in the mode of the game.
+
 -> modes | Hires and multicolor
 
 ## A game in ten steps
@@ -148,6 +150,8 @@ The quickest way: **Select (1)**, click a cell – under **Map character $xx** o
 -> story | Story and dialogs
 - **Door**: a wall until story point x is reached; then it shows the "open door" character.
 - **Extra energy** / **Extra life**: collected once; the cell then shows the character chosen under **Pickups and doors**.
+- **Key** (red, blue, yellow), **Locked door**, **Switch** and **Gate** (number 1–16), **Save point**.
+-> keyitems | Keys, switches and save points
 
 > Starts, goals, enemies, story points, doors and pickups count: **36 per room** (walls and deadly cells do not count).
 `},
@@ -207,7 +211,15 @@ Each enemy on the map has a **type** (1–5: sprites, speed, hits, damage, point
 - **Flee from the player** – runs away.
 - **Story (dialog)** – stands still; touching it works like its **story point** and shows its dialog. It cannot be shot – good for a sage, a guard or a shopkeeper.
 
+- **Patrol left / right** and **Patrol up / down** – walks straight on and turns at walls: guards in corridors.
+
 Enemies of type "shoots at the player" fire enemy shots now and then. Touching an enemy or an enemy shot costs energy (the player blinks a moment and cannot be hurt).
+
+## Shot patterns and bosses
+
+For an enemy type that shoots, **Shots** chooses the pattern (click for the next one): **at the player**, a **spread of three**, a **cross +** or a **cross ×**. Up to 6 enemy shots fly at a time.
+
+**Boss**: when an enemy of this type has only half of its hits left, it gets angry – it walks twice as fast and shoots three times as often. Give a boss many **hits needed**.
 `},
 	{id: "story", title: "Story and dialogs", body: `
 # Story and dialogs
@@ -223,6 +235,10 @@ The story is a chain of points **1 to 100**. A story point (on the map, or a fig
 
 Under **Story and dialogs** choose the story point and type its text. The dialog appears in a box in the middle of the screen: pages of **5 lines of 36 characters**. **Fire** shows the next page. **//** starts a new page. Letters are shown as capitals; ä ö ü ß become AE OE UE SS.
 
+## Questions
+
+If the **last line** of a dialog starts with **?** (for example "?WILL YOU HELP US"), the last page asks a question with **YES** and **NO**: the joystick left / right chooses, fire answers. Only **YES** counts the story point as reached and opens its doors; after **NO** the player can come back and answer again.
+
 ## Doors
 
 A **door** is a wall until its story point is reached. Then every door cell shows the "open door" character (Pickups and doors).
@@ -237,6 +253,41 @@ A **door** is a wall until its story point is reached. Then every door cell show
 Under **Pickups and doors** choose for **extra energy**, **extra life** and the **open door** the character and colour the cell shows afterwards: click the button, then a character of the list – it takes the colour it has on the map – and change the colour if you like.
 
 > Tip: draw pickups as single characters (8 × 8). A pickup of 2 × 2 characters needs an action on each of its cells.
+`},
+	{id: "keyitems", title: "Keys, switches and save points", body: `
+# Keys, switches and save points
+
+## Keys and locked doors
+
+- A **key** has a colour: **red**, **blue** or **yellow**. Walking over it picks it up; the cell then shows the extra-energy character.
+- A **locked door** of the same colour pushes the player back – unless he carries a key of its colour. Then the key is used up and the door opens (it shows the open-door character). Enemies and shots never pass a locked door.
+- The HUD field **Keys** shows the keys the player carries (three cells, in their colours).
+
+## Switches and gates
+
+- A **switch** (number 1–16): walking onto it opens all **gates** with its number – also in other rooms. Gates are walls until then, then they show the open-door character.
+- One switch can open many gates; good for riddles: "the switch in the cellar opens the bridge".
+
+## Save points
+
+Walking over a **save point** remembers it: after losing a life the player starts there (in its room), not at start 1.
+`},
+	{id: "rooms", title: "Room overview", body: `
+# Room overview
+
+**F4** (View → Room overview …, or the grid button in the toolbar) shows all rooms as small pictures, as the game shows them with the HUD.
+
+- Click a room to select it, double click shows it on the map.
+- **Test from here** starts the game test in this room.
+- **Copy** and **Paste here** put a room over another one: characters, actions (without starts and goals), edges and tune.
+- **Swap with …**, then click another room: the two rooms change places.
+- **Tune of the room** (with a SID tune): the song that starts when the player enters.
+
+While the mouse is over the map, the game editor knows the **room under the mouse** – Shift+F5 starts the test there.
+
+## All editors stay in step
+
+The sprite, character and map editors work on the game directly: every change shows in the game editor at once, without saving or asking.
 `},
 	{id: "hud", title: "The HUD", body: `
 # The HUD
@@ -276,6 +327,8 @@ Every event – shot, enemy hit, enemy defeated, player hit, life lost, extra en
 ## Music
 
 **Music (SID) → Load …** takes a **PSID** tune (called once per frame, e.g. from GoatTracker). It plays during the whole game; the engine is placed behind it in memory. **Song** chooses a song of the tune (0 = its start song). The sound effects use voice 3 – a tune that leaves voice 3 free sounds best.
+
+**A tune per room**: in the **room overview (F4)** every room can start its own song of the SID file when the player enters it ("keep the tune" leaves the one that plays). Good for a boss room or a dungeon.
 `},
 	{id: "sounds", title: "Sound generator", body: `
 # Sound generator
@@ -340,7 +393,17 @@ If the game is too big: fewer or calmer rooms, shorter dialogs, fewer pictures.
 = M | sound on / off
 = Esc | end the test
 
-The test plays the sound effects and the music through the built-in SID (without its filter).
+= W | show walls (grey), deadly cells (red) and doors, gates, locks (blue)
+
+The test plays the sound effects and the music through the built-in SID, with its filter. If you hear nothing: **Help → Test the sound** plays three effects and names the sound output of your system.
+
+## Test from a room
+
+**Shift+F5** (or **Game → Test from this room**) starts the test in the **room under the mouse** – the player stands near its middle. **Game → Test without damage**: the player cannot lose energy or lives, good to look at a level in peace. **Game → Show walls and deadly cells in the test** switches the overlay on (also: W in the test).
+
+## Check before the export
+
+**Export** first checks the game (also: **Game → Check the game …**, Shift+F7). The list shows problems: no start 1, no goal that wins, goals and starts that lead nowhere, rooms that cannot be reached, story points that can never come, locked doors without a key, gates without a switch, too many enemies or actions in a room, an almost full memory. **×** marks serious problems, **!** warnings. Click a problem with **→** to see its place on the map. **Export anyway** exports with warnings.
 
 ## Export
 
@@ -350,6 +413,10 @@ The test plays the sound effects and the music through the built-in SID (without
 ## Save
 
 **File → Save** (Ctrl+S) keeps the whole project as **.c64game** (mode, map, actions, edges, sprites, figures, story, HUD, sounds and own sounds, pictures, music). Drop a .c64game or a sprite file onto the window to open or add it.
+
+- Before saving, the old file is kept as **.bak** beside it.
+- Every 2 minutes with unsaved changes an **automatic backup** is written; **File → Open the automatic backup** brings it back (after a crash, for example).
+- **File → Recently opened** lists the last games.
 
 -> play | How the game plays
 `},
@@ -363,6 +430,8 @@ The test plays the sound effects and the music through the built-in SID (without
 - Shot enemies give **points**. **Story points** show dialogs (fire turns the pages) and open doors.
 - At the edge of a room the next room appears (if the edge is open). **Goals** lead to their start; goal → start 0 is **won**.
 - Game over and won show their picture or text; fire goes back to the title.
+- With **High scores** (under Game) a list of the **5 best scores** follows; a new entry shows in yellow.
+- **Keys** show in the HUD (field "Keys"); a **save point** is where the player comes back after losing a life.
 `},
 	{id: "spritesed", group: "Built-in editors", title: "Sprite editor", body: `
 # Sprite editor
@@ -461,6 +530,18 @@ The yellow lines show the **rooms** of the game – as big as the play field bes
 = 7  Select | drag a rectangle; copy, cut, delete, paste, make blocks (Ctrl+B)
 = 8  Move the view | also with the middle button or Space
 
+## Auto tiles
+
+Paths, rivers and walls with their own corners and edges: draw **16 characters in a row** – character base + n has an edge on the sides where its neighbour does not belong to the group (n = up 1 + right 2 + down 4 + left 8; base + 0 has edges all round, base + 15 none). Under **Auto tiles** choose the base, then paint with the **auto-tile tool (9)**: every cell and its neighbours get the fitting character.
+
+## Animated characters
+
+In the character section, **Frames** (1–8) makes a character an animation: it and the characters after it in the set are shown in turn, **Frames per picture** long each (50 = one second). Water, fire and blinking lights move in the game on every cell that shows the first character.
+
+## Actions on the map
+
+**View → Actions of the game** (A) shows the actions of the game over the map – walls, starts, enemies, keys – so you know where they lie while you paint.
+
 ## Characters and blocks
 
 - On the left: the **character** with its pixel editor (mirror, turn, invert, shift, copy, paste, clear) and its **colour** – everywhere on the map. In a multicolour game: “Multicolour character” and the four pens BG, MC1, MC2 and the character colour.
@@ -515,7 +596,10 @@ The yellow lines show the **rooms** of the game – as big as the play field bes
 
 = F1 | help
 = F2 / F3 | map and actions / screen with HUD
+= F4 | room overview
 = F5 | test the game
+= Shift+F5 | test from the room under the mouse
+= Shift+F7 | check the game
 = F6 / F7 / F8 / F9 | sprite / character / PETSCII / map editor
 = 1 – 5 | select, paint, erase, edges, hand
 = + / − | zoom
@@ -530,6 +614,7 @@ The yellow lines show the **rooms** of the game – as big as the play field bes
 = Cursor keys | joystick in port 2
 = Ctrl or Enter | fire
 = M | sound on / off
+= W | walls and deadly cells
 = Esc | end
 
 ## Dialogs

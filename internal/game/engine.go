@@ -73,7 +73,7 @@ secbuf  = $b000         ; characters of the section
 cfl     = $b400         ; flags of the cells: 1 solid, 2 deadly
 cac     = $b800         ; action of the cell (index + 1 in the list of the section)
 consum  = $bc00         ; collected pickups (32 bytes of bits)
-oact    = $bc20         ; objects: 0 player, 1..6 enemies, 7..9 shots, 10..12 enemy shots
+oact    = $bc20         ; objects: 0 player, 1..6 enemies, 7..9 shots, 10..15 enemy shots
 oxl     = oact+16
 oxh     = oact+32
 oy      = oact+48       ; y + 32
@@ -110,10 +110,32 @@ wkp     = $bf30         ; frames to the next walking sound of the player
 wke     = $bf31         ; … of the enemies
 pmoved  = $bf32         ; the player moved in this frame
 emoved  = $bf33         ; an enemy moved in this frame
+keys    = $bf34         ; keys held: bit 0 red, 1 blue, 2 yellow
+swon    = $bf35         ; 2 bytes: switches touched (bit per switch 1..16)
+rcp     = $bf37         ; 1: a save point was touched
+rsec    = $bf38         ; save point: section, x (2 bytes), y
+rpxl    = $bf39
+rpxh    = $bf3a
+rpy     = $bf3b
+sv0l    = $bf3c         ; the player before his move (pushed back by a locked door)
+sv0h    = $bf3d
+sv0y    = $bf3e
+dlgq    = $bf3f         ; 1: the dialog ends with a question
+dlgch   = $bf40         ; the answer chosen: 0 yes, 1 no
+dlgpend = $bf41         ; story point that counts with "yes"
+cursong = $bf42         ; the tune playing
+dlgold  = $bf43         ; joystick of the last frame (question)
+antim   = $bf50         ; animated characters: frames left, frame shown (16 each)
+anfrm   = $bf60
+hisc    = $bf70         ; the 5 best scores (3 bytes BCD each)
+espi    = $bf44         ; enemy shots: pattern entry, shots left, slot
+espn    = $bf45
+esps    = $bf46
+dlgnew  = $bf47         ; directions pressed in this frame (question)
 i0      = $50           ; (zero page of the interrupt)
 i1      = $51
 i2      = $52
-NOBJ    = 13
+NOBJ    = 16
 
         *= $0801
         !word bend, 2026
@@ -167,6 +189,13 @@ start   sei
         dex
         bpl -
         jsr gfxinit
+        ldx #14
+        lda #0
+-       sta hisc,x
+        dex
+        bpl -
+        lda #SONG0
+        sta cursong
         jsr musinit
         lda #1
         sta $d01a
@@ -203,6 +232,19 @@ newgame lda #LIVES0
 -       sta consum,x
         dex
         bpl -
+        sta keys
+        sta swon
+        sta swon+1
+        sta rcp
+        sta dlgq
+        jsr aninit
+        lda cursong             ; the tune of the start
+        cmp #SONG0
+        beq +
+        lda #SONG0
+        sta cursong
+        jsr musinit
++
         lda #START0
         sta rstart
         jsr gfxinit             ; (the picture used the sprite memory)
@@ -245,7 +287,8 @@ gloop   lda fflag
         beq +
         jsr dlgstep
         jmp gl2
-+       jsr player
++       jsr anims
+        jsr player
         jsr enemies
         jsr walksnd
         jsr shots
@@ -267,11 +310,13 @@ gl2     lda hdirty
         lda #1
         jsr showpic
         jsr waitfire
+        jsr highsc
         jmp title
 +       jsr toquiet
         lda #2
         jsr showpic
         jsr waitfire
+        jsr highsc
         jmp title
 
 ; walking sounds: every WALKRATE frames while the player walks, else for the enemies
@@ -300,6 +345,190 @@ wsx     lda #0
         sta pmoved
         sta emoved
         rts
+
+; ---- animated characters: every ANSPD frames the next frame into the character
+aninit  ldx #0
+-       cpx #ANIMS
+        beq +
+        lda #0
+        sta anfrm,x
+        lda anspd,x
+        sta antim,x
+        jsr ancopy
+        inx
+        jmp -
++       rts
+anims   ldx #0
+-       cpx #ANIMS
+        beq +
+        dec antim,x
+        bne ++
+        lda anspd,x
+        sta antim,x
+        inc anfrm,x
+        lda anfrm,x
+        cmp ancnt,x
+        bcc +++
+        lda #0
+        sta anfrm,x
++++     jsr ancopy
+++      inx
+        jmp -
++       rts
+ancopy  lda anch,x              ; destination: $c800 + character * 8
+        sta p0
+        lda #0
+        sta p0+1
+        asl p0
+        rol p0+1
+        asl p0
+        rol p0+1
+        asl p0
+        rol p0+1
+        lda p0+1
+        clc
+        adc #$c8
+        sta p0+1
+        lda anfrm,x             ; source: the frames + frame * 8
+        asl
+        asl
+        asl
+        clc
+        adc anlo,x
+        sta p1
+        lda anhi,x
+        adc #0
+        sta p1+1
+        ldy #7
+-       lda (p1),y
+        sta (p0),y
+        dey
+        bpl -
+        rts
+
+; ---- the 5 best scores after a game ----------------------------------------------
+highsc  lda #HISCORES
+        bne +
+        rts
++       lda #$ff
+        sta t3                  ; place of the new score (none)
+        ldx #0
+hsl     lda score
+        cmp hisc,x
+        bcc hsnext
+        bne hsins
+        lda score+1
+        cmp hisc+1,x
+        bcc hsnext
+        bne hsins
+        lda score+2
+        cmp hisc+2,x
+        beq hsnext
+        bcs hsins
+hsnext  inx
+        inx
+        inx
+        cpx #15
+        bne hsl
+        jmp hsshow
+hsins   stx t2
+        stx t3
+        ldy #11
+-       cpy t2
+        bcc +
+        lda hisc,y
+        sta hisc+3,y
+        dey
+        bpl -
++       ldx t2
+        lda score
+        sta hisc,x
+        lda score+1
+        sta hisc+1,x
+        lda score+2
+        sta hisc+2,x
+hsshow  jsr clrscr
+        lda #D18SYS
+        sta $d018
+        lda #$08
+        sta $d016
+        ldy #10                 ; HIGH SCORES
+-       lda hstit,y
+        sta $c000+6*40+15,y
+        dey
+        bpl -
+        lda #0
+        sta k                   ; entry * 3
+        lda #<($c000+10*40+15)
+        sta p1
+        lda #>($c000+10*40+15)
+        sta p1+1
+hsrow   lda k                   ; "1.  000000"
+        ldx #0
+-       cmp #3
+        bcc +
+        sbc #3
+        inx
+        bne -
++       txa
+        clc
+        adc #$31
+        ldy #0
+        sta (p1),y
+        lda #$2e
+        iny
+        sta (p1),y
+        ldy #4
+        ldx k
+        lda hisc,x
+        jsr hsbcd
+        lda hisc+1,x
+        jsr hsbcd
+        lda hisc+2,x
+        jsr hsbcd
+        lda k                   ; the new one in yellow
+        cmp t3
+        bne +
+        lda p1+1
+        pha
+        clc
+        adc #>($d800-$c000)
+        sta p1+1
+        ldy #9
+        lda #7
+-       sta (p1),y
+        dey
+        bpl -
+        pla
+        sta p1+1
++       lda p1
+        clc
+        adc #80
+        sta p1
+        bcc +
+        inc p1+1
++       lda k
+        clc
+        adc #3
+        sta k
+        cmp #15
+        bne hsrow
+        jmp waitfire
+hsbcd   pha
+        lsr
+        lsr
+        lsr
+        lsr
+        ora #$30
+        sta (p1),y
+        iny
+        pla
+        and #15
+        ora #$30
+        sta (p1),y
+        iny
+        rts
+hstit   !byte 8, 9, 7, 8, $20, 19, 3, 15, 18, 5, 19
 
 ; back to the simple interrupt, no sprites
 toquiet lda #0
@@ -553,6 +782,15 @@ gogoal  lda gosec,x
 
 ; show section secn: characters, colours, actions, enemies
 enter   ldx secn
+        lda secsong,x           ; the tune of the room (0: keep it)
+        beq +
+        sec
+        sbc #1
+        cmp cursong
+        beq +
+        sta cursong
+        jsr musinit
++       ldx secn
         lda secxof,x
         sta secx
         lda secyof,x
@@ -691,7 +929,13 @@ dsloop  lda k
         beq dspick
         cmp #ACTENEMY
         beq dsnext
-        ; start, goal, story: the cell has the action
+        cmp #ACTKEY
+        beq dspick
+        cmp #ACTLOCK
+        beq dslock
+        cmp #ACTGATE
+        beq dsgate
+        ; start, goal, story, switch, save point: the cell has the action
 dsact   lda k
         clc
         adc #1
@@ -720,11 +964,31 @@ dsdoor  ldy #3
         ldx #DCOL
         jsr drawcell
         jmp dsnext
+dslock  ldy #3                  ; locked door: opened?
+        lda (p2),y
+        jsr isconsumed
+        bne dsopen
+        lda #4                  ; a wall for enemies and shots; the player's action
+        ldx #<cfl
+        ldy #>cfl
+        jsr orcell
+        jmp dsact
+dsopen  lda #DCHR
+        ldx #DCOL
+        jsr drawcell
+        jmp dsnext
+dsgate  ldy #3                  ; gate: its switch touched?
+        lda (p2),y
+        jsr swtest
+        bne dsopen
+        lda #1
+        jmp dsflag
 dspick  ldy #3                  ; pickup: collected?
         lda (p2),y
         jsr isconsumed
-        beq dsact
-        ldy #2
+        bne +
+        jmp dsact
++       ldy #2
         lda (p2),y
         cmp #ACTLIFE
         beq +
@@ -1135,8 +1399,11 @@ stepx   ldx cur
         dec t3
         bne -
         ldx cur
-        lda blk
-        and #$81
+        lda #$85                ; enemies: also locked doors (bit 2)
+        cpx #0
+        bne +
+        lda #$81
++       and blk
         beq sxfree
         bpl sxblk
         cpx #0                  ; the player at the edge: next section?
@@ -1217,8 +1484,11 @@ stepy   ldx cur
         dec t3
         bne -
         ldx cur
-        lda blk
-        and #$81
+        lda #$85
+        cpx #0
+        bne +
+        lda #$81
++       and blk
         beq syfree
         bpl syblk
         cpx #0
@@ -1286,6 +1556,12 @@ plmove  lda movd
 +       sta fdir
         sta odir
         tax
+        lda oxl
+        sta sv0l
+        lda oxh
+        sta sv0h
+        lda oy
+        sta sv0y
         lda pdx,x
         sta mdx
         lda pdy,x
@@ -1378,6 +1654,18 @@ action  sta t0
         cmp #ACTLIFE
         bne +
         jmp aclife
++       cmp #ACTKEY
+        bne +
+        jmp ackey
++       cmp #ACTLOCK
+        bne +
+        jmp aclock
++       cmp #ACTSWITCH
+        bne +
+        jmp acswitch
++       cmp #ACTCHECK
+        bne +
+        jmp accheck
 +       rts
 acstart ldy #4                  ; back to the goal the player came from
         lda (p2),y
@@ -1434,6 +1722,129 @@ aclife  ldy #3
         jsr drawcell
         lda #SNDLIFE
         jmp sound
+; a key: colour in byte 4 (1..3)
+ackey   ldy #3
+        lda (p2),y
+        jsr setconsumed
+        jsr clrcac
+        ldy #4
+        lda (p2),y
+        tax
+        lda keybit,x
+        ora keys
+        sta keys
+        lda #1
+        sta hdirty
+        lda #ECHR
+        ldx #ECOL
+        jsr drawcell
+        lda #SNDLIFE
+        jmp sound
+keybit  !byte 0, 1, 2, 4
+; a locked door: open with the key of its colour, else the player is pushed back
+aclock  ldy #4
+        lda (p2),y
+        tax
+        lda keybit,x
+        and keys
+        bne +
+        lda sv0l                ; no key: back to where he was
+        sta oxl
+        lda sv0h
+        sta oxh
+        lda sv0y
+        sta oy
+        jsr pcell
+        lda p0
+        sta lastc
+        lda p0+1
+        sta lastc+1
+        rts
++       eor #$ff                ; the key is used up
+        and keys
+        sta keys
+        ldy #3
+        lda (p2),y
+        jsr setconsumed
+        jsr clrcac
+        lda p0                  ; no longer a wall for enemies
+        clc
+        adc #<cfl
+        sta p1
+        lda p0+1
+        adc #>cfl
+        sta p1+1
+        ldy #0
+        lda (p1),y
+        and #$fb
+        sta (p1),y
+        lda #1
+        sta hdirty
+        lda #DCHR
+        ldx #DCOL
+        jsr drawcell
+        lda #SNDDOOR
+        jmp sound
+; a switch: its gates open (once)
+acswitch
+        ldy #3
+        lda (p2),y
+        jsr swtest
+        beq +
+        rts
++       ldy #3
+        lda (p2),y
+        jsr swset
+        lda #SNDDOOR
+        jsr sound
+        jmp redraw
+; switch a (1..16): z clear when touched
+swtest  sec
+        sbc #1
+        and #15
+        tay
+        lda bits,y
+        cpy #8
+        bcs +
+        and swon
+        rts
++       and swon+1
+        rts
+swset   sec
+        sbc #1
+        and #15
+        tay
+        lda bits,y
+        cpy #8
+        bcs +
+        ora swon
+        sta swon
+        rts
++       ora swon+1
+        sta swon+1
+        rts
+; a save point: here after losing a life
+accheck lda rcp
+        beq +
+        lda rsec
+        cmp secn
+        bne +
+        lda rpy                 ; the same one again: nothing
+        cmp oy
+        beq ++
++       lda #1
+        sta rcp
+        lda secn
+        sta rsec
+        lda oxl
+        sta rpxl
+        lda oxh
+        sta rpxh
+        lda oy
+        sta rpy
+        lda #SNDSTORY
+        jmp sound
+++      rts
 clrcac  lda p0
         clc
         adc #<cac
@@ -1453,27 +1864,45 @@ storypt sta t0
         cmp story
         beq +
         bcs ++                  ; not yet
-        lda t0                  ; already done: show the dialog again
+        lda #0                  ; already done: show the dialog again
+        sta dlgq
+        lda t0
         jmp dlgopen
 ++      rts
-+       lda t0
-        sta story
++       ldx t0
+        lda stq-1,x             ; a question: counts only with "yes"
+        beq +
+        lda #1
+        sta dlgq
+        lda #0
+        sta dlgch
+        lda t0
+        sta dlgpend
+        jmp dlgopen
++       lda #0
+        sta dlgq
+        lda t0
+        pha
+        jsr stcount
+        pla
+        jmp dlgopen
+; story point a counts: doors open
+stcount sta story
         lda #1
         sta hdirty
         lda #SNDSTORY
         jsr sound
-        lda t0
-        pha
-        jsr redraw              ; doors that open now
-        pla
-        jmp dlgopen
+        jmp redraw              ; doors that open now
 
 ; the section again (doors, pickups), the player keeps his place
 redraw  jsr drawsec
         jmp drawhud
 
 loselife
-        lda #SNDPDEAD
+        lda #GOD
+        beq +
+        rts
++       lda #SNDPDEAD
         jsr sound
         lda #1
         sta hdirty
@@ -1486,7 +1915,18 @@ loselife
         sta energy
         lda #100
         sta invul
-        ldx rstart
+        lda rcp
+        beq +
+        lda rsec
+        sta secn
+        lda rpxl
+        sta oxl
+        lda rpxh
+        sta oxh
+        lda rpy
+        sta oy
+        jmp enter
++       ldx rstart
         jmp gostart
 
 ; a shot from the player
@@ -1583,6 +2023,10 @@ enl     ldx cur
         beq enflee
         cmp #AIWAIT
         beq enwait
+        cmp #AIPATROLH
+        bcc +
+        jmp enpatrol
++
         ; walk at random
 enrand  lda otim,x
         bne +
@@ -1650,9 +2094,12 @@ enmove  ldx cur                 ; direction of the sprite, speed
         lda #0
         sta ophase,x
         jmp enshoot
-+       lda oacc,x              ; quarter pixels: whole pixels this frame, the rest later
-        clc
-        adc ospd,x
++       jsr angry               ; a boss with half its hits left: twice as fast
+        lda ospd,x
+        bcc +
+        asl
++       clc
+        adc oacc,x              ; quarter pixels: whole pixels this frame, the rest later
         tay
         and #3
         sta oacc,x
@@ -1681,19 +2128,20 @@ enan    ldx cur
 enshoot ldx cur
         ldy otyp,x
         lda tshoot,y
-        beq ennext
-        jsr rand
-        cmp #4
-        bcs ennext
-        ldx #10                 ; free enemy shot?
--       lda oact,x
-        beq +
-        inx
-        cpx #13
-        bne -
+        bne +
         jmp ennext
-+       stx t3
-        jsr towards
++
+        jsr angry
+        lda #4                  ; chance per frame: 4/256, angry boss 12/256
+        bcc +
+        lda #12
++       sta t3
+        jsr rand
+        cmp t3
+        bcc +
+        jmp ennext
++
+        jsr towards             ; the direction to the player
         lda mdx
         clc
         adc #1
@@ -1708,24 +2156,99 @@ enshoot ldx cur
         adc t0
         tay
         lda dirof,y
-        cmp #DSTAND
-        beq ennext
+        sta t3                  ; (DSTAND: on top of the player)
+        ldx cur
+        ldy otyp,x
+        lda tpat,y
         tay
-        ldx t3
+        lda patn,y              ; shots of the pattern
+        sta espn
+        lda pato,y
+        sta espi                ; index in patd
+-       ldy espi
+        lda patd,y
+        bpl +                   ; relative to the direction to the player
+        and #7                  ; absolute direction
+        jmp ++
++       ldx t3
+        cpx #DSTAND
+        beq esnext
+        clc
+        adc t3
+        and #7
+++      sta t1
+        ldx #10                 ; a free enemy shot?
+--      lda oact,x
+        beq +
+        inx
+        cpx #NOBJ
+        bne --
+        jmp ennext
++       stx esps
+        ldy t1
         lda #7
         jsr shoot
-        ldx t3
+        ldx esps
         ldy cur
         lda otyp,y
         tay
         lda tdmg,y
         sta odmg,x
+esnext  inc espi
+        dec espn
+        bne -
 ennext  inc cur
         lda cur
         cmp #7
         beq +
         jmp enl
 +       rts
+
+; patrol: on one axis, turn when blocked (otim = 0 after a blocked step)
+enpatrol
+        lda otim,x
+        bne +
+        lda ost,x
+        eor #1
+        sta ost,x
+        lda #255
+        sta otim,x
++       lda oai,x
+        cmp #AIPATROLV
+        beq +
+        lda ost,x               ; 0 left, 1 right
+        tay
+        lda ptrh,y
+        sta odir,x
+        jmp enwalk
++       ldy ost,x               ; 0 up, 1 down
+        lda ptrv,y
+        sta odir,x
+        jmp enwalk
+ptrh    !byte 6, 2
+ptrv    !byte 0, 4
+; enemy cur a boss with half its hits (or less) left? (c set: yes)
+angry   ldx cur
+        ldy otyp,x
+        lda tboss,y
+        beq +
+        lda ohp,x
+        asl
+        cmp thits,y
+        beq ++
+        bcc ++
++       clc
+        rts
+++      sec
+        rts
+; shot patterns: number of shots, first entry; entries: direction relative to the player,
+; or absolute (bit 7)
+patn    !byte 1, 3, 4, 4
+pato    !byte 0, 1, 4, 8
+patd    !byte 0
+        !byte 0, 1, 7
+        !byte $80, $82, $84, $86
+        !byte $81, $83, $85, $87
 
 ; mdx / mdy = -1, 0, 1 times the speed in t0
 mulsp   lda mdx
@@ -1841,12 +2364,12 @@ shl     lda oact,x
         sta py8
         jsr cellat
         ldx cur
-        and #$81
+        and #$85
         beq shnext
         lda #0
         sta oact,x
 shnext  inx
-        cpx #13
+        cpx #NOBJ
         bne shl
         rts
 
@@ -1961,7 +2484,7 @@ cpn     iny
         lda odmg,y
         jsr hurt
 +       iny
-        cpy #13
+        cpy #NOBJ
         bne -
         ; the player's shots and the enemies
         ldy #7
@@ -2006,6 +2529,8 @@ hurt    sta t0
         tay
         rts
 hurt2   ldx invul
+        bne ++
+        ldx #GOD                ; the test without damage
         bne ++
         lda t0
         pha
@@ -2122,10 +2647,34 @@ dlgopen tax
         sta dlg
         lda #1
         sta dlgfire
+        lda #$0f                ; directions held now do not choose
+        sta dlgold
         jmp dlgpage
 
-; fire (newly pressed): next page or close
-dlgstep lda joy
+; fire (newly pressed): next page or close; a question: left / right choose
+dlgstep lda joy                 ; directions pressed in this frame
+        eor dlgold
+        and joy
+        sta dlgnew
+        lda joy
+        sta dlgold
+        lda dlglast
+        beq dlgfn
+        lda dlgq
+        beq dlgfn
+        lda dlgnew
+        and #4
+        beq +
+        lda #0
+        sta dlgch
+        jsr dlgshowch
++       lda dlgnew
+        and #8
+        beq dlgfn
+        lda #1
+        sta dlgch
+        jsr dlgshowch
+dlgfn   lda joy
         and #$10
         beq +
         lda dlgfire
@@ -2144,7 +2693,39 @@ dlgclose
         lda #0
         sta dlg
         jsr drawsec
-        jmp drawhud
+        jsr drawhud
+        lda dlgq
+        beq +
+        lda #0
+        sta dlgq
+        lda dlgch
+        bne +
+        lda dlgpend             ; "yes": the story point counts
+        jmp stcount
++       rts
+
+; the answers of a question in the last line of the box: > YES   NO
+dlgshowch
+        lda scrl+BOXR0+5
+        clc
+        adc #10
+        sta p1
+        lda scrh+BOXR0+5
+        adc #0
+        sta p1+1
+        ldy #19
+-       lda dlgans,y
+        sta (p1),y
+        dey
+        bpl -
+        ldy #0                  ; the marker
+        lda dlgch
+        beq +
+        ldy #12
++       lda #$3e
+        sta (p1),y
+        rts
+dlgans  !byte $20, $20, 25, 5, 19, $20, $20, $20, $20, $20, $20, $20, $20, $20, 14, 15, $20, $20, $20, $20
 
 ; the box (rows BOXR0 .. BOXR0+6, 40 wide) and the lines of the next page
 dlgpage ldx #0
@@ -2244,7 +2825,10 @@ dpend   jsr incdp
         rts
 dplast  lda #1
         sta dlglast
-        rts
+        lda dlgq
+        beq +
+        jmp dlgshowch
++       rts
 incdp   inc dlgp
         bne +
         inc dlgp+1

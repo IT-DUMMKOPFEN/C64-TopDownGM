@@ -14,7 +14,7 @@ import (
 var AppName = "C64 TopDown GM"
 
 // AppVersion is the version of the program.
-const AppVersion = "0.5"
+const AppVersion = "0.6"
 
 // AppAuthor and AppLicense appear on the info page.
 const AppAuthor = "IT-Dummköpfen"
@@ -353,6 +353,9 @@ func (a *App) frameOnce() *gfx.Image {
 		a.gameFrame()
 	}
 	a.gameLiveChars()
+	if a.ge != nil {
+		a.gameAutosave()
+	}
 	a.img.ResetClip()
 	if blocked {
 		a.in.Pressed, a.in.Released, a.in.Wheel, a.in.Double = saved.Pressed, saved.Released, saved.Wheel, saved.Double

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"c64topdowngm/internal/game"
 	"fmt"
 
 	"c64topdowngm/internal/charmap"
@@ -25,10 +26,11 @@ const (
 	mapPick
 	mapSelect
 	mapHand
+	mapAuto
 	mapToolCount
 )
 
-var mapToolNames = [mapToolCount]string{"Character", "Block", "Eraser", "Rectangle", "Fill", "Pick", "Select", "Move the view"}
+var mapToolNames = [mapToolCount]string{"Character", "Block", "Eraser", "Rectangle", "Fill", "Pick", "Select", "Move the view", "Auto tiles"}
 var mapToolTips = [mapToolCount]string{
 	"Draw with the character; right button erases (1)",
 	"Stamp the block (2)",
@@ -38,8 +40,9 @@ var mapToolTips = [mapToolCount]string{
 	"Click a cell: take its character (6)",
 	"Drag a rectangle; then copy, delete or make it a block (7)",
 	"Drag the map (also with the middle button or Space) (8)",
+	"Paths, water and walls that put their own corners and edges: 16 characters from the base on (9)",
 }
-var mapToolIcons = [mapToolCount]string{"draw", "stamp", "eraser", "rectf", "fill", "picker", "select", "hand"}
+var mapToolIcons = [mapToolCount]string{"draw", "stamp", "eraser", "rectf", "fill", "picker", "select", "hand", "grid"}
 
 type mapClip struct {
 	w, h  int
@@ -62,6 +65,10 @@ type mapEditor struct {
 	grid       bool // character grid
 	blockGrid  bool
 	roomGrid   bool
+	showActs   bool // the actions of the game over the map
+	autoBase   int  // auto tiles: the first of 16 characters (-1: none chosen)
+	changes    int  // counts the changes (the game takes them after each one)
+	synced     int
 	roomW      int // size of a room (the play field of the game) in characters
 	roomH      int
 	zoom       int
@@ -120,6 +127,7 @@ func (e *mapEditor) setChar(c int) {
 }
 
 func (e *mapEditor) push() {
+	e.changes++
 	e.undo = append(e.undo, e.p.Clone())
 	if len(e.undo) > 100 {
 		e.undo = e.undo[1:]
@@ -130,6 +138,7 @@ func (e *mapEditor) push() {
 
 func (e *mapEditor) doUndo() {
 	if n := len(e.undo); n > 0 {
+		e.changes++
 		e.redo = append(e.redo, e.p)
 		e.p = e.undo[n-1]
 		e.undo = e.undo[:n-1]
@@ -140,6 +149,7 @@ func (e *mapEditor) doUndo() {
 
 func (e *mapEditor) doRedo() {
 	if n := len(e.redo); n > 0 {
+		e.changes++
 		e.undo = append(e.undo, e.p)
 		e.p = e.redo[n-1]
 		e.redo = e.redo[:n-1]
@@ -429,6 +439,10 @@ func (a *App) mapCanvasInput() {
 }
 
 func (e *mapEditor) setCell(x, y int, erase bool) {
+	if e.tool == mapAuto {
+		e.autoSet(x, y, erase)
+		return
+	}
 	if erase || e.tool == mapErase {
 		e.p.Set(x, y, e.p.Empty)
 		return
@@ -476,6 +490,8 @@ func (a *App) mapKeys() {
 			e.pasting = false
 		case !m.Ctrl && k.Key == 'G':
 			e.grid = !e.grid
+		case !m.Ctrl && !m.Alt && k.Key == 'A':
+			e.showActs = !e.showActs
 		case !m.Ctrl && (k.Key == KeyPlus || k.Key == '+'):
 			e.setZoom(e.zoom+1, e.canvas.X+e.canvas.W/2, e.canvas.Y+e.canvas.H/2)
 		case !m.Ctrl && (k.Key == KeyMinus || k.Key == '-'):
@@ -583,6 +599,24 @@ func (a *App) mapDrawCanvas() {
 				for x := view.X; x < view.Right(); x += 4 {
 					m.BlendPix(x, y, 0xFFFFFF, 70)
 				}
+			}
+		}
+	}
+	if e.showActs && a.ge != nil {
+		cs := 8 * z
+		for _, ac := range a.ge.p.Actions {
+			cr := gfx.Rect{X: r.X + (ac.X*8-e.sx)*z, Y: r.Y + (ac.Y*8-e.sy)*z, W: cs, H: cs}
+			if cr.Right() < view.X || cr.X > view.Right() || cr.Bottom() < view.Y || cr.Y > view.Bottom() || ac.Kind <= 0 || ac.Kind >= game.ActKinds {
+				continue
+			}
+			col := gameActColors[ac.Kind]
+			if ac.Kind == game.ActKey || ac.Kind == game.ActLock {
+				col = gameKeyColor[clampI(ac.N, 0, 3)]
+			}
+			cr = cr.Intersect(view)
+			m.FillA(cr, col, 70)
+			if cs >= 16 && ac.Kind != game.ActWall && ac.Kind != game.ActDeath {
+				m.TextC(font.UI, cr, gameActLetters[ac.Kind], 0xFFFFFF)
 			}
 		}
 	}
@@ -706,5 +740,46 @@ func (a *App) mapGlyph(x, y, s int, c uint16) {
 		for xx := 0; xx < 8; xx++ {
 			m.Fill(gfx.Rect{X: x + xx*s, Y: y + yy*s, W: s, H: s}, pal[p.CharPixel(c, xx, yy)])
 		}
+	}
+}
+
+// --- auto tiles: a group of 16 characters from autoBase on; character base+n has the edges of
+// the neighbours that belong to the group: n = up 1 + right 2 + down 4 + left 8.
+
+func (e *mapEditor) inAuto(x, y int) bool {
+	if e.autoBase < 0 || x < 0 || y < 0 || x >= e.p.W || y >= e.p.H {
+		return false
+	}
+	c := int(e.p.At(x, y))
+	return c >= e.autoBase && c < e.autoBase+16
+}
+
+// autoFix gives cell x, y of the group the character that fits its neighbours.
+func (e *mapEditor) autoFix(x, y int) {
+	if !e.inAuto(x, y) {
+		return
+	}
+	n := 0
+	for i, d := range [4][2]int{{0, -1}, {1, 0}, {0, 1}, {-1, 0}} {
+		if e.inAuto(x+d[0], y+d[1]) {
+			n |= 1 << uint(i)
+		}
+	}
+	e.p.Set(x, y, uint16(e.autoBase+n))
+}
+
+// autoSet paints (or erases) a cell of the group and fixes it and its neighbours.
+func (e *mapEditor) autoSet(x, y int, erase bool) {
+	if e.autoBase < 0 || e.autoBase+16 > e.p.N() {
+		return
+	}
+	if erase {
+		e.p.Set(x, y, e.p.Empty)
+	} else {
+		e.p.Set(x, y, uint16(e.autoBase))
+	}
+	e.autoFix(x, y)
+	for _, d := range [4][2]int{{0, -1}, {1, 0}, {0, 1}, {-1, 0}} {
+		e.autoFix(x+d[0], y+d[1])
 	}
 }

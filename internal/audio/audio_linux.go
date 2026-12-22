@@ -28,6 +28,7 @@ func start() error {
 			continue
 		}
 		go feed(in, cmd)
+		backend = p[0]
 		return nil
 	}
 	return errors.New("no sound player found (pw-cat, paplay or aplay)")

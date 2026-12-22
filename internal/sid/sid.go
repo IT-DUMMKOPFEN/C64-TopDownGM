@@ -1,8 +1,11 @@
 // Package sid is a small SID (MOS 6581/8580) for listening to sound effects and music in the program:
 // three voices with triangle, saw, pulse and noise (combined waveforms as AND), ring modulation, sync,
-// the ADSR envelope and the master volume. The filter is not emulated. Register writes are applied in
+// the ADSR envelope, the filter (low, band and high pass with resonance, as a state variable filter
+// with a linear cutoff like the 8580) and the master volume. Register writes are applied in
 // order, so a gate switched off and on again in the same frame restarts the envelope as on a C64.
 package sid
+
+import "math"
 
 const (
 	clockPAL = 985248
@@ -27,6 +30,12 @@ type voice struct {
 type Chip struct {
 	v   [3]voice
 	vol byte
+	// filter
+	fc     int  // 11 bit cutoff
+	res    byte // 0..15
+	route  byte // voices through the filter (bits 0..2)
+	mode   byte // bit 0 low, 1 band, 2 high pass; bit 3: voice 3 off
+	lp, bp float64
 	// Regs: the last values written ($D400 + n)
 	Regs [32]byte
 }
@@ -49,8 +58,16 @@ func (c *Chip) Write(reg, val byte) {
 	reg &= 0x1F
 	c.Regs[reg] = val
 	if reg >= 21 {
-		if reg == 0x18 {
+		switch reg {
+		case 0x15:
+			c.fc = c.fc&0x7F8 | int(val&7)
+		case 0x16:
+			c.fc = c.fc&7 | int(val)<<3
+		case 0x17:
+			c.res, c.route = val>>4, val&7
+		case 0x18:
 			c.vol = val & 15
+			c.mode = val >> 4
 		}
 		return
 	}
@@ -89,6 +106,10 @@ func (c *Chip) Render(out []int16) {
 	for i := range c.v {
 		inc[i] = uint32(float64(c.v[i].freq) * step)
 	}
+	// the filter: cutoff about 30 Hz … 12 kHz, resonance as less damping
+	fcHz := 30 + float64(c.fc)*5.8
+	f := 2 * math.Sin(math.Pi*math.Min(fcHz, Rate/4)/Rate)
+	damp := 1.4 - float64(c.res)*0.08
 	for n := range out {
 		// phase accumulators (sync looks at the msb of the voice before)
 		for i := range c.v {
@@ -112,7 +133,7 @@ func (c *Chip) Render(out []int16) {
 				v.acc = 0
 			}
 		}
-		mix := 0.0
+		mix, fin := 0.0, 0.0
 		for i := range c.v {
 			v := &c.v[i]
 			c.envelope(v)
@@ -120,7 +141,28 @@ func (c *Chip) Render(out []int16) {
 			if w < 0 {
 				continue
 			}
-			mix += (float64(w) - 2048) * v.env
+			o := (float64(w) - 2048) * v.env
+			switch {
+			case c.route&(1<<uint(i)) != 0:
+				fin += o
+			case i == 2 && c.mode&8 != 0: // voice 3 off (unless filtered)
+			default:
+				mix += o
+			}
+		}
+		if c.route != 0 {
+			hp := fin - c.lp - damp*c.bp
+			c.bp += f * hp
+			c.lp += f * c.bp
+			if c.mode&1 != 0 {
+				mix += c.lp
+			}
+			if c.mode&2 != 0 {
+				mix += c.bp
+			}
+			if c.mode&4 != 0 {
+				mix += hp
+			}
 		}
 		s := mix * float64(c.vol) / 15 * 5
 		if s > 32767 {

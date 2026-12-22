@@ -5,6 +5,56 @@ A top view game maker for the Commodore 64 (test version)
 for Windows 11, macOS (Apple silicon) and Linux.
 
 
+Version 0.6
+-----------
+
+New in the game (engine)
+- Coloured keys (red, blue, yellow) and locked doors: a door of a
+  colour pushes the player back unless he carries its key; the key is
+  used up. Enemies and shots never pass. HUD field "Keys".
+- Switches and gates (number 1-16): a switch opens all gates with its
+  number, also in other rooms.
+- Save points: after losing a life the player starts at the last save
+  point he walked over.
+- Enemy behaviour "Patrol left / right" and "Patrol up / down".
+- Shot patterns for enemy types: at the player, spread of three,
+  cross +, cross x. Up to 6 enemy shots at a time.
+- Bosses: with half of their hits left they walk twice as fast and
+  shoot more often.
+- Questions in dialogs: a last line that starts with "?" asks YES / NO;
+  only YES counts the story point.
+- Animated characters (1-8 frames, speed per character), set in the map
+  editor.
+- A tune per room (sub-tune of the SID file), in the room overview.
+- High score list (5 entries) after the game, optional.
+
+New in the editor
+- Templates for a new game: Empty, Adventure, Action, Labyrinth - with
+  the graphics of the tutorial, in the chosen mode and HUD position.
+- Check before the export (also Game -> Check the game, Shift+F7):
+  lists problems (no start 1, no goal that wins, rooms that cannot be
+  reached, story gaps, locks without keys, gates without switches, too
+  many enemies or actions, memory almost full); a click shows the
+  place on the map.
+- Room overview (F4): thumbnails of all rooms, show, test from a room,
+  copy / paste / swap rooms, tune of the room.
+- Test from the room under the mouse (Shift+F5), test without damage,
+  W in the test shows walls, deadly cells, doors, gates and locks.
+- Map editor: auto tiles (tool 9, 16 characters with edges), the
+  actions of the game over the map (A), animated characters.
+- All editors stay in step with the game: sprites and map changes show
+  in the game editor at once.
+- Automatic backup every 2 minutes (File -> Open the automatic
+  backup), .bak file when saving, File -> Recently opened.
+- Help -> Test the sound: plays three effects and names the sound
+  output.
+- The built-in SID now has its filter (low, band, high pass,
+  resonance), so tunes sound as on the C64.
+- Tutorial: steps for the room overview, the test from a room and the
+  map editor.
+- Help and German translation for all new functions.
+
+
 Version 0.5
 -----------
 

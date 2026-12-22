@@ -119,6 +119,31 @@ func (a *App) gameLeft(x, y, w int) int {
 			y = a.panelText(x, y, w, "Gives energy and vanishes (the character that replaces it: right, “Pickups and doors”).", true)
 		case game.ActLife:
 			y = a.panelText(x, y, w, "Gives a life and vanishes.", true)
+		case game.ActKey, game.ActLock:
+			m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 110, H: 22}, "Colour", th.Text)
+			for c := 1; c <= 3; c++ {
+				r := gfx.Rect{X: x + 112 + (c-1)*((w-112)/3), Y: y, W: (w-112)/3 - 4, H: 22}
+				if u.ButtonEx("ge_key"+itoa(c), r, game.KeyNames[c], target.N == c, true) && target.N != c {
+					if target != &e.tpl {
+						e.push()
+					}
+					target.N = c
+				}
+			}
+			y += 28
+			if kind == game.ActKey {
+				y = a.panelText(x, y, w, "Picked up it opens one locked door of its colour (it is used up). It is replaced by the character of extra energy.", true)
+			} else {
+				y = a.panelText(x, y, w, "A door that pushes the player back – unless he has a key of its colour. Enemies and shots cannot pass it.", true)
+			}
+		case game.ActSwitch:
+			num("Number", &target.N, 1, game.MaxSwitch, "Opens all gates with this number")
+			y = a.panelText(x, y, w, "Walking onto it opens all gates with its number – also in other rooms.", true)
+		case game.ActGate:
+			num("Switch", &target.N, 1, game.MaxSwitch, "The switch that opens it")
+			y = a.panelText(x, y, w, "A wall until its switch is touched; then the door character.", true)
+		case game.ActCheck:
+			y = a.panelText(x, y, w, "After losing a life the player starts at the last save point he walked over.", true)
 		}
 		if target != &e.tpl {
 			if u.Button("ge_delsel", gfx.Rect{X: x, Y: y, W: w, H: 22}, "Remove the action") {
@@ -315,6 +340,12 @@ func (a *App) gameRight(x, y, w int) int {
 		p.Lives = spin("ge_lives", "Lives", p.Lives, 1, 99)
 		p.Energy = spin("ge_energy", "Energy", p.Energy, 1, 255)
 		p.EnergyAmount = spin("ge_eamt", "Extra energy", p.EnergyAmount, 1, 255)
+		if v := u.Checkbox("ge_hisc", gfx.Rect{X: x, Y: y, W: w, H: 20}, "High score list", p.Highscores); v != p.Highscores {
+			e.push()
+			p.Highscores = v
+		}
+		u.Tip("ge_hisc", gfx.Rect{X: x, Y: y, W: w, H: 20}, "List of the 5 best scores after a game")
+		y += 24
 		y = a.panelText(x, y, w, "Border and background:", true)
 		y += a.toolPalette("ge_border", x, y, w, int(p.Border), func(v int) { e.push(); p.Border = byte(v) }) + 2
 		y += a.toolPalette("ge_bg", x, y, w, int(p.BG), func(v int) { e.push(); p.BG = byte(v) }) + 6
@@ -603,6 +634,21 @@ func (a *App) gameFigure(x, y, w int) int {
 		if v := u.Checkbox("ge_fshoot", gfx.Rect{X: x, Y: y, W: w, H: 20}, "Shoots at the player", ac.Shoots); v != ac.Shoots {
 			e.push()
 			ac.Shoots = v
+		}
+		y += 24
+		if ac.Shoots {
+			m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 120, H: 22}, "Shots", th.Text)
+			r := gfx.Rect{X: x + 122, Y: y, W: w - 122, H: 22}
+			if u.Button("ge_fpat", r, game.ShotNames[clampI(ac.Shots, 0, game.ShotKinds-1)]) {
+				e.push()
+				ac.Shots = (ac.Shots + 1) % game.ShotKinds
+			}
+			u.Tip("ge_fpat", r, "Click for the next pattern: at the player, a spread of three, a cross + or a cross ×")
+			y += 26
+		}
+		if v := u.Checkbox("ge_fboss", gfx.Rect{X: x, Y: y, W: w, H: 20}, "Boss: with half its hits left twice as fast and shoots more", ac.Boss); v != ac.Boss {
+			e.push()
+			ac.Boss = v
 		}
 		y += 24
 	}

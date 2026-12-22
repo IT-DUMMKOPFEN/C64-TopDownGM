@@ -156,3 +156,19 @@ func (a *App) tutWalkSound() {
 	e.p.Sounds[game.SndWalk] = e.p.AddSound(s)
 	e.sgKind, e.sgSound, e.sgHave, e.sgEvent = game.GenWalk, s, true, game.SndWalk
 }
+
+// soundCheck (Help → Test the sound): plays three effects one after the other and says which
+// sound output is used.
+func (a *App) soundCheck() {
+	if !audio.Available() {
+		a.host.Info(AppName, T("No sound output found:")+"\n\n"+audio.Error().Error())
+		return
+	}
+	var pcm []int16
+	for _, i := range []int{0, 2, 6} {
+		pcm = append(pcm, game.SoundPCM(game.SoundLibrary[i])...)
+		pcm = append(pcm, make([]int16, 4000)...)
+	}
+	audio.Play(pcm)
+	a.setStatus(fmt.Sprintf(T("Sound test: three effects through %s – do you hear them?"), audio.Backend()))
+}

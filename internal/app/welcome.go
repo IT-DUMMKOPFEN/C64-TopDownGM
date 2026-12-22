@@ -81,11 +81,12 @@ type newGameDialog struct {
 	multi   bool
 	pos     int
 	rx, ry  int
+	tpl     int
 	initted bool
 }
 
 func (d *newGameDialog) Title() string          { return "New game" }
-func (d *newGameDialog) Size(a *App) (int, int) { return 600, 396 }
+func (d *newGameDialog) Size(a *App) (int, int) { return 600, 470 }
 func (d *newGameDialog) Draw(a *App, r gfx.Rect) {
 	u := &a.ui
 	m := a.img
@@ -133,11 +134,27 @@ func (d *newGameDialog) Draw(a *App, r gfx.Rect) {
 	d.ry = u.Spinner("ng_ry", gfx.Rect{X: x + hw + 90, Y: y, W: hw - 82, H: 24}, d.ry, 1, maxRoomsDown, 1, "")
 	y += 30
 	y = a.panelText(x, y, w, fmt.Sprintf(T("A room is %d × %d characters (the screen beside the HUD); the map has %d × %d characters. The map editor (F9) can add or remove rooms later."), fw, fh, d.rx*fw, d.ry*fh), true)
+	y += 8
+	m.TextL(font.UIB, gfx.Rect{X: x, Y: y, W: w, H: 20}, T("Template"), th.Text)
+	y += 22
+	tw := (w - 12) / 4
+	for t := 0; t < tplCount; t++ {
+		br := gfx.Rect{X: x + t*(tw+4), Y: y, W: tw, H: 28}
+		if u.ButtonEx("ng_tpl"+itoa(t), br, tplNames[t], d.tpl == t, true) {
+			d.tpl = t
+		}
+		u.Tip("ng_tpl"+itoa(t), br, tplTips[t])
+	}
+	y += 34
+	y = a.panelText(x, y, w, tplTips[d.tpl], true)
 	by := r.Bottom() - 34
 	if u.ButtonEx("ng_ok", gfx.Rect{X: r.Right() - 340, Y: by, W: 170, H: 30}, "Make the game", true, true) {
 		a.closeModal(false)
-		mc, pos, rx, ry := d.multi, d.pos, d.rx, d.ry
-		a.later(func() { a.gameNewGame(mc, pos, rx, ry) })
+		mc, pos, rx, ry, tpl := d.multi, d.pos, d.rx, d.ry, d.tpl
+		a.later(func() {
+			a.gameNewGame(mc, pos, rx, ry)
+			a.gameApplyTemplate(tpl)
+		})
 	}
 	cr := gfx.Rect{X: r.Right() - 160, Y: by, W: 160, H: 30}
 	if d.start {

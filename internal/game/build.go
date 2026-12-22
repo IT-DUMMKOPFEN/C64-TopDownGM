@@ -156,6 +156,16 @@ func (p *Project) Source() (string, *Report, error) {
 	}
 	fox, foy := FieldOrigin(p.HUD.Pos)
 	hw, hh := HUDSize(p.HUD.Pos)
+	song0, hiscores := 0, 0
+	if sid != nil {
+		song0 = clamp(p.SIDSong, 1, max(1, sid.Songs)) - 1
+		if p.SIDSong == 0 {
+			song0 = max(0, sid.StartSong-1)
+		}
+	}
+	if p.Highscores {
+		hiscores = 1
+	}
 	d16map := 0x08
 	if p.Map.Multi {
 		d16map = 0x18
@@ -171,6 +181,9 @@ func (p *Project) Source() (string, *Report, error) {
 		{"ACTSTART", ActStart}, {"ACTGOAL", ActGoal}, {"ACTENEMY", ActEnemy}, {"ACTSTORY", ActStory}, {"ACTDOOR", ActDoor},
 		{"ACTENERGY", ActEnergy}, {"ACTLIFE", ActLife}, {"ACTWALL", ActWall}, {"ACTDEATH", ActDeath},
 		{"AICHASE", AIChase}, {"AIRANDOM", AIRandom}, {"AIWAIT", AIWait}, {"AIFLEE", AIFlee}, {"AISTORY", AIStory},
+		{"AIPATROLH", AIPatrolH}, {"AIPATROLV", AIPatrolV},
+		{"ACTKEY", ActKey}, {"ACTLOCK", ActLock}, {"ACTSWITCH", ActSwitch}, {"ACTGATE", ActGate}, {"ACTCHECK", ActCheck},
+		{"SONG0", song0}, {"HISCORES", hiscores}, {"GOD", map[bool]int{false: 0, true: 1}[p.God]}, {"ANIMS", len(g.anims())},
 		{"BORDER", int(p.Border & 15)}, {"BG", int(p.BG & 15)}, {"SPRMC1", int(p.SprMC1 & 15)}, {"SPRMC2", int(p.SprMC2 & 15)},
 		{"D16MAP", d16map}, {"MC1", int(p.Map.MC1 & 15)}, {"MC2", int(p.Map.MC2 & 15)},
 		{"BLANKSYS", 0x20}, {"HUDCELLS", hw * hh},
@@ -215,11 +228,13 @@ func (p *Project) Source() (string, *Report, error) {
 		w("BAR0     = %d", g.glyph0+10)
 		w("HEART    = %d", g.glyph0+19)
 		w("HBLANK   = %d", g.glyph0+20)
+		w("KEYCH    = %d", g.glyph0+21)
 	} else {
 		w("DIG0     = $30")
 		w("BAR0     = $f0")
 		w("HEART    = $f9")
 		w("HBLANK   = $20")
+		w("KEYCH    = $fa")
 	}
 	src := engineAsm
 	src = strings.Replace(src, "SPLITS\n", g.splits(), 1)
@@ -228,11 +243,7 @@ func (p *Project) Source() (string, *Report, error) {
 	sb.WriteString(sfxAsm)
 	sb.WriteString(g.hudCode())
 	if sid != nil {
-		song := clamp(p.SIDSong, 1, max(1, sid.Songs)) - 1
-		if p.SIDSong == 0 {
-			song = max(0, sid.StartSong-1)
-		}
-		w("musinit lda #%d\n        jmp $%04x\nmusplay jmp $%04x", song, sid.Init, sid.Play)
+		w("musinit lda cursong\n        php\n        sei\n        jsr $%04x\n        plp\n        rts\nmusplay jmp $%04x", sid.Init, sid.Play)
 	} else {
 		w("musinit rts\nmusplay rts")
 	}
@@ -294,7 +305,7 @@ func (g *gen) charset() error {
 	sort.Slice(g.chars, func(i, j int) bool { return g.chars[i] < g.chars[j] })
 	limit := 256
 	if p.HUD.Pos >= HUDRight {
-		limit = 256 - 21
+		limit = 256 - 22
 	}
 	if len(g.chars) > limit {
 		return fmt.Errorf("the map uses %d different characters; the game has room for %d", len(g.chars), limit)
@@ -326,8 +337,11 @@ func sysCharset() []byte {
 		}
 	}
 	copy(cs[0xf9*8:], heartGlyph[:])
+	copy(cs[0xfa*8:], keyGlyph[:])
 	return cs
 }
+
+var keyGlyph = [8]byte{0x30, 0x48, 0x48, 0x30, 0x10, 0x18, 0x10, 0x18}
 
 var heartGlyph = [8]byte{0x00, 0x66, 0xff, 0xff, 0xff, 0x7e, 0x3c, 0x18}
 
@@ -346,6 +360,7 @@ func (g *gen) mapCharset() []byte {
 			copy(cs[(g.glyph0+10+v)*8:], sys[(0xf0+v)*8:(0xf1+v)*8])
 		}
 		copy(cs[(g.glyph0+19)*8:], heartGlyph[:])
+		copy(cs[(g.glyph0+21)*8:], keyGlyph[:])
 	}
 	return cs
 }

@@ -115,6 +115,7 @@ func (a *App) mapMenus() []*Menu {
 			check("Character grid", "G", func() bool { return e.grid }, func() { e.grid = !e.grid }),
 			check("Block grid", "", func() bool { return e.blockGrid }, func() { e.blockGrid = !e.blockGrid }),
 			check("Rooms of the game", "", func() bool { return e.roomGrid }, func() { e.roomGrid = !e.roomGrid }),
+			check("Actions of the game", "A", func() bool { return e.showActs }, func() { e.showActs = !e.showActs }),
 			sep(),
 			item("Zoom in", "+", func() { e.setZoom(e.zoom+1, e.canvas.X+e.canvas.W/2, e.canvas.Y+e.canvas.H/2) }),
 			item("Zoom out", "−", func() { e.setZoom(e.zoom-1, e.canvas.X+e.canvas.W/2, e.canvas.Y+e.canvas.H/2) }),
@@ -246,6 +247,9 @@ func (a *App) mapRight(x, y, w int) int {
 	}
 	if y, open = a.edSection("mp.Preview", "Room with HUD", y, 0); open {
 		y = a.mapRoomPreview(x, y, w)
+	}
+	if y, open = a.edSection("mp.Auto", "Auto tiles", y, 0); open {
+		y = a.mapAutoSection(x, y, w)
 	}
 	if y, open = a.edSection("mp.Blocks", "Blocks", y, 0); open {
 		m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 90, H: 22}, "Size", th.Text)
@@ -693,4 +697,34 @@ func mapHex(p *charmap.Project, c int) string {
 		return fmt.Sprintf("%03X", c)
 	}
 	return fmt.Sprintf("%02X", c)
+}
+
+// mapAutoSection: the group of 16 characters of the auto-tile tool.
+func (a *App) mapAutoSection(x, y, w int) int {
+	e := a.mp
+	u := &a.ui
+	m := a.img
+	p := e.p
+	y = a.panelText(x, y, w, "Choose the first of 16 characters in a row: character base + n has edges where its neighbours do not belong to the group (n = up 1 + right 2 + down 4 + left 8). Then paint with the auto-tile tool (9).", true)
+	if u.Button("mp_autobase", gfx.Rect{X: x, Y: y, W: w, H: 24}, fmt.Sprintf(T("The character $%s as base"), mapHex(p, int(e.ch)))) {
+		if int(e.ch)+16 <= p.N() {
+			e.autoBase = int(e.ch)
+			e.tool = mapAuto
+		} else {
+			a.setStatus(T("There are not 16 characters from this one on"))
+		}
+	}
+	y += 30
+	if e.autoBase >= 0 && e.autoBase+16 <= p.N() {
+		s := clampI((w-8)/(4*10), 1, 3)
+		cell := 8*s + 6
+		for n := 0; n < 16; n++ {
+			cx, cy := x+(n%4)*cell, y+(n/4)*cell
+			m.Fill(gfx.Rect{X: cx, Y: cy, W: 8 * s, H: 8 * s}, a.pal.Colors[p.BG&15])
+			a.mapGlyph(cx, cy, s, uint16(e.autoBase+n))
+		}
+		ty := a.panelText(x+4*cell+6, y, w-4*cell-6, fmt.Sprintf(T("$%s–$%s: none, up, right, up+right, down … (all four)"), mapHex(p, e.autoBase), mapHex(p, e.autoBase+15)), true)
+		y = max(ty, y+4*cell)
+	}
+	return y + 6
 }

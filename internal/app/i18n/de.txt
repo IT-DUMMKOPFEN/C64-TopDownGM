@@ -943,3 +943,103 @@
 3211	Karte des Spiels
 3212	der Raum unter der Maus
 3213	%d× benutzt
+3214	Raumübersicht (F4)
+3215	Die automatische Sicherung öffnen
+3216	Raumübersicht …
+3217	Das Spiel prüfen …
+3218	Test ab diesem Raum
+3219	Test ohne Schaden
+3220	Wände und tödliche Zellen im Test zeigen
+3221	Den Ton testen
+3222	Farbe
+3223	Aufgehoben öffnet er eine verschlossene Tür seiner Farbe (er wird verbraucht). An seiner Stelle erscheint das Zeichen der Extra-Energie.
+3224	Eine Tür, die den Spieler zurückschiebt – außer er hat einen Schlüssel ihrer Farbe. Gegner und Schüsse kommen nicht durch.
+3225	Öffnet alle Tore mit dieser Nummer
+3226	Wer darauf tritt, öffnet alle Tore mit seiner Nummer – auch in anderen Räumen.
+3227	Schalter
+3228	Der Schalter, der es öffnet
+3229	Eine Wand, bis sein Schalter berührt wird; dann das Tür-Zeichen.
+3230	Nach einem verlorenen Leben startet der Spieler am letzten Speicherpunkt, über den er gelaufen ist.
+3231	Liste der 5 besten Punktzahlen nach einem Spiel
+3232	Schüsse
+3233	Klick für das nächste Muster: auf den Spieler, ein Fächer aus drei, ein Kreuz + oder ein Kreuz ×
+3234	Boss: ab der Hälfte seiner Treffer doppelt so schnell und schießt öfter
+3235	Keine Tonausgabe gefunden:
+3236	Tontest: drei Effekte über %s – hörst du sie?
+3237	Auto-Kacheln
+3238	Wege, Wasser und Mauern, die ihre Ecken und Ränder selbst setzen: 16 Zeichen ab der Basis (9)
+3239	Ein Bild der Animation von Zeichen $%02X.
+3240	Bilder: dieses Zeichen und die folgenden im Satz (1 = keine Animation)
+3241	Takte pro Bild
+3242	Wie lange jedes Bild zu sehen ist (50 = eine Sekunde)
+3243	Bilder $%02X–$%02X
+3244	Aktionen des Spiels
+3245	Wähle das erste von 16 Zeichen in Folge: Zeichen Basis + n hat Ränder, wo seine Nachbarn nicht zur Gruppe gehören (n = oben 1 + rechts 2 + unten 4 + links 8). Dann male mit dem Auto-Kachel-Werkzeug (9).
+3246	Das Zeichen $%s als Basis
+3247	Ab diesem Zeichen gibt es keine 16 Zeichen mehr
+3248	$%s–$%s: keiner, oben, rechts, oben+rechts, unten … (alle vier)
+3249	Vorlage
+3250	Schlüssel
+3251	Verschlossene Tür
+3252	Tor
+3253	Speicherpunkt
+3254	Patrouille links / rechts
+3255	Patrouille hoch / runter
+3256	Auf den Spieler
+3257	Fächer aus drei
+3258	Kreuz +
+3259	Kreuz ×
+3260	Schlüssel
+3261	Zuletzt geöffnet
+3262	Automatische Sicherung geschrieben (Datei → Die automatische Sicherung öffnen)
+3263	Die automatische Sicherung ist offen – speichere sie, um sie zu behalten
+3264	Das Spiel prüfen
+3265	Keine Probleme gefunden: Das Spiel ist fertig.
+3266	%d Probleme, davon %d ernst. Klicke ein Problem mit Ort an, um ihn auf der Karte zu zeigen.
+3267	Trotzdem exportieren
+3268	Exportiert das Spiel mit den Warnungen (ernste Probleme müssen vorher behoben sein)
+3269	Räume %d und %d getauscht
+3270	Melodie des Raums
+3271	Melodie behalten
+3272	Melodie %d
+3273	Die Melodie (Sub-Tune der SID-Datei), die startet, wenn der Spieler den Raum betritt; „behalten“ lässt die laufende Melodie
+3274	Auf der Karte zeigen
+3275	Zeigt diesen Raum in der Kartenansicht (auch: Doppelklick)
+3276	Test ab hier
+3277	Startet den Spieltest in diesem Raum (Umschalt+F5)
+3278	Merkt sich diesen Raum
+3279	Raum %d,%d kopiert
+3280	Hier einfügen
+3281	Legt den kopierten Raum über diesen: Zeichen, Aktionen (ohne Starts und Ziele), Ränder, Melodie
+3282	Raum %d,%d eingefügt
+3283	Tauschen mit …
+3284	Klicke einen Raum …
+3285	Tauscht diesen Raum mit dem nächsten Raum, den du anklickst
+3286	Spieltest ab einem Raum
+3287	Cursortasten = Joystick · Strg oder Enter = Feuer · W = Wände und tödliche Zellen · M = Ton · Esc schließt
+3288	Test ab Raum %d,%d – drücke Feuer im Titel
+3289	Leer
+3290	Abenteuer
+3291	Action
+3292	Labyrinth
+3293	Eine leere Karte, keine Figuren – alles von Anfang an
+3294	Wie Zelda: ein Dorfraum, Figuren, die laufen und jagen, eine Story-Figur, ein Schlüssel und eine verschlossene Tür
+3295	Wie Gauntlet: viele Gegner, die in Mustern schießen, ein Boss, Extra-Energie
+3296	Mauern und Tore: kein Schießen, patrouillierende Wächter, Schalter, Schlüssel und Speicherpunkte
+3297	Es gibt keinen Start 1: Das Spiel weiß nicht, wo es beginnt.
+3298	Kein Ziel beendet das Spiel (ein Ziel, das zu Start 0 führt): Das Spiel kann nicht gewonnen werden.
+3299	Ziel %d führt zu Start %d, den es nicht gibt.
+3300	Start %d führt zurück zu Ziel %d, das es nicht gibt.
+3301	Raum %d,%d ist nicht erreichbar (geschlossene Ränder, kein Ziel führt dorthin).
+3302	Der Spieler hat keine Sprites: Eine fertige Form wird benutzt.
+3303	Gegnertyp %d hat keine Sprites: Eine fertige Form wird benutzt.
+3304	Story-Punkt %d wird nie erreicht: Story-Punkt %d fehlt.
+3305	Story-Punkt %d hat keinen Dialog.
+3306	Eine Tür öffnet sich bei Story-Punkt %d, den es nicht gibt.
+3307	Eine verschlossene Tür (%s) hat keinen Schlüssel ihrer Farbe.
+3308	Tor %d hat keinen Schalter.
+3309	Raum %d,%d hat %d Gegner; nur 6 erscheinen.
+3310	Raum %d,%d hat %d Aktionen; nur %d wirken.
+3311	Das Spiel kann nicht gebaut werden: %s
+3312	Der Speicher ist fast voll: %d Bytes frei.
+3313	Highscore-Liste

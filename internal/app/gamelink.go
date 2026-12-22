@@ -79,8 +79,15 @@ func (a *App) edCloseLabel(label string) string {
 // edClosed: an editor has been closed; give linked data back, tell where we are.
 func (a *App) edClosed(k int) {
 	if a.gameLinked(k) {
-		live := k == linkChars && a.ge.liveFnt
-		a.ge.liveFnt = false
+		live := (k == linkChars && a.ge.liveFnt) || (k == linkSprites && a.ge.liveSpr) || (k == linkMap && a.ge.liveMap)
+		switch k {
+		case linkChars:
+			a.ge.liveFnt = false
+		case linkSprites:
+			a.ge.liveSpr = false
+		case linkMap:
+			a.ge.liveMap = false
+		}
 		if a.gameLinkBack(k) || live {
 			a.setStatus(T("Changes taken into the game (undo: Ctrl+Z)"))
 		} else {
@@ -130,11 +137,20 @@ func (a *App) edSaveGame(k int) {
 // gameLiveChars: the linked character editor gives its characters to the game after every change
 // (when the mouse is up), so the map shows them however one goes back.
 func (a *App) gameLiveChars() {
-	if !a.gameLinked(linkChars) || a.fnt.drawing || a.in.Down[0] || a.in.Down[1] {
+	if a.in.Down[0] || a.in.Down[1] {
 		return
 	}
-	if a.gameLinkBack(linkChars) {
+	if a.gameLinked(linkChars) && !a.fnt.drawing && a.gameLinkBack(linkChars) {
 		a.ge.liveFnt = true
+	}
+	if a.gameLinked(linkSprites) && a.spr.open && a.gameLinkBack(linkSprites) {
+		a.ge.liveSpr = true
+	}
+	if a.gameLinked(linkMap) && a.mp.open && a.mp.changes != a.mp.synced {
+		a.mp.synced = a.mp.changes
+		if a.gameSetMap(a.mp.p) {
+			a.ge.liveMap = true
+		}
 	}
 }
 
@@ -379,7 +395,7 @@ func (a *App) gameEditMap() {
 	a.menuOpen = -1
 	fw, fh := game.FieldSize(e.p.HUD.Pos)
 	if a.mp == nil {
-		a.mp = &mapEditor{zoom: 2, snap: true, blockGrid: true, roomGrid: true, version: 9, preview: -1}
+		a.mp = &mapEditor{zoom: 2, snap: true, blockGrid: true, roomGrid: true, showActs: true, autoBase: -1, version: 9, preview: -1}
 	}
 	m := a.mp
 	m.p = e.p.Map.Clone()
@@ -393,6 +409,7 @@ func (a *App) gameEditMap() {
 	m.setChar(int(m.ch))
 	m.sx, m.sy = e.sx, e.sy
 	m.open, m.dirty = true, false
+	m.changes, m.synced = 0, 0
 	e.linkMap = true
 	a.setStatus(T("Map editor: the map of the game – go back to take the changes into the game"))
 }

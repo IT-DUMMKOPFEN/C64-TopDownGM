@@ -63,6 +63,7 @@ func start() error {
 	if st := aqStart(queueRef, 0); st != 0 {
 		return errors.New("AudioQueueStart failed")
 	}
+	backend = "Core Audio"
 	return nil
 }
 

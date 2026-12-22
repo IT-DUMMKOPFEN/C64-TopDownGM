@@ -86,7 +86,9 @@ type gameEditor struct {
 	linkSpr, linkFnt, linkPet bool
 	linkMap                   bool
 	liveFnt                   bool // changes of the linked character editor already taken over
-	tests, exports            int  // games tested and exported (for the tutorial)
+	liveSpr, liveMap          bool // … of the sprite editor, of the map editor
+	autosaved                 time.Time
+	tests, exports            int // games tested and exported (for the tutorial)
 }
 
 func (a *App) openGameEditor() {
@@ -219,6 +221,7 @@ func (a *App) gameToolBtns() []toolBtn {
 		edToolBtn("ge_chred", "cellswap", "Character editor: characters of the map (F7)", nil, func() { a.later(a.gameEditChars) }),
 		edToolBtn("ge_peted", "charonly", "PETSCII editor: HUD of the game (F8)", nil, func() { a.later(a.gameEditHUD) }),
 		edToolBtn("ge_maped", "stamp", "Map editor: the map of the game (F9)", nil, func() { a.later(a.gameEditMap) }),
+		edToolBtn("ge_rooms", "grid", "Room overview (F4)", nil, func() { a.later(a.openRooms) }),
 		toolBtn{},
 		edToolBtn("ge_play", "play", "Test the game in the C64 (F5)", nil, func() { a.later(a.gameTest) }),
 		edToolBtn("ge_help", "help", "Help (F1)", nil, func() { a.openHelp("start") }))
@@ -228,9 +231,10 @@ func (a *App) gameToolBtns() []toolBtn {
 func (a *App) gameMenus() []*Menu {
 	e := a.ge
 	return []*Menu{
-		{Title: "File", Items: []MenuItem{
+		{Title: "File", Items: append(append([]MenuItem{
 			item("New game", "", func() { a.later(a.gameNew) }),
 			item("Open game …", "Ctrl+O", func() { a.later(a.gameOpen) }),
+			{Label: "Open the automatic backup", Action: func() { a.later(a.gameOpenAutosave) }, Enabled: hasAutosave},
 			item("Open the example game", "", func() {
 				a.later(func() {
 					if a.gameAskSave() {
@@ -240,6 +244,7 @@ func (a *App) gameMenus() []*Menu {
 					}
 				})
 			}),
+			sep()}, a.recentItems()...), []MenuItem{
 			item("Save", "Ctrl+S", func() { a.later(func() { a.gameSave(false) }) }),
 			item("Save as …", "", func() { a.later(func() { a.gameSave(true) }) }),
 			sep(),
@@ -251,7 +256,7 @@ func (a *App) gameMenus() []*Menu {
 			item("Export the ACME source (.asm) …", "", func() { a.later(func() { a.gameExport("asm") }) }),
 			sep(),
 			item(gameCloseLabel(), "", func() { a.later(a.closeGameEditor) }),
-		}},
+		}...)},
 		{Title: "Edit", Items: []MenuItem{
 			item("Undo", "Ctrl+Z", e.doUndo),
 			item("Redo", "Ctrl+Y", e.doRedo),
@@ -262,10 +267,16 @@ func (a *App) gameMenus() []*Menu {
 			check("Map and actions", "F2", func() bool { return e.view == 0 }, func() { e.view = 0 }),
 			check("Screen with HUD", "F3", func() bool { return e.view == 1 }, func() { e.view = 1 }),
 			sep(),
+			item("Room overview …", "F4", func() { a.later(a.openRooms) }),
+			sep(),
 			item("Zoom in", "+", func() { e.zoom = min(8, e.zoom+1) }),
 			item("Zoom out", "−", func() { e.zoom = max(1, e.zoom-1) }),
 			sep(),
 			item("Test the game", "F5", func() { a.later(a.gameTest) }),
+			item("Check the game …", "Shift+F7", func() { a.later(func() { a.gameCheck("") }) }),
+			item("Test from this room", "Shift+F5", func() { a.later(func() { a.gameTestFrom(-1) }) }),
+			check("Test without damage", "", func() bool { return a.set.TestGod }, func() { a.set.TestGod = !a.set.TestGod; a.saveSettings() }),
+			check("Show walls and deadly cells in the test", "W", func() bool { return a.set.TestWalls }, func() { a.set.TestWalls = !a.set.TestWalls; a.saveSettings() }),
 		}},
 		{Title: "Tools", Items: []MenuItem{
 			item("Sprite editor: sprites of the game …", "F6", func() { a.later(a.gameEditSprites) }),
@@ -277,6 +288,7 @@ func (a *App) gameMenus() []*Menu {
 			item("Help", "F1", func() { a.openHelp("start") }),
 			item("Tutorial: make a game step by step …", "", func() { a.later(a.startTutorial) }),
 			item("Tutorial from the beginning: hires game", "", func() { a.later(func() { a.startTutorialMode(false, true) }) }),
+			item("Test the sound", "", func() { a.later(a.soundCheck) }),
 			item("Tutorial from the beginning: multicolor game", "", func() { a.later(func() { a.startTutorialMode(true, true) }) }),
 			sep(),
 			item("Keyboard shortcuts", "", func() { a.openHelp("keys") }),
@@ -327,14 +339,20 @@ func (a *App) gameKeys() {
 		case k.Key == KeyF3:
 			e.view = 1
 			e.tool = geHUDChar
+		case k.Key == KeyF5 && k.Mods.Shift:
+			a.later(func() { a.gameTestFrom(-1) })
 		case k.Key == KeyF5:
 			a.later(a.gameTest)
 		case k.Key == KeyF6:
 			a.later(a.gameEditSprites)
+		case k.Key == KeyF7 && k.Mods.Shift:
+			a.later(func() { a.gameCheck("") })
 		case k.Key == KeyF7:
 			a.later(a.gameEditChars)
 		case k.Key == KeyF9:
 			a.later(a.gameEditMap)
+		case k.Key == KeyF4:
+			a.later(a.openRooms)
 		case k.Key == KeyF8:
 			a.later(a.gameEditHUD)
 		case !m.Ctrl && k.Key >= '1' && k.Key <= '5' && e.view == 0:
@@ -369,13 +387,20 @@ func gameActionLabel(ac *game.Action) string {
 	case game.ActDoor:
 		s += fmt.Sprintf(T(" (open from story point %d)"), ac.N)
 	case game.ActEnemy:
-		s += fmt.Sprintf(" %d · %s", ac.Enemy+1, T(game.AINames[ac.AI]))
+		s += fmt.Sprintf(" %d · %s", ac.Enemy+1, T(game.AINames[clampI(ac.AI, 0, game.AIs-1)]))
+	case game.ActKey, game.ActLock:
+		s += " · " + T(game.KeyNames[clampI(ac.N, 1, 3)])
+	case game.ActSwitch, game.ActGate:
+		s += fmt.Sprintf(" %d", ac.N)
 	}
 	return s
 }
 
-var gameActColors = [game.ActKinds]uint32{0, 0x9090A0, 0xFF3030, 0x30E030, 0xFFD020, 0xFF60FF, 0x40C0FF, 0xB07030, 0x40FFB0, 0xFF9090}
-var gameActLetters = [game.ActKinds]string{"", "W", "X", "S", "G", "E", "*", "D", "+", "L"}
+var gameActColors = [game.ActKinds]uint32{0, 0x9090A0, 0xFF3030, 0x30E030, 0xFFD020, 0xFF60FF, 0x40C0FF, 0xB07030, 0x40FFB0, 0xFF9090, 0xFFE060, 0xC08040, 0x60A0FF, 0x8080FF, 0x60FFFF}
+var gameActLetters = [game.ActKinds]string{"", "W", "X", "S", "G", "E", "*", "D", "+", "L", "K", "Z", "O", "T", "P"}
+
+// gameKeyColor: the colour of a key or a locked door in the editor.
+var gameKeyColor = [4]uint32{0xFFE060, 0xE04040, 0x4060FF, 0xF0E040}
 
 func (a *App) gameCanvasInput() {
 	e := a.ge
@@ -384,6 +409,11 @@ func (a *App) gameCanvasInput() {
 	e.hx, e.hy = e.cellAt(in.MX, in.MY)
 	inside := a.ui.hover(r)
 	e.hover = inside && e.hx >= 0 && e.hy >= 0 && e.hx < e.p.Map.W && e.hy < e.p.Map.H
+	if e.hover && e.view == 0 { // the room under the mouse: screen view, test from this room
+		sx, sy := e.p.SectionOf(e.hx, e.hy)
+		nsx, _ := e.p.Sections()
+		e.section = sy*nsx + sx
+	}
 	if a.ui.blocked {
 		return
 	}
@@ -530,12 +560,15 @@ func (a *App) gameDrawMap() {
 			continue
 		}
 		col := gameActColors[ac.Kind]
+		if ac.Kind == game.ActKey || ac.Kind == game.ActLock {
+			col = gameKeyColor[clampI(ac.N, 0, 3)]
+		}
 		m.FillA(cr, col, 110)
 		m.Frame(cr, col)
 		if cs >= 16 {
 			lbl := gameActLetters[ac.Kind]
 			switch ac.Kind {
-			case game.ActStart, game.ActGoal, game.ActStory, game.ActDoor:
+			case game.ActStart, game.ActGoal, game.ActStory, game.ActDoor, game.ActSwitch, game.ActGate:
 				lbl += itoa(ac.N)
 			case game.ActEnemy:
 				lbl += itoa(ac.Enemy + 1)
@@ -742,7 +775,7 @@ func gameFieldWidth(f game.HUDField) int {
 		return 2
 	case game.FieldScore:
 		return 6
-	case game.FieldStory:
+	case game.FieldStory, game.FieldKeys:
 		return 3
 	}
 	return 1
@@ -792,7 +825,9 @@ func (a *App) gameTest() {
 		hint: "Cursor keys = joystick · Ctrl or Enter = fire (hold: aim and shoot) · Esc closes"}
 }
 
-func (a *App) gameExport(kind string) {
+func (a *App) gameExport(kind string) { a.gameCheck(kind) }
+
+func (a *App) gameDoExport(kind string) {
 	e := a.ge
 	base := "game"
 	if e.path != "" {
@@ -894,6 +929,7 @@ func (a *App) gameOpenPath(path string) {
 	e := a.ge
 	e.p, e.path, e.dirty, e.selX, e.undo, e.redo = g, path, false, -1, nil, nil
 	e.storyFor, e.nameFor = -1, -1
+	a.addRecent(path)
 	a.setStatus(T("Opened: ") + filepath.Base(path))
 }
 
@@ -909,6 +945,7 @@ func (a *App) gameSave(as bool) {
 	}
 	data, err := e.p.Marshal()
 	if err == nil {
+		keepBackup(path)
 		err = a.host.WriteFile(path, data)
 	}
 	if err != nil {
@@ -916,6 +953,7 @@ func (a *App) gameSave(as bool) {
 		return
 	}
 	e.path, e.dirty = path, false
+	a.addRecent(path)
 	a.setStatus(T("Saved: ") + filepath.Base(path))
 }
 

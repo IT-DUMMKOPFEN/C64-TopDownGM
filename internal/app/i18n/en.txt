@@ -948,3 +948,103 @@
 3211	map of the game
 3212	the room under the mouse
 3213	used %d×
+3214	Room overview (F4)
+3215	Open the automatic backup
+3216	Room overview …
+3217	Check the game …
+3218	Test from this room
+3219	Test without damage
+3220	Show walls and deadly cells in the test
+3221	Test the sound
+3222	Colour
+3223	Picked up it opens one locked door of its colour (it is used up). It is replaced by the character of extra energy.
+3224	A door that pushes the player back – unless he has a key of its colour. Enemies and shots cannot pass it.
+3225	Opens all gates with this number
+3226	Walking onto it opens all gates with its number – also in other rooms.
+3227	Switch
+3228	The switch that opens it
+3229	A wall until its switch is touched; then the door character.
+3230	After losing a life the player starts at the last save point he walked over.
+3231	List of the 5 best scores after a game
+3232	Shots
+3233	Click for the next pattern: at the player, a spread of three, a cross + or a cross ×
+3234	Boss: with half its hits left twice as fast and shoots more
+3235	No sound output found:
+3236	Sound test: three effects through %s – do you hear them?
+3237	Auto tiles
+3238	Paths, water and walls that put their own corners and edges: 16 characters from the base on (9)
+3239	A frame of the animation of character $%02X.
+3240	Frames: this character and the ones after it in the set (1 = no animation)
+3241	Frames per picture
+3242	How long each frame shows (50 = one second)
+3243	Frames $%02X–$%02X
+3244	Actions of the game
+3245	Choose the first of 16 characters in a row: character base + n has edges where its neighbours do not belong to the group (n = up 1 + right 2 + down 4 + left 8). Then paint with the auto-tile tool (9).
+3246	The character $%s as base
+3247	There are not 16 characters from this one on
+3248	$%s–$%s: none, up, right, up+right, down … (all four)
+3249	Template
+3250	Key
+3251	Locked door
+3252	Gate
+3253	Save point
+3254	Patrol left / right
+3255	Patrol up / down
+3256	At the player
+3257	Spread of three
+3258	Cross +
+3259	Cross ×
+3260	Keys
+3261	Recently opened
+3262	Automatic backup written (File → Open the automatic backup)
+3263	The automatic backup is open – save it to keep it
+3264	Check the game
+3265	No problems found: the game is ready.
+3266	%d problems, %d of them serious. Click a problem with a place to show it on the map.
+3267	Export anyway
+3268	Exports the game with the warnings (serious problems must be fixed first)
+3269	Rooms %d and %d swapped
+3270	Tune of the room
+3271	keep the tune
+3272	tune %d
+3273	The tune (sub-tune of the SID file) that starts when the player enters this room; “keep” leaves the tune that plays
+3274	Show on the map
+3275	Shows this room in the map view (also: double click)
+3276	Test from here
+3277	Starts the game test in this room (Shift+F5)
+3278	Remembers this room
+3279	Room %d,%d copied
+3280	Paste here
+3281	Puts the copied room over this one: characters, actions (without starts and goals), edges, tune
+3282	Room %d,%d pasted
+3283	Swap with …
+3284	Click a room …
+3285	Exchanges this room with the next room you click
+3286	Game test from a room
+3287	Cursor keys = joystick · Ctrl or Enter = fire · W = walls and deadly cells · M = sound · Esc closes
+3288	Test from room %d,%d – press fire on the title
+3289	Empty
+3290	Adventure
+3291	Action
+3292	Labyrinth
+3293	An empty map, no figures – everything from the beginning
+3294	Like Zelda: a village room, figures that walk and chase, a story figure, a key and a locked door
+3295	Like Gauntlet: many enemies that shoot in patterns, a boss, extra energy
+3296	Walls and gates: no shooting, patrolling guards, switches, keys and save points
+3297	There is no start 1: the game does not know where to begin.
+3298	No goal ends the game (a goal that leads to start 0): the game cannot be won.
+3299	Goal %d leads to start %d, which does not exist.
+3300	Start %d leads back to goal %d, which does not exist.
+3301	Room %d,%d cannot be reached (closed edges, no goal leads there).
+3302	The player has no sprites: a ready-made shape is used.
+3303	Enemy type %d has no sprites: a ready-made shape is used.
+3304	Story point %d can never be reached: story point %d is missing.
+3305	Story point %d has no dialog.
+3306	A door opens at story point %d, which does not exist.
+3307	A locked door (%s) has no key of its colour.
+3308	Gate %d has no switch.
+3309	Room %d,%d has %d enemies; only 6 appear.
+3310	Room %d,%d has %d actions; only %d work.
+3311	The game cannot be built: %s
+3312	The memory is almost full: %d bytes free.
+3313	High score list

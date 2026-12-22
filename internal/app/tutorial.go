@@ -998,5 +998,45 @@ func tutSteps() []tutStep {
 			"Eigene Sounds kommen aus dem Generator (markiert): Wähle eine Art – Schuss, Tod, Explosion, Laufen, Gegner-Tod, Gegner-Laufen – und klicke auf „Zufall“. ▶ spielt ihn ab; „Verwenden“ setzt ihn für ein Ereignis ins Spiel. „Spieler läuft“ und „Gegner läuft“ klingen, während sich die Figuren bewegen. „Zeig es mir“ macht einen Laufen-Sound für den Helden."),
 		done: func(a *App) bool { return a.ge.p.Sounds[game.SndWalk] >= len(game.SoundLibrary) },
 		show: func(a *App) { a.tutWalkSound() }})
+	insertAfter("32. ", tutStep{noAuto: true, title: tx("The room overview", "Die Raumübersicht"), target: "ge_rooms",
+		text: tx("F4 (or View → Room overview) shows all six rooms as small pictures. There you can copy a room, paste it over another one, swap two rooms, give a room its own tune and start the test right in a room. Open it and close it again.",
+			"F4 (oder Ansicht → Raumübersicht) zeigt alle sechs Räume als kleine Bilder. Dort kannst du einen Raum kopieren und über einen anderen einfügen, zwei Räume tauschen, einem Raum eine eigene Melodie geben und den Test direkt in einem Raum starten. Öffne sie und schließe sie wieder."),
+		done: func(a *App) bool {
+			if _, ok := a.modal.(*roomsDialog); ok {
+				a.tut.flags["rooms"] = true
+			}
+			_, open := a.modal.(*roomsDialog)
+			return a.tut.flags["rooms"] && !open
+		},
+		enter: func(a *App) { a.tut.flags["rooms"] = false },
+		show: func(a *App) {
+			if _, ok := a.modal.(*roomsDialog); ok {
+				a.closeModal(false)
+			} else {
+				a.openRooms()
+				a.tut.flags["rooms"] = true
+			}
+		}},
+		tutStep{noAuto: true, title: tx("Test from a room", "Test ab einem Raum"), target: "ge_play",
+			text: tx("Shift+F5 starts the test in the room under the mouse – handy for the ruins or the dungeon. In the Game menu: “Test without damage”, and W in the test shows walls and deadly cells. Try Shift+F5 over the dungeon.",
+				"Umschalt+F5 startet den Test im Raum unter der Maus – praktisch für die Ruinen oder den Kerker. Im Menü Spiel: „Test ohne Schaden“, und W zeigt im Test Wände und tödliche Zellen. Probiere Umschalt+F5 über dem Kerker."),
+			done: func(a *App) bool { return a.ge.tests > a.tut.tests0 }, show: func(a *App) { a.gameTestFrom(-1) }})
+	insertAfter("34. ", tutStep{noAuto: true, title: tx("The map editor", "Der Map-Editor"), target: "ge_maped",
+		text: tx("F9 opens the map editor: paint characters and blocks right on the map, with the yellow lines of the rooms, the actions of the game shown over it and a preview of a room with the HUD. Under “Rooms” the map grows by whole rooms; the auto-tile tool (9) puts corners and edges by itself. Every change goes into the game. Open it and go back.",
+			"F9 öffnet den Map-Editor: Male Zeichen und Blöcke direkt auf die Karte, mit den gelben Linien der Räume, den Aktionen des Spiels darüber und einer Vorschau eines Raums mit HUD. Unter „Räume“ wächst die Karte um ganze Räume; das Auto-Kachel-Werkzeug (9) setzt Ecken und Ränder selbst. Jede Änderung geht ins Spiel. Öffne ihn und geh zurück."),
+		done: func(a *App) bool {
+			if a.mp != nil && a.mp.open {
+				a.tut.flags["map"] = true
+			}
+			return a.tut.flags["map"] && !(a.mp != nil && a.mp.open)
+		},
+		enter: func(a *App) { a.tut.flags["map"] = false },
+		show: func(a *App) {
+			if a.mp != nil && a.mp.open {
+				a.closeMapEditor()
+			} else {
+				a.gameEditMap()
+			}
+		}})
 	return steps
 }

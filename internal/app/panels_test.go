@@ -137,3 +137,64 @@ func TestEditorsNoQuestions(t *testing.T) {
 		}
 	}
 }
+
+// Every template makes a game that builds and starts, in all HUD positions and both modes.
+func TestTemplates(t *testing.T) {
+	for _, mc := range []bool{false, true} {
+		for pos := 0; pos < 4; pos++ {
+			for tpl := 1; tpl < tplCount; tpl++ {
+				a := newTestApp(t)
+				a.gameNewGame(mc, pos, 2, 2)
+				a.gameApplyTemplate(tpl)
+				p := a.ge.p
+				if len(p.Sprites) == 0 || p.Player.Frames[game.DirStand][0] < 0 {
+					t.Fatalf("template %d: no figures", tpl)
+				}
+				if _, _, err := p.PRG(); err != nil {
+					t.Fatalf("mc %v hud %d template %s: %v", mc, pos, tplNames[tpl], err)
+				}
+				if p.Map.Multi != mc || p.HUD.Pos != pos {
+					t.Fatal("mode or HUD changed by the template")
+				}
+			}
+		}
+	}
+}
+
+// The check lists the problems of a new game, a click on a problem shows its place.
+func TestCheckDialog(t *testing.T) {
+	a := newTestApp(t)
+	a.gameNewGame(false, game.HUDBottom, 2, 2)
+	a.ge.p.Actions = append(a.ge.p.Actions, game.Action{X: 50, Y: 5, Kind: game.ActLock, N: 2})
+	a.gameCheck("prg")
+	d, ok := a.modal.(*checkDialog)
+	if !ok || len(d.probs) == 0 {
+		t.Fatal("no check dialog")
+	}
+	a.Frame()
+	a.closeModal(false)
+	a.gameShowCell(50, 5)
+	if a.ge.selX != 50 || a.ge.section != 1 {
+		t.Fatalf("cell not shown: sel %d section %d", a.ge.selX, a.ge.section)
+	}
+	for _, q := range d.probs {
+		if s := problemText(q); s == "" || strings.Contains(s, "%!") {
+			t.Errorf("bad text %q", s)
+		}
+	}
+}
+
+// The templates make games without serious problems.
+func TestTemplatesCheck(t *testing.T) {
+	for tpl := 1; tpl < tplCount; tpl++ {
+		a := newTestApp(t)
+		a.gameNewGame(false, game.HUDBottom, 3, 2)
+		a.gameApplyTemplate(tpl)
+		for _, q := range a.ge.p.Check() {
+			if q.Error {
+				t.Errorf("%s: %s", tplNames[tpl], q.String())
+			}
+			t.Logf("%s: %s", tplNames[tpl], q.String())
+		}
+	}
+}

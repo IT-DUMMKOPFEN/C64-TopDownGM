@@ -19,6 +19,8 @@ Das Tutorial baut das Spiel „PIXEL QUEST“ mit sechs Räumen Schritt für Sch
 
 Ein neues Spiel beginnt mit einer Wahl (beim Start des Programms und mit **Datei → Neu**): **Hires** oder **Multicolor**, die **HUD-Position** und die Größe der Karte in **Räumen**. Modus und HUD-Position bleiben für dieses Spiel fest.
 
+Eine **Vorlage** füllt das neue Spiel sofort: **Leer** (nichts), **Abenteuer** (Dorf, Story-Figur, Schlüssel und verschlossene Tür), **Action** (Gegner, die in Mustern schießen, ein Boss, Highscores) oder **Labyrinth** (kein Schießen, patrouillierende Wächter, Schalter, Tore, Speicherpunkte). Alle Vorlagen nutzen die Grafik des Tutorials, im Modus des Spiels.
+
 -> modes | Hires und Multicolor
 
 ## Ein Spiel in zehn Schritten
@@ -147,6 +149,8 @@ Am schnellsten: **Auswahl (1)**, Zelle anklicken – links unter **Kartenzeichen
 -> story | Story und Dialoge
 - **Tür**: eine Mauer, bis Story-Punkt x erreicht ist; dann zeigt sie das Zeichen „offene Tür“.
 - **Extra-Energie** / **Extra-Leben**: einmal einsammelbar; danach zeigt die Zelle das unter **Pickups und Türen** gewählte Zeichen.
+- **Schlüssel** (rot, blau, gelb), **Verschlossene Tür**, **Schalter** und **Tor** (Nummer 1–16), **Speicherpunkt**.
+-> keyitems | Schlüssel, Schalter und Speicherpunkte
 
 > Starts, Ziele, Gegner, Story-Punkte, Türen und Pickups zählen: **36 pro Raum** (Mauern und tödliche Felder zählen nicht).
 `},
@@ -206,7 +210,15 @@ Jeder Gegner auf der Karte hat einen **Typ** (1–5: Sprites, Tempo, Treffer, Sc
 - **Flieht vor dem Spieler** – läuft weg.
 - **Story (Dialog)** – steht still; Berührung wirkt wie sein **Story-Punkt** und zeigt dessen Dialog. Man kann ihn nicht abschießen – gut für einen Weisen, eine Wache oder einen Händler.
 
+- **Patrouille links / rechts** und **Patrouille hoch / runter** – läuft geradeaus und kehrt an Wänden um: Wächter in Gängen.
+
 Gegner vom Typ „schießt auf den Spieler“ feuern ab und zu Gegnerschüsse. Berührt der Spieler einen Gegner oder einen Gegnerschuss, kostet das Energie (er blinkt kurz und ist so lange unverwundbar).
+
+## Schussmuster und Bosse
+
+Für einen Gegnertyp, der schießt, wählt **Schüsse** das Muster (Klick für das nächste): **auf den Spieler**, ein **Fächer aus drei**, ein **Kreuz +** oder ein **Kreuz ×**. Bis zu 6 Gegnerschüsse fliegen gleichzeitig.
+
+**Boss**: Hat ein Gegner dieses Typs nur noch die Hälfte seiner Treffer übrig, wird er wütend – er läuft doppelt so schnell und schießt dreimal so oft. Gib einem Boss viele **nötige Treffer**.
 `},
 	{id: "story", title: "Story und Dialoge", body: `
 # Story und Dialoge
@@ -222,6 +234,10 @@ Die Story ist eine Kette von Punkten **1 bis 100**. Ein Story-Punkt (auf der Kar
 
 Unter **Story und Dialoge** wählst du den Story-Punkt und tippst seinen Text. Der Dialog erscheint in einer Box mitten im Bild: Seiten mit **5 Zeilen à 36 Zeichen**. **Feuer** zeigt die nächste Seite. **//** beginnt eine neue Seite. Buchstaben erscheinen als Großbuchstaben; ä ö ü ß werden zu AE OE UE SS.
 
+## Fragen
+
+Beginnt die **letzte Zeile** eines Dialogs mit **?** (zum Beispiel „?WILL YOU HELP US“), stellt die letzte Seite eine Frage mit **YES** und **NO**: Joystick links / rechts wählt, Feuer antwortet. Nur **YES** zählt den Story-Punkt als erreicht und öffnet seine Türen; nach **NO** kann der Spieler wiederkommen und neu antworten.
+
 ## Türen
 
 Eine **Tür** ist eine Mauer, bis ihr Story-Punkt erreicht ist. Dann zeigt jede Türzelle das Zeichen „offene Tür“ (Pickups und Türen).
@@ -236,6 +252,41 @@ Eine **Tür** ist eine Mauer, bis ihr Story-Punkt erreicht ist. Dann zeigt jede 
 Unter **Pickups und Türen** wählst du für **Extra-Energie**, **Extra-Leben** und die **offene Tür** das Zeichen und die Farbe, die die Zelle danach zeigt: Knopf anklicken, dann ein Zeichen der Liste – es übernimmt seine Farbe aus der Karte – und die Farbe nach Wunsch ändern.
 
 > Tipp: Zeichne Pickups als einzelne Zeichen (8 × 8). Ein Pickup aus 2 × 2 Zeichen braucht auf jeder seiner Zellen eine Aktion.
+`},
+	{id: "keyitems", title: "Schlüssel, Schalter und Speicherpunkte", body: `
+# Schlüssel, Schalter und Speicherpunkte
+
+## Schlüssel und verschlossene Türen
+
+- Ein **Schlüssel** hat eine Farbe: **rot**, **blau** oder **gelb**. Wer darüber läuft, hebt ihn auf; die Zelle zeigt danach das Extra-Energie-Zeichen.
+- Eine **verschlossene Tür** derselben Farbe schiebt den Spieler zurück – außer er trägt einen Schlüssel ihrer Farbe. Dann wird der Schlüssel verbraucht und die Tür geht auf (sie zeigt das Zeichen der offenen Tür). Gegner und Schüsse kommen nie durch eine verschlossene Tür.
+- Das HUD-Feld **Schlüssel** zeigt die Schlüssel, die der Spieler trägt (drei Zellen, in ihren Farben).
+
+## Schalter und Tore
+
+- Ein **Schalter** (Nummer 1–16): Wer darauf tritt, öffnet alle **Tore** mit seiner Nummer – auch in anderen Räumen. Bis dahin sind Tore Wände, danach zeigen sie das Zeichen der offenen Tür.
+- Ein Schalter kann viele Tore öffnen; gut für Rätsel: „Der Schalter im Keller öffnet die Brücke.“
+
+## Speicherpunkte
+
+Wer über einen **Speicherpunkt** läuft, merkt ihn sich: Nach einem verlorenen Leben startet der Spieler dort (in seinem Raum), nicht an Start 1.
+`},
+	{id: "rooms", title: "Raumübersicht", body: `
+# Raumübersicht
+
+**F4** (Ansicht → Raumübersicht …, oder der Raster-Knopf in der Werkzeugleiste) zeigt alle Räume als kleine Bilder, so wie das Spiel sie mit HUD zeigt.
+
+- Klick wählt einen Raum, Doppelklick zeigt ihn auf der Karte.
+- **Test ab hier** startet den Spieltest in diesem Raum.
+- **Kopieren** und **Hier einfügen** legen einen Raum über einen anderen: Zeichen, Aktionen (ohne Starts und Ziele), Ränder und Melodie.
+- **Tauschen mit …**, dann einen anderen Raum anklicken: Die beiden Räume tauschen die Plätze.
+- **Melodie des Raums** (mit einer SID-Melodie): der Song, der startet, wenn der Spieler ihn betritt.
+
+Solange die Maus über der Karte ist, kennt der Game Editor den **Raum unter der Maus** – Umschalt+F5 startet den Test dort.
+
+## Alle Editoren laufen mit
+
+Sprite-, Zeichen- und Map-Editor arbeiten direkt am Spiel: Jede Änderung erscheint sofort im Game Editor, ohne Speichern oder Nachfrage.
 `},
 	{id: "hud", title: "Das HUD", body: `
 # Das HUD
@@ -275,6 +326,8 @@ Jedes Ereignis – Schuss, Gegner getroffen, Gegner besiegt, Spieler getroffen, 
 ## Musik
 
 **Musik (SID) → Laden …** nimmt eine **PSID**-Melodie (einmal pro Bild aufgerufen, z. B. aus GoatTracker). Sie spielt im ganzen Spiel; die Engine liegt im Speicher dahinter. **Song** wählt einen Song der Melodie (0 = ihr Start-Song). Die Soundeffekte nutzen Stimme 3 – eine Melodie, die Stimme 3 frei lässt, klingt am besten.
+
+**Eine Melodie pro Raum**: In der **Raumübersicht (F4)** kann jeder Raum einen eigenen Song der SID-Datei starten, wenn der Spieler ihn betritt („Melodie behalten“ lässt die laufende). Gut für einen Bossraum oder einen Kerker.
 `},
 	{id: "sounds", title: "Sound-Generator", body: `
 # Sound-Generator
@@ -339,7 +392,17 @@ Ist das Spiel zu groß: weniger oder ruhigere Räume, kürzere Dialoge, weniger 
 = M | Ton an / aus
 = Esc | Test beenden
 
-Der Test spielt die Soundeffekte und die Musik über den eingebauten SID (ohne dessen Filter).
+= W | Wände (grau), tödliche Zellen (rot) und Türen, Tore, Schlösser (blau) zeigen
+
+Der Test spielt die Soundeffekte und die Musik über den eingebauten SID, mit seinem Filter. Hörst du nichts: **Hilfe → Den Ton testen** spielt drei Effekte und nennt die Tonausgabe deines Systems.
+
+## Test ab einem Raum
+
+**Umschalt+F5** (oder **Spiel → Test ab diesem Raum**) startet den Test im **Raum unter der Maus** – der Spieler steht nahe seiner Mitte. **Spiel → Test ohne Schaden**: Der Spieler verliert weder Energie noch Leben, gut, um ein Level in Ruhe anzusehen. **Spiel → Wände und tödliche Zellen im Test zeigen** schaltet die Überlagerung ein (auch: W im Test).
+
+## Prüfung vor dem Export
+
+**Export** prüft das Spiel zuerst (auch: **Spiel → Das Spiel prüfen …**, Umschalt+F7). Die Liste zeigt Probleme: kein Start 1, kein Ziel, das gewinnt, Ziele und Starts, die ins Leere führen, unerreichbare Räume, Story-Punkte, die nie kommen können, verschlossene Türen ohne Schlüssel, Tore ohne Schalter, zu viele Gegner oder Aktionen in einem Raum, ein fast voller Speicher. **×** markiert ernste Probleme, **!** Warnungen. Klicke ein Problem mit **→** an, um seinen Ort auf der Karte zu sehen. **Trotzdem exportieren** exportiert mit Warnungen.
 
 ## Export
 
@@ -349,6 +412,10 @@ Der Test spielt die Soundeffekte und die Musik über den eingebauten SID (ohne d
 ## Speichern
 
 **Datei → Speichern** (Strg+S) sichert das ganze Projekt als **.c64game** (Modus, Karte, Aktionen, Ränder, Sprites, Figuren, Story, HUD, Sounds und eigene Sounds, Bilder, Musik). Eine .c64game- oder Sprite-Datei auf das Fenster ziehen öffnet sie bzw. fügt sie hinzu.
+
+- Vor dem Speichern bleibt die alte Datei als **.bak** daneben erhalten.
+- Alle 2 Minuten mit ungespeicherten Änderungen wird eine **automatische Sicherung** geschrieben; **Datei → Die automatische Sicherung öffnen** holt sie zurück (zum Beispiel nach einem Absturz).
+- **Datei → Zuletzt geöffnet** listet die letzten Spiele.
 
 -> play | So spielt sich das Spiel
 `},
@@ -362,6 +429,8 @@ Der Test spielt die Soundeffekte und die Musik über den eingebauten SID (ohne d
 - Abgeschossene Gegner geben **Punkte**. **Story-Punkte** zeigen Dialoge (Feuer blättert) und öffnen Türen.
 - Am Rand eines Raums erscheint der nächste Raum (wenn der Rand offen ist). **Ziele** führen zu ihrem Start; Ziel → Start 0 heißt **gewonnen**.
 - Game Over und Gewonnen zeigen ihr Bild oder ihren Text; Feuer führt zurück zum Titel.
+- Mit **Highscores** (unter Spiel) folgt eine Liste der **5 besten Punktzahlen**; ein neuer Eintrag erscheint gelb.
+- **Schlüssel** erscheinen im HUD (Feld „Schlüssel“); ein **Speicherpunkt** ist der Ort, an den der Spieler nach einem verlorenen Leben zurückkehrt.
 `},
 	{id: "spritesed", group: "Eingebaute Editoren", title: "Sprite-Editor", body: `
 # Sprite-Editor
@@ -460,6 +529,18 @@ Die gelben Linien zeigen die **Räume** des Spiels – so groß wie das Spielfel
 = 7  Auswahl | ein Rechteck aufziehen; kopieren, ausschneiden, löschen, einfügen, Blöcke machen (Strg+B)
 = 8  Ansicht verschieben | auch mit der mittleren Maustaste oder Leertaste
 
+## Auto-Kacheln
+
+Wege, Flüsse und Mauern mit eigenen Ecken und Rändern: Zeichne **16 Zeichen in Folge** – Zeichen Basis + n hat einen Rand an den Seiten, wo sein Nachbar nicht zur Gruppe gehört (n = oben 1 + rechts 2 + unten 4 + links 8; Basis + 0 hat ringsum Ränder, Basis + 15 keine). Unter **Auto-Kacheln** wählst du die Basis, dann malst du mit dem **Auto-Kachel-Werkzeug (9)**: Jede Zelle und ihre Nachbarn bekommen das passende Zeichen.
+
+## Animierte Zeichen
+
+Im Zeichen-Bereich macht **Bilder** (1–8) ein Zeichen zur Animation: Es und die folgenden Zeichen im Satz werden nacheinander gezeigt, jeweils **Takte pro Bild** lang (50 = eine Sekunde). Wasser, Feuer und blinkende Lichter bewegen sich im Spiel auf jeder Zelle, die das erste Zeichen zeigt.
+
+## Aktionen auf der Karte
+
+**Ansicht → Aktionen des Spiels** (A) zeigt die Aktionen des Spiels über der Karte – Wände, Starts, Gegner, Schlüssel –, damit du beim Malen weißt, wo sie liegen.
+
 ## Zeichen und Blöcke
 
 - Links: das **Zeichen** mit seinem Pixel-Editor (spiegeln, drehen, invertieren, verschieben, kopieren, einfügen, leeren) und seiner **Farbe** – überall auf der Karte. In einem Multicolor-Spiel: „Multicolor-Zeichen“ und die vier Stifte BG, MC1, MC2 und die Zeichenfarbe.
@@ -514,7 +595,10 @@ Die gelben Linien zeigen die **Räume** des Spiels – so groß wie das Spielfel
 
 = F1 | Hilfe
 = F2 / F3 | Karte und Aktionen / Bildschirm mit HUD
+= F4 | Raumübersicht
 = F5 | Spiel testen
+= Umschalt+F5 | Test ab dem Raum unter der Maus
+= Umschalt+F7 | Spiel prüfen
 = F6 / F7 / F8 / F9 | Sprite- / Zeichen- / PETSCII- / Map-Editor
 = 1 – 5 | Auswahl, Malen, Radierer, Ränder, Hand
 = + / − | Zoom
@@ -529,6 +613,7 @@ Die gelben Linien zeigen die **Räume** des Spiels – so groß wie das Spielfel
 = Cursortasten | Joystick in Port 2
 = Strg oder Enter | Feuer
 = M | Ton an / aus
+= W | Wände und tödliche Zellen
 = Esc | beenden
 
 ## Dialoge

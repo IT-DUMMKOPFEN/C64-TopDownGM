@@ -217,5 +217,62 @@ func (a *App) mapCharSection(x, y, w int) int {
 		y = a.panelText(x, y, w, "Colour of this character (everywhere on the map):", true)
 		y += a.toolPalette("mp_ccol", x, y, w, int(p.Colors[c]&15), func(v int) { setCol(byte(v)) }) + 4
 	}
+	return a.mapAnimSection(x, y+4, w)
+}
+
+// mapAnimSection: the character can be animated – it shows the pixels of the next characters
+// one after the other (the game does this too).
+func (a *App) mapAnimSection(x, y, w int) int {
+	e := a.mp
+	u := &a.ui
+	m := a.img
+	th := a.th
+	p := e.p
+	c := e.ch
+	idx := -1
+	for i, an := range p.Anims {
+		if an.Base == c {
+			idx = i
+		}
+	}
+	if idx < 0 {
+		if in := p.AnimOf(c); in != nil {
+			return a.panelText(x, y, w, fmt.Sprintf(T("A frame of the animation of character $%02X."), in.Base), true) + 4
+		}
+	}
+	frames, speed := 1, 8
+	if idx >= 0 {
+		frames, speed = p.Anims[idx].Count, p.Anims[idx].Speed
+	}
+	m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 110, H: 22}, "Animation", th.Text)
+	nf := u.Spinner("mp_anf", gfx.Rect{X: x + 112, Y: y, W: w - 112, H: 22}, frames, 1, 8, 1, "")
+	u.Tip("mp_anf", gfx.Rect{X: x + 112, Y: y, W: w - 112, H: 22}, "Frames: this character and the ones after it in the set (1 = no animation)")
+	y += 26
+	ns := speed
+	if frames > 1 {
+		m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 110, H: 22}, "Frames per picture", th.Text)
+		ns = u.Spinner("mp_ans", gfx.Rect{X: x + 112, Y: y, W: w - 112, H: 22}, speed, 1, 50, 1, "")
+		u.Tip("mp_ans", gfx.Rect{X: x + 112, Y: y, W: w - 112, H: 22}, "How long each frame shows (50 = one second)")
+		y += 26
+		// preview
+		fr := p.AnimFrame(c, int(a.now/20))
+		a.mapGlyph(x, y, 3, fr)
+		m.Frame(gfx.Rect{X: x - 1, Y: y - 1, W: 26, H: 26}, th.Border)
+		y = a.panelText(x+32, y, w-32, fmt.Sprintf(T("Frames $%02X–$%02X"), c, int(c)+frames-1), true)
+		y = max(y, y+4)
+		y += 8
+	}
+	if nf != frames || ns != speed {
+		e.push()
+		nf = min(nf, p.N()-int(c))
+		switch {
+		case idx >= 0 && nf <= 1:
+			p.Anims = append(p.Anims[:idx], p.Anims[idx+1:]...)
+		case idx >= 0:
+			p.Anims[idx].Count, p.Anims[idx].Speed = nf, ns
+		case nf > 1:
+			p.Anims = append(p.Anims, charmap.Anim{Base: c, Count: nf, Speed: ns})
+		}
+	}
 	return y + 4
 }

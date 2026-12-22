@@ -15,7 +15,11 @@ var (
 	once    sync.Once
 	failed  error
 	running bool
+	backend string // the output in use (for the sound test)
 )
+
+// Backend: the name of the sound output ("" when there is none).
+func Backend() string { ensure(); return backend }
 
 func ensure() bool {
 	once.Do(func() {

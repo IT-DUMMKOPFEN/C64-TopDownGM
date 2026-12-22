@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/charmap"
 )
 
 // sprite reference: a sprite of the project, mirrored or not; idx < 0: a ready-made shape
@@ -20,6 +21,8 @@ type typeInfo struct {
 	speed, hits, dmg int
 	points           int
 	shoots           bool
+	boss             bool
+	shots            int
 }
 
 func (g *gen) addSprite(r sref) int {
@@ -171,7 +174,7 @@ func (g *gen) sprites() error {
 	for i := range p.Enemies {
 		e := &p.Enemies[i]
 		ts = append(ts, typeInfo{frames: g.actorFrames(e, -2), speed: clamp(e.Speed, 1, 3), hits: clamp(e.Hits, 1, 255),
-			dmg: clamp(e.Damage, 0, 255), points: clamp(e.Points, 0, 9999), shoots: e.Shoots})
+			dmg: clamp(e.Damage, 0, 255), points: clamp(e.Points, 0, 9999), shoots: e.Shoots, boss: e.Boss, shots: clamp(e.Shots, 0, ShotKinds-1)})
 	}
 	ts = append(ts, typeInfo{frames: g.shotFrames(&p.Shot, -3), speed: clamp(p.Shot.Speed, 1, 7)})
 	ts = append(ts, typeInfo{frames: g.shotFrames(&p.EShot, -3), speed: clamp(p.EShot.Speed, 1, 7)})
@@ -262,6 +265,20 @@ hb%[2]d     lda t0
         inc p1+1
 +       pla
         jsr dec2`)
+		case FieldKeys:
+			col := 0xd800 + (a - 0xc000)
+			for k := 0; k < 3; k++ {
+				w(`        lda keys
+        and #%[1]d
+        beq +
+        lda #KEYCH
+        jmp ++
++       lda #HBLANK
+++      ldy #%[2]d
+        sta (p1),y
+        lda #%[3]d
+        sta $%04[4]x`, 1<<k, k, KeyColors[k+1], col+k)
+			}
 		case FieldHearts:
 			n := clamp(f.Len, 1, 20)
 			w(`        ldy #0
@@ -350,6 +367,54 @@ func (g *gen) tables(w func(string, ...any), starts, goals map[int]*Action) {
 	put("thits", col(func(t typeInfo) int { return t.hits }))
 	put("tdmg", col(func(t typeInfo) int { return t.dmg }))
 	put("tshoot", col(func(t typeInfo) int { return map[bool]int{false: 0, true: 1}[t.shoots] }))
+	put("tboss", col(func(t typeInfo) int { return map[bool]int{false: 0, true: 1}[t.boss] }))
+	put("tpat", col(func(t typeInfo) int { return t.shots }))
+	// questions (story text ending with a line "?…"), tunes of the rooms
+	stq := make([]int, 100)
+	for n := 0; n < len(p.Story) && n < 100; n++ {
+		if _, q := splitQuestion(p.Story[n]); q {
+			stq[n] = 1
+		}
+	}
+	put("stq", stq)
+	songs := make([]int, g.nsx*g.nsy)
+	for i := range songs {
+		if i < len(p.RoomSongs) {
+			songs[i] = clamp(p.RoomSongs[i], 0, 255)
+		}
+	}
+	put("secsong", songs)
+	// animated characters
+	var ach, asp, acn, alo, ahi []string
+	for i, a := range g.anims() {
+		ach = append(ach, fmt.Sprint(g.loc(a.Base)))
+		asp = append(asp, fmt.Sprint(clamp(a.Speed, 1, 255)))
+		acn = append(acn, fmt.Sprint(clamp(a.Count, 1, 32)))
+		alo, ahi = append(alo, fmt.Sprintf("<anf%d", i)), append(ahi, fmt.Sprintf(">anf%d", i))
+	}
+	for _, t := range []struct {
+		n string
+		v []string
+	}{{"anch", ach}, {"anspd", asp}, {"ancnt", acn}, {"anlo", alo}, {"anhi", ahi}} {
+		if len(t.v) == 0 {
+			t.v = []string{"0"}
+		}
+		w("%-8s!byte %s", t.n, strings.Join(t.v, ","))
+	}
+	for i, a := range g.anims() {
+		var b []int
+		for k := 0; k < clamp(a.Count, 1, 32); k++ {
+			c := int(a.Base) + k
+			if c < p.Map.N() {
+				for _, v := range p.Map.Chars[c] {
+					b = append(b, int(v))
+				}
+			} else {
+				b = append(b, 0, 0, 0, 0, 0, 0, 0, 0)
+			}
+		}
+		w("%s", strings.TrimRight(byteList(fmt.Sprintf("anf%d", i), b), "\n"))
+	}
 	bcd := func(v int) int { return (v/1000)%10<<12 | (v/100)%10<<8 | (v/10)%10<<4 | v%10 }
 	put("tpl", col(func(t typeInfo) int { return bcd(t.points) & 255 }))
 	put("tph", col(func(t typeInfo) int { return bcd(t.points) >> 8 }))
@@ -587,7 +652,7 @@ func (g *gen) data(w func(string, ...any)) {
 	pickup := 0
 	pickIDs := map[[2]int]int{}
 	for _, a := range p.Actions {
-		if a.Kind == ActEnergy || a.Kind == ActLife {
+		if a.Kind == ActEnergy || a.Kind == ActLife || a.Kind == ActKey || a.Kind == ActLock {
 			pickIDs[[2]int{a.X, a.Y}] = pickup & 255
 			pickup++
 		}
@@ -623,15 +688,20 @@ func (g *gen) data(w func(string, ...any)) {
 				flags[y*g.fw+x] |= 2
 				continue
 			}
-			nn := a.N
-			if a.Kind == ActEnergy || a.Kind == ActLife {
+			nn, tg := a.N, a.Target
+			switch a.Kind {
+			case ActEnergy, ActLife:
 				nn = pickIDs[[2]int{a.X, a.Y}]
+			case ActKey, ActLock: // number of the pickup; the colour behind it
+				nn, tg = pickIDs[[2]int{a.X, a.Y}], clamp(a.N, 1, 3)
+			case ActSwitch, ActGate:
+				nn = clamp(a.N, 1, MaxSwitch)
 			}
 			ai := a.AI & 7
 			if a.Kind == ActEnemy {
 				ai |= clamp(a.Speed, 0, MaxEnemySpeed) << 3 // own speed in 1/4 pixels (0: the type's)
 			}
-			acts = append(acts, byte(x), byte(y), byte(a.Kind), byte(nn), byte(a.Target), byte(a.Enemy), byte(ai))
+			acts = append(acts, byte(x), byte(y), byte(a.Kind), byte(nn), byte(tg), byte(a.Enemy), byte(ai))
 			n++
 		}
 		if n > maxActs {
@@ -732,12 +802,30 @@ func screenCodes(s string) []byte {
 	return out
 }
 
+// splitQuestion: a story text whose last line starts with "?" ends with a question
+// (the "?" is taken away).
+func splitQuestion(t string) (string, bool) {
+	t = strings.TrimRight(t, " \n")
+	i := strings.LastIndex(t, "\n")
+	last := strings.TrimSpace(t[i+1:])
+	if strings.HasPrefix(last, "?") {
+		return t[:i+1] + strings.TrimSpace(strings.TrimPrefix(last, "?")), true
+	}
+	return t, false
+}
+
 // dialogBytes: a dialog as pages of up to 5 lines (length + screen codes), $ff after a page,
-// $fe at the end. An empty line in the text starts a new page.
+// $fe at the end. An empty line in the text starts a new page. A question keeps the last line of
+// the box free for the answers (pages of 4 lines).
 func dialogBytes(t string) []byte {
+	t, q := splitQuestion(t)
 	t = strings.ReplaceAll(t, "//", "\n\n")
 	var out []byte
 	lines := 0
+	most := 5
+	if q {
+		most = 4
+	}
 	for _, l := range wrap(t, 36) {
 		if l == "" {
 			if lines > 0 {
@@ -746,7 +834,7 @@ func dialogBytes(t string) []byte {
 			}
 			continue
 		}
-		if lines == 5 {
+		if lines == most {
 			out = append(out, 0xff)
 			lines = 0
 		}
@@ -759,4 +847,16 @@ func dialogBytes(t string) []byte {
 		out = out[:len(out)-1]
 	}
 	return append(out, 0xfe)
+}
+
+// anims: the animations of characters the map uses (at most 16).
+func (g *gen) anims() []charmap.Anim {
+	var out []charmap.Anim
+	for _, a := range g.p.Map.Anims {
+		if _, ok := g.local[a.Base]; !ok || a.Count < 2 || len(out) == 16 {
+			continue
+		}
+		out = append(out, a)
+	}
+	return out
 }

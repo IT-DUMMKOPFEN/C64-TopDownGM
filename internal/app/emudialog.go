@@ -6,6 +6,7 @@ import (
 	"c64topdowngm/internal/audio"
 	"c64topdowngm/internal/c64emu"
 	"c64topdowngm/internal/font"
+	"c64topdowngm/internal/game"
 	"c64topdowngm/internal/gfx"
 	"c64topdowngm/internal/sid"
 )
@@ -23,6 +24,7 @@ type emuDialog struct {
 	hint    string
 	sid     *sid.Chip
 	pcm     []int16
+	proj    *game.Project // the game tested (walls and deadly cells over the picture)
 }
 
 func (d *emuDialog) Title() string {
@@ -52,6 +54,10 @@ func (d *emuDialog) Key(a *App, k KeyEvent) {
 		} else {
 			a.setStatus(T("Sound on (M)"))
 		}
+	}
+	if k.Key == 'W' && !k.Mods.Ctrl && d.game {
+		a.set.TestWalls = !a.set.TestWalls
+		a.saveSettings()
 	}
 	if k.Key == KeyEsc {
 		a.closeModal(true)
@@ -120,6 +126,13 @@ func (d *emuDialog) Draw(a *App, r gfx.Rect) {
 			}
 		}
 	}
+	if d.game && a.set.TestWalls && d.m.RAM[0x15] == 1 {
+		p := d.proj
+		if p == nil {
+			p = a.ge.p
+		}
+		a.testOverlay(p, int(d.m.RAM[0x1b]), dx, dy, sc)
+	}
 	m.Frame(gfx.Rect{X: dx - 1, Y: dy - 1, W: dw + 2, H: dh + 2}, th.Border)
 	hint := "Cursor keys = joystick in port 2 · Space ends the viewer · Esc closes"
 	if d.game {
@@ -129,4 +142,33 @@ func (d *emuDialog) Draw(a *App, r gfx.Rect) {
 		hint = d.hint
 	}
 	m.TextC(font.UI, gfx.Rect{X: r.X, Y: r.Bottom() - 36, W: r.W, H: 24}, T(hint), th.TextDim)
+}
+
+// testOverlay: walls (grey), deadly cells (red) and doors, gates and locked doors (blue) of the room
+// the test shows, over the picture (dx, dy: the picture; sc: its scale).
+func (a *App) testOverlay(p *game.Project, room, dx, dy int, sc float64) {
+	m := a.img
+	fw, fh := game.FieldSize(p.HUD.Pos)
+	fox, foy := game.FieldOrigin(p.HUD.Pos)
+	nsx, _ := p.Sections()
+	rx, ry := (room%max(1, nsx))*fw, (room/max(1, nsx))*fh
+	for _, ac := range p.Actions {
+		if ac.X < rx || ac.Y < ry || ac.X >= rx+fw || ac.Y >= ry+fh {
+			continue
+		}
+		col := uint32(0)
+		switch ac.Kind {
+		case game.ActWall:
+			col = 0xC0C0C0
+		case game.ActDeath:
+			col = 0xFF3030
+		case game.ActDoor, game.ActGate, game.ActLock:
+			col = 0x4080FF
+		default:
+			continue
+		}
+		px, py := 32+(fox+ac.X-rx)*8, 35+(foy+ac.Y-ry)*8
+		r := gfx.Rect{X: dx + int(float64(px)*sc), Y: dy + int(float64(py)*sc), W: int(8 * sc), H: int(8 * sc)}
+		m.FillA(r.Intersect(m.Clip), col, 90)
+	}
 }

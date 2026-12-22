@@ -24,7 +24,11 @@ type Settings struct {
 	Lang          string              `json:"lang"` // "" English, "de"
 	TutorialStep  int                 `json:"tutorialStep"`
 	TutorialMC    bool                `json:"tutorialMC"`
-	Mute          bool                `json:"mute"` // no sound in the game test
+	Mute          bool                `json:"mute"`                 // no sound in the game test
+	Recent        []string            `json:"recent,omitempty"`     // recently opened games
+	AutosaveOf    string              `json:"autosaveOf,omitempty"` // the file of the automatic backup
+	TestGod       bool                `json:"testGod"`              // game test without damage
+	TestWalls     bool                `json:"testWalls"`            // game test: walls and deadly cells shown
 }
 
 // WindowState is the window position and size of the last session (in the

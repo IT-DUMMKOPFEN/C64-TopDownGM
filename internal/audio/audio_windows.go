@@ -62,6 +62,7 @@ func start() error {
 		procWaveOutPrepare.Call(hwo, uintptr(unsafe.Pointer(&hdrs[i])), unsafe.Sizeof(hdrs[i]))
 	}
 	go loop()
+	backend = "waveOut"
 	return nil
 }
 

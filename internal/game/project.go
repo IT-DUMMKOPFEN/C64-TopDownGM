@@ -23,33 +23,49 @@ const (
 // Action kinds (one per map cell, on the layer above the map).
 const (
 	ActNone   = 0
-	ActWall   = 1 // the player cannot walk over it
-	ActDeath  = 2 // costs a life
-	ActStart  = 3 // start of the player (N: number; Target: goal it leads back to)
-	ActGoal   = 4 // goal (N: number; Target: start it leads to, 0 = game won)
-	ActEnemy  = 5 // start of an enemy (Enemy: type 0..4, AI)
-	ActStory  = 6 // story point N (1..100)
-	ActDoor   = 7 // wall, open from story point N
-	ActEnergy = 8 // extra energy (vanishes)
-	ActLife   = 9 // extra life (vanishes)
-	ActKinds  = 10
+	ActWall   = 1  // the player cannot walk over it
+	ActDeath  = 2  // costs a life
+	ActStart  = 3  // start of the player (N: number; Target: goal it leads back to)
+	ActGoal   = 4  // goal (N: number; Target: start it leads to, 0 = game won)
+	ActEnemy  = 5  // start of an enemy (Enemy: type 0..4, AI)
+	ActStory  = 6  // story point N (1..100)
+	ActDoor   = 7  // wall, open from story point N
+	ActEnergy = 8  // extra energy (vanishes)
+	ActLife   = 9  // extra life (vanishes)
+	ActKey    = 10 // a key (N: colour 1 red, 2 blue, 3 yellow), vanishes
+	ActLock   = 11 // a locked door (N: colour): opens with a key of its colour, the key is used up
+	ActSwitch = 12 // a switch (N: 1..16): opens all gates with its number
+	ActGate   = 13 // a gate (N: 1..16): wall until its switch is touched
+	ActCheck  = 14 // a save point: after losing a life the player starts here
+	ActKinds  = 15
 )
 
 // ActNames for the editor.
-var ActNames = [ActKinds]string{"Nothing", "Wall", "Death", "Start", "Goal", "Enemy", "Story point", "Door", "Extra energy", "Extra life"}
+var ActNames = [ActKinds]string{"Nothing", "Wall", "Death", "Start", "Goal", "Enemy", "Story point", "Door", "Extra energy", "Extra life", "Key", "Locked door", "Switch", "Gate", "Save point"}
+
+// KeyNames: the colours of the keys (N of a key or a locked door).
+var KeyNames = [4]string{"", "Red", "Blue", "Yellow"}
+
+// KeyColors: their C64 colours.
+var KeyColors = [4]byte{1, 2, 6, 7}
+
+// MaxSwitch: switches and gates are numbered 1..MaxSwitch.
+const MaxSwitch = 16
 
 // Enemy AI.
 const (
-	AIChase  = 0 // follows the player
-	AIRandom = 1 // walks to and fro at random
-	AIWait   = 2 // walks at random and waits
-	AIFlee   = 3 // runs away from the player
-	AIStory  = 4 // stands; touching it shows a dialog
-	AIs      = 5
+	AIChase   = 0 // follows the player
+	AIRandom  = 1 // walks to and fro at random
+	AIWait    = 2 // walks at random and waits
+	AIFlee    = 3 // runs away from the player
+	AIStory   = 4 // stands; touching it shows a dialog
+	AIPatrolH = 5 // walks left and right, turns at walls
+	AIPatrolV = 6 // walks up and down, turns at walls
+	AIs       = 7
 )
 
 // AINames for the editor.
-var AINames = [AIs]string{"Chase the player", "Walk at random", "Walk and wait", "Flee from the player", "Story (dialog)"}
+var AINames = [AIs]string{"Chase the player", "Walk at random", "Walk and wait", "Flee from the player", "Story (dialog)", "Patrol left / right", "Patrol up / down"}
 
 // Directions of the sprite sets: the 8 directions and standing.
 const (
@@ -90,13 +106,27 @@ type Frames [3]int
 type Actor struct {
 	Name   string       `json:"name"`
 	Frames [Dirs]Frames `json:"frames"`
-	Mirror bool         `json:"mirror"` // left directions: the right ones mirrored
-	Speed  int          `json:"speed"`  // pixels per frame (1..3)
-	Hits   int          `json:"hits"`   // enemies: shots needed
-	Damage int          `json:"damage"` // enemies: energy taken on touch
-	Points int          `json:"points"` // enemies: score
-	Shoots bool         `json:"shoots"` // enemies: shoots at the player
+	Mirror bool         `json:"mirror"`          // left directions: the right ones mirrored
+	Speed  int          `json:"speed"`           // pixels per frame (1..3)
+	Hits   int          `json:"hits"`            // enemies: shots needed
+	Damage int          `json:"damage"`          // enemies: energy taken on touch
+	Points int          `json:"points"`          // enemies: score
+	Shoots bool         `json:"shoots"`          // enemies: shoots at the player
+	Shots  int          `json:"shots,omitempty"` // enemies: shot pattern (ShotAimed …)
+	Boss   bool         `json:"boss,omitempty"`  // enemies: with half its hits left it gets faster and shoots more
 }
+
+// Shot patterns of enemies.
+const (
+	ShotAimed  = 0 // one shot at the player
+	ShotSpread = 1 // three shots: at the player and to both sides
+	ShotCross  = 2 // four shots: up, right, down, left
+	ShotDiag   = 3 // four shots: the diagonals
+	ShotKinds  = 4
+)
+
+// ShotNames for the editor.
+var ShotNames = [ShotKinds]string{"At the player", "Spread of three", "Cross +", "Cross ×"}
 
 // Shot: the sprites of a shot (up to 4, looped).
 type Shot struct {
@@ -119,11 +149,12 @@ const (
 	FieldScore  = 2 // 6 digits
 	FieldStory  = 3 // 3 digits
 	FieldHearts = 4 // a heart per life
-	FieldKinds  = 5
+	FieldKeys   = 5 // the keys held (3 places: red, blue, yellow)
+	FieldKinds  = 6
 )
 
 // FieldNames for the editor.
-var FieldNames = [FieldKinds]string{"Energy bar", "Lives (number)", "Score", "Story point", "Lives (hearts)"}
+var FieldNames = [FieldKinds]string{"Energy bar", "Lives (number)", "Score", "Story point", "Lives (hearts)", "Keys"}
 
 // HUD: position, its characters and colours, and the fields.
 type HUD struct {
@@ -203,6 +234,9 @@ type Project struct {
 	WonPic       *Picture       `json:"wonPicture,omitempty"`
 	SID          []byte         `json:"sid,omitempty"` // PSID file
 	SIDSong      int            `json:"sidSong"`
+	RoomSongs    []int          `json:"roomSongs,omitempty"`  // tune (subtune 1..) per room, 0 = keep the tune
+	Highscores   bool           `json:"highscores,omitempty"` // a list of the 5 best scores after a game
+	God          bool           `json:"-"`                    // test: the player cannot be hurt
 }
 
 const formatName = "c64dpainter-game"

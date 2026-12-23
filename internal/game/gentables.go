@@ -178,8 +178,8 @@ func (g *gen) sprites() error {
 	}
 	ts = append(ts, typeInfo{frames: g.shotFrames(&p.Shot, -3), speed: clamp(p.Shot.Speed, 1, 7)})
 	ts = append(ts, typeInfo{frames: g.shotFrames(&p.EShot, -3), speed: clamp(p.EShot.Speed, 1, 7)})
-	if len(g.sprList) > maxSpr {
-		return fmt.Errorf("the game uses %d sprites, there is room for %d", len(g.sprList), maxSpr)
+	if lim := g.p.MaxSpritesOf(); len(g.sprList) > lim {
+		return fmt.Errorf("the game uses %d sprites, there is room for %d", len(g.sprList), lim)
 	}
 	for i := range ts {
 		ts[i].x0, ts[i].x1, ts[i].y0, ts[i].y1 = g.box(ts[i].frames)
@@ -191,6 +191,9 @@ func (g *gen) sprites() error {
 
 // splits: the fixed charset changes for the HUD (in the event list of every frame)
 func (g *gen) splits() string {
+	if g.p.Scrolls() {
+		return "" // the interrupt of the scrolling switches the character sets
+	}
 	switch g.p.HUD.Pos {
 	case HUDTop:
 		return "        lda #50+5*8-1\n        ldy #D18MAP\n        jsr addev\n"
@@ -424,7 +427,11 @@ func (g *gen) tables(w func(string, ...any), starts, goals map[int]*Action) {
 	put("tby1", col(func(t typeInfo) int { return t.y1 }))
 	put("tcxo", col(func(t typeInfo) int { return (t.x0 + t.x1) / 2 }))
 	put("tcyo", col(func(t typeInfo) int { return (t.y0 + t.y1) / 2 }))
-	put("thw", col(func(t typeInfo) int { return max(1, (t.x1-t.x0+1)/4) }))
+	hwDiv := 4 // the centres: x / 2 (scrolling: x / 4)
+	if p.Scrolls() {
+		hwDiv = 8
+	}
+	put("thw", col(func(t typeInfo) int { return max(1, (t.x1-t.x0+1)/hwDiv) }))
 	put("thh", col(func(t typeInfo) int { return max(1, (t.y1-t.y0+1)/2) }))
 	var tex, tey []int
 	for _, t := range ts {
@@ -617,6 +624,14 @@ func (g *gen) tables(w func(string, ...any), starts, goals map[int]*Action) {
 	cl := make([]int, 256)
 	for i, c := range g.chars {
 		cl[i] = int(p.Map.Colors[c] & 15)
+		if v, ok := g.colOver[i]; ok {
+			cl[i] = v
+		}
+	}
+	if p.Scrolls() && p.ScrollOneColor {
+		for i := range g.chars {
+			cl[i] = int(p.ScrollColor & 15)
+		}
 	}
 	if p.HUD.Pos >= HUDRight {
 		for i := g.glyph0; i < g.glyph0+21 && i < 256; i++ {
@@ -709,6 +724,7 @@ func (g *gen) data(w func(string, ...any)) {
 			n = maxActs
 			acts = acts[:maxActs*7]
 		}
+		g.scrollEdges(s, flags)
 		w("sec%d", s)
 		w("%s", strings.TrimRight(byteList("", bytesToInts(Pack(chars))), "\n"))
 		w("sfl%d", s)

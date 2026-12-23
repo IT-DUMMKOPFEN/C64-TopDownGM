@@ -52,6 +52,13 @@ type Machine struct {
 	SID interface{ Write(reg, val byte) }
 	// Stop is set when the program jumps to the reset routine ($FCE2) or the CPU jams
 	Stopped bool
+	// HideSprites leaves the sprites out of the picture (tests)
+	HideSprites bool
+	// the video logic of the VIC: row counter, video counter and its base, display or idle state
+	vc, vcbase int
+	rc         int
+	display    bool
+	vborder    bool
 }
 
 // New machine with a PRG loaded and the CPU at start.
@@ -94,10 +101,42 @@ func (m *Machine) tick() {
 		}
 		if line == 0 {
 			m.Frame++
+			m.vcbase = 0
 		}
 	}
-	if lc == 14 {
+	switch lc {
+	case 14:
+		m.vc = m.vcbase
+		if m.badline(line) {
+			m.rc = 0
+			m.display = true
+		}
+		m.border(line)
 		m.drawLine(line)
+		if m.display {
+			m.vc += 40
+		}
+	case 58:
+		if m.rc == 7 {
+			m.vcbase = m.vc
+			if !m.badline(line) {
+				m.display = false
+			}
+		}
+		if m.display {
+			m.rc = (m.rc + 1) & 7
+		}
+	}
+}
+
+// border: the vertical border flip-flop (25 rows: off at 51, on at 251; 24 rows: 55, 247).
+func (m *Machine) border(line int) {
+	rsel, den := m.VIC[0x11]&8 != 0, m.VIC[0x11]&0x10 != 0
+	switch {
+	case line == 51 && rsel && den, line == 55 && !rsel && den:
+		m.vborder = false
+	case line == 251 && rsel, line == 247 && !rsel:
+		m.vborder = true
 	}
 }
 
@@ -272,12 +311,7 @@ func (m *Machine) drawLine(line int) {
 	row := m.Pixels[y*ScreenW : (y+1)*ScreenW]
 	border := m.VIC[0x20] & 15
 	d11, d16 := m.VIC[0x11], m.VIC[0x16]
-	// vertical border (25 rows: 51..250, 24 rows: 55..246)
-	top, bot := 51, 251
-	if d11&8 == 0 {
-		top, bot = 55, 247
-	}
-	if line < top || line >= bot || d11&0x10 == 0 {
+	if m.vborder || d11&0x10 == 0 {
 		for i := range row {
 			row[i] = border
 		}
@@ -288,8 +322,9 @@ func (m *Machine) drawLine(line int) {
 		left, right = 39, 343
 	}
 	bg := m.VIC[0x21] & 15
-	yscroll := int(d11 & 7)
-	ry := line - (48 + yscroll)
+	ry := m.rc
+	ecm := d11&0x40 != 0
+	invalid := ecm && (d16&0x10 != 0 || d11&0x20 != 0) // ECM with multicolour or bitmap: black
 	scr := uint16(m.VIC[0x18]>>4) * 0x400
 	chs := uint16((m.VIC[0x18]>>1)&7) * 0x800
 	mc := d16&0x10 != 0
@@ -300,21 +335,33 @@ func (m *Machine) drawLine(line int) {
 			continue
 		}
 		px := x - 32 - xs
-		if px < 0 || ry < 0 {
+		if px < 0 {
 			row[x] = bg
 			continue
 		}
-		col, cr := px/8, ry/8
-		if cr > 24 {
-			row[x] = bg
+		if invalid {
+			row[x] = 0
 			continue
 		}
-		cell := uint16(cr*40 + col)
+		if !m.display { // idle: the last byte of the bank, black on the background
+			a := uint16(0x3fff)
+			if ecm {
+				a = 0x39ff
+			}
+			if m.vicRead(a)&(0x80>>(px&7)) != 0 {
+				row[x] = 0
+			} else {
+				row[x] = bg
+			}
+			continue
+		}
+		col := px / 8
+		cell := uint16(m.vc+col) & 0x3ff
 		ch := m.vicRead(scr + cell)
 		cc := m.Color[cell] & 15
 		if d11&0x20 != 0 { // bitmap
 			bm := uint16(m.VIC[0x18]&8) << 10
-			bits := m.vicRead(bm + uint16(cr)*320 + uint16(col)*8 + uint16(ry&7))
+			bits := m.vicRead(bm + (uint16(m.vc+col)&0x3ff)*8 + uint16(ry&7))
 			if mc {
 				switch bits >> (6 - (px & 6)) & 3 {
 				case 0:
@@ -330,6 +377,15 @@ func (m *Machine) drawLine(line int) {
 				row[x] = ch >> 4
 			} else {
 				row[x] = ch & 15
+			}
+			continue
+		}
+		if ecm { // extended background colour: 64 characters, the background from bits 6-7
+			bits := m.vicRead(chs + uint16(ch&63)*8 + uint16(ry&7))
+			if bits&(0x80>>(px&7)) != 0 {
+				row[x] = cc
+			} else {
+				row[x] = m.VIC[0x21+int(ch>>6)] & 15
 			}
 			continue
 		}
@@ -363,7 +419,7 @@ func (m *Machine) drawLine(line int) {
 // drawSprites puts the sprites of a raster line over the display window (sprite 0 in front).
 func (m *Machine) drawSprites(line int, win []byte, left int, scr uint16) {
 	en := m.VIC[0x15]
-	if en == 0 {
+	if en == 0 || m.HideSprites {
 		return
 	}
 	for n := 7; n >= 0; n-- {

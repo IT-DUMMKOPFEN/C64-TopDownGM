@@ -236,6 +236,9 @@ type Project struct {
 	SIDSong      int            `json:"sidSong"`
 	RoomSongs    []int          `json:"roomSongs,omitempty"`  // tune (subtune 1..) per room, 0 = keep the tune
 	Highscores   bool           `json:"highscores,omitempty"` // a list of the 5 best scores after a game
+	Scroll       bool           `json:"scroll,omitempty"`     // soft scrolling (HUD at the top or the bottom only)
+	ScrollOneColor bool         `json:"scrollOneColor,omitempty"` // scrolling: all map characters in ScrollColor (faster)
+	ScrollColor    byte         `json:"scrollColor,omitempty"`
 	God          bool           `json:"-"`                    // test: the player cannot be hurt
 }
 
@@ -297,6 +300,12 @@ func HUDSize(pos int) (int, int) {
 	}
 	return 40, 5
 }
+
+// CanScroll: soft scrolling needs the HUD at the top or the bottom.
+func CanScroll(pos int) bool { return pos == HUDTop || pos == HUDBottom }
+
+// Scrolls: the game scrolls (switched on and possible).
+func (p *Project) Scrolls() bool { return p.Scroll && CanScroll(p.HUD.Pos) }
 
 // FieldSize: width and height of the play field (a section of the map).
 func FieldSize(pos int) (int, int) {

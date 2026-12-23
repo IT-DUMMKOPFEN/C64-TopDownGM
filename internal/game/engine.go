@@ -71,7 +71,11 @@ dlgfire = $4c
 ; ---- buffers ----
 secbuf  = $b000         ; characters of the section
 cfl     = $b400         ; flags of the cells: 1 solid, 2 deadly
+!ifdef SCROLL
+cac     = $b840         ; action of the cell of the current room (index + 1 in its list)
+!else
 cac     = $b800         ; action of the cell (index + 1 in the list of the section)
+!endif
 consum  = $bc00         ; collected pickups (32 bytes of bits)
 oact    = $bc20         ; objects: 0 player, 1..6 enemies, 7..9 shots, 10..15 enemy shots
 oxl     = oact+16
@@ -132,6 +136,7 @@ espi    = $bf44         ; enemy shots: pattern entry, shots left, slot
 espn    = $bf45
 esps    = $bf46
 dlgnew  = $bf47         ; directions pressed in this frame (question)
+scradd  = $bf7f         ; 0, or 4 while the dialog is drawn on the second screen (scrolling)
 i0      = $50           ; (zero page of the interrupt)
 i1      = $51
 i2      = $52
@@ -194,6 +199,21 @@ start   sei
 -       sta hisc,x
         dex
         bpl -
+        sta scradd
+!ifdef SCROLL
+        sta musy
+        sta commit
+        sta swlat
+        sta swdone
+        sta vblnext
+        sta hudnext
+        sta spwait
+        sta brfull
+        sta roff
+        sta bgqn
+        sta bgph
+        sta front
+!endif
         lda #SONG0
         sta cursong
         jsr musinit
@@ -282,6 +302,9 @@ newgame lda #LIVES0
 gloop   lda fflag
 -       cmp fflag
         beq -
+!ifdef SCROLL
+        jsr scrtop              ; the colours of a new screen, first of all
+!endif
         jsr input
         lda dlg
         beq +
@@ -289,6 +312,9 @@ gloop   lda fflag
         jmp gl2
 +       jsr anims
         jsr player
+!ifdef SCROLL
+        jsr recentre            ; the player in the next room: the window moves on
+!endif
         jsr enemies
         jsr walksnd
         jsr shots
@@ -296,14 +322,33 @@ gloop   lda fflag
         lda invul
         beq gl2
         dec invul
-gl2     lda hdirty
+gl2
+!ifdef SCROLL
+        lda dlg
+        bne +
+        jsr camera
++
+!endif
+        lda hdirty
         beq +
         jsr hud
+!ifdef SCROLL
+        jsr hudsync
+!endif
         lda #0
         sta hdirty
 +       jsr sprites
+!ifdef SCROLL
+        jsr bgwork              ; build the next screen, unpack rooms
+!endif
         lda gstate
-        beq gloop
+        bne +
+        jmp gloop
++
+!ifdef SCROLL
+        jsr scroff
+!endif
+        lda gstate
         cmp #1
         bne +
         jsr toquiet
@@ -609,6 +654,12 @@ clrscr  ldx #0
         sta $c100,x
         sta $c200,x
         sta $c2e8,x
+!ifdef SCROLL
+        sta $c400,x
+        sta $c500,x
+        sta $c600,x
+        sta $c6e8,x
+!endif
         lda #1
         sta $d800,x
         sta $d900,x
@@ -781,7 +832,11 @@ gogoal  lda gosec,x
         jmp enter
 
 ; show section secn: characters, colours, actions, enemies
-enter   ldx secn
+enter
+!ifdef SCROLL
+        jmp senter
+!endif
+        ldx secn
         lda secsong,x           ; the tune of the room (0: keep it)
         beq +
         sec
@@ -1036,6 +1091,9 @@ orcell  sta t0
 
 ; draw character a with colour x at the cell p0 (index in the play field)
 drawcell
+!ifdef SCROLL
+        jmp sdrawcell
+!endif
         sta t0
         stx t1
         lda p0                  ; row and column of the cell
@@ -1105,7 +1163,11 @@ bits    !byte 1, 2, 4, 8, 16, 32, 64, 128
 nbits   !byte $fe, $fd, $fb, $f7, $ef, $df, $bf, $7f
 
 ; the enemies of the section, no shots
-spawn   ldx #NOBJ-1
+spawn
+!ifdef SCROLL
+        jmp sspawn
+!endif
+        ldx #NOBJ-1
         lda #0
 -       sta oact,x
         dex
@@ -1201,7 +1263,12 @@ spn     dec cnt
 +       jmp spl
 
 ; the section next to this one at side a (0 up, 1 right, 2 down, 3 left); c set: changed
-edge    sta t3
+edge
+!ifdef SCROLL
+        clc                     ; scrolling: the edge of the window is a wall
+        rts
+!endif
+        sta t3
         tax
         ldy secn
         lda edgtab,y
@@ -1272,7 +1339,11 @@ edno    clc
 
 ; ---- cells ---------------------------------------------------------------------
 ; flags of the point (px16, py8): a ($80 outside); p0 = index of the cell
-cellat  lda px16+1
+cellat
+!ifdef SCROLL
+        jmp scellat
+!endif
+        lda px16+1
         bmi caout
         cmp #>FWPX
         bcc +
@@ -1328,7 +1399,11 @@ pcell   ldy #0
         clc
         adc tcyo,y
         sta py8
+!ifdef SCROLL
+        jmp scellp              ; with the cell of the current room in p0
+!else
         jmp cellat
+!endif
 
 ; ---- moving --------------------------------------------------------------------
 ; move object cur by mdx, mdy (pixels, signed), stopped by walls; moved = pixels moved
@@ -1378,7 +1453,16 @@ stepx   ldx cur
         sec
         sbc #1
 ++      jsr addx                ; px16 = x + signed a
-        lda #0
+        lda px16                ; the edge stays in its column of cells: free (it stands there)
+        and #7
+        ldy cnt
+        bmi +
+        cmp #0
+        bne sxfree0
+        beq ++
++       cmp #7
+        bne sxfree0
+++      lda #0
         sta blk
         lda ttyp
         asl
@@ -1386,6 +1470,20 @@ stepx   ldx cur
         sta t2
         lda #4
         sta t3
+!ifdef SCROLL
+        jsr sccol               ; the column once, then the 4 rows
+-       ldx cur
+        ldy t2
+        lda oy,x
+        clc
+        adc tey,y
+        jsr scrow
+        ora blk
+        sta blk
+        inc t2
+        dec t3
+        bne -
+!else
 -       ldx cur
         ldy t2
         lda oy,x
@@ -1398,6 +1496,7 @@ stepx   ldx cur
         inc t2
         dec t3
         bne -
+!endif
         ldx cur
         lda #$85                ; enemies: also locked doors (bit 2)
         cpx #0
@@ -1421,6 +1520,7 @@ stepx   ldx cur
         rts
 sxblk   sec
         rts
+sxfree0 ldx cur
 sxfree  lda cnt
         bmi +
         inc oxl,x
@@ -1466,7 +1566,15 @@ stepy   ldx cur
 ++      clc
         adc oy,x
         sta py8
-        lda #0
+        and #7                  ; the edge stays in its row of cells: free
+        ldy cnt
+        bmi +
+        cmp #0
+        bne syfree
+        beq ++
++       cmp #7
+        bne syfree
+++      lda #0
         sta blk
         lda ttyp
         asl
@@ -1474,6 +1582,18 @@ stepy   ldx cur
         sta t2
         lda #4
         sta t3
+!ifdef SCROLL
+        jsr scrowp              ; the row once, then the 4 columns
+-       ldy t2
+        lda tex,y
+        jsr addx
+        jsr sccolr
+        ora blk
+        sta blk
+        inc t2
+        dec t3
+        bne -
+!else
 -       ldy t2
         lda tex,y
         jsr addx
@@ -1483,6 +1603,7 @@ stepy   ldx cur
         inc t2
         dec t3
         bne -
+!endif
         ldx cur
         lda #$85
         cpx #0
@@ -1588,6 +1709,12 @@ pltrig  jsr pcell               ; entered a new cell?
         sta lastc
         lda p0+1
         sta lastc+1
+!ifdef SCROLL
+        cmp #$ff                ; not in the current room: no action
+        beq pldeath
+        jsr findact
+        beq pldeath
+!else
         lda p0
         clc
         adc #<cac
@@ -1598,6 +1725,7 @@ pltrig  jsr pcell               ; entered a new cell?
         ldy #0
         lda (p1),y
         beq pldeath
+!endif
         sec
         sbc #1
         jsr action
@@ -1769,11 +1897,19 @@ aclock  ldy #4
         jsr clrcac
         lda p0                  ; no longer a wall for enemies
         clc
+!ifdef SCROLL
+        adc curfl
+        sta p1
+        lda p0+1
+        adc curfl+1
+        sta p1+1
+!else
         adc #<cfl
         sta p1
         lda p0+1
         adc #>cfl
         sta p1+1
+!endif
         ldy #0
         lda (p1),y
         and #$fb
@@ -1824,7 +1960,11 @@ swset   sec
         sta swon+1
         rts
 ; a save point: here after losing a life
-accheck lda rcp
+accheck
+!ifdef SCROLL
+        jmp saccheck
+!endif
+        lda rcp
         beq +
         lda rsec
         cmp secn
@@ -1845,7 +1985,11 @@ accheck lda rcp
         lda #SNDSTORY
         jmp sound
 ++      rts
-clrcac  lda p0
+clrcac
+!ifdef SCROLL
+        rts                     ; (the action search skips collected pickups)
+!endif
+        lda p0
         clc
         adc #<cac
         sta p1
@@ -1895,7 +2039,12 @@ stcount sta story
         jmp redraw              ; doors that open now
 
 ; the section again (doors, pickups), the player keeps his place
-redraw  jsr drawsec
+redraw
+!ifdef SCROLL
+        jsr sredraw
+!else
+        jsr drawsec
+!endif
         jmp drawhud
 
 loselife
@@ -2386,8 +2535,12 @@ centres ldx #0
         lda oxh,x
         adc #0
         lsr
+        ror t0
+!ifdef SCROLL
+        lsr                     ; scrolling: x / 4 (the window is 960 pixels wide)
+        ror t0
+!endif
         lda t0
-        ror
         sta ocx,x
         lda oy,x
         clc
@@ -2592,7 +2745,12 @@ drawhud ldx #0
         inx
         cpx #HUDCELLS
         bne -
+!ifdef SCROLL
+        jsr hud
+        jmp hudsync
+!else
         jmp hud
+!endif
 
 ; two digits of a (0..99) at (p1)
 dec2    ldx #0
@@ -2634,7 +2792,11 @@ bcd2    pha
 
 ; ---- dialogs -------------------------------------------------------------------
 ; dialog of story point a
-dlgopen tax
+dlgopen
+!ifdef SCROLL
+        jsr sboxset             ; the box on the screen shown
+!endif
+        tax
         dex
         lda stlo,x
         sta dlgp
@@ -2692,7 +2854,11 @@ dlgfn   lda joy
 dlgclose
         lda #0
         sta dlg
+!ifdef SCROLL
+        jsr sboxgone
+!else
         jsr drawsec
+!endif
         jsr drawhud
         lda dlgq
         beq +
@@ -2711,7 +2877,7 @@ dlgshowch
         adc #10
         sta p1
         lda scrh+BOXR0+5
-        adc #0
+        adc scradd
         sta p1+1
         ldy #19
 -       lda dlgans,y
@@ -2732,6 +2898,8 @@ dlgpage ldx #0
 -       lda scrl+BOXR0,x
         sta p1
         lda scrh+BOXR0,x
+        clc
+        adc scradd
         sta p1+1
         ldy #39
 --      lda #$20
@@ -2741,16 +2909,24 @@ dlgpage ldx #0
 +       cpx #6
         bne +
         lda #$40
-+       cpy #0
++       cpy #BOXLC
         bne +
         lda #$5d
-+       cpy #39
++       cpy #BOXRC
         bne +
         lda #$5d
++       cpy #BOXLC              ; outside the box: empty
+        bcs +
+        lda #$20
++       cpy #BOXRC+1
+        bcc +
+        lda #$20
 +       sta (p1),y
         dey
         bpl --
         lda p1+1
+        sec
+        sbc scradd
         clc
         adc #>($d800-SCR)
         sta p1+1
@@ -2765,21 +2941,25 @@ dlgpage ldx #0
         lda scrl+BOXR0          ; corners
         sta p1
         lda scrh+BOXR0
+        clc
+        adc scradd
         sta p1+1
-        ldy #0
+        ldy #BOXLC
         lda #$70
         sta (p1),y
-        ldy #39
+        ldy #BOXRC
         lda #$6e
         sta (p1),y
         lda scrl+BOXR0+6
         sta p1
         lda scrh+BOXR0+6
+        clc
+        adc scradd
         sta p1+1
-        ldy #0
+        ldy #BOXLC
         lda #$6d
         sta (p1),y
-        ldy #39
+        ldy #BOXRC
         lda #$7d
         sta (p1),y
         lda #1                  ; the lines
@@ -2798,7 +2978,7 @@ dpline  ldy #0
         adc #2
         sta p1
         lda scrh+BOXR0,x
-        adc #0
+        adc scradd
         sta p1+1
         ldy #0
 -       cpy t0
@@ -2852,10 +3032,17 @@ spc     lda oact,x
         lda invul
         and #4
         bne spn2
-+       lda oy,x
++
+!ifdef SCROLL
+        jsr sprvis              ; on the screen? a: y of the sprite
+        bcc spn2
+        ldy nvis
+!else
+        lda oy,x
         clc
         adc #SPYB
         ldy nvis
+!endif
         sta vy,y
         txa
         sta vo,y
@@ -2929,6 +3116,15 @@ spout   ldx #0                  ; the shadow
         lda spmc,x
         sta t0
         ldx t2
+!ifdef SCROLL
+        lda oxl,x               ; x on the screen
+        clc
+        adc sdx16
+        sta shx,y
+        lda oxh,x
+        adc sdx16+1
+        sta t1
+!else
         lda oxl,x               ; x on the screen
         clc
         adc #<SPX0
@@ -2936,6 +3132,7 @@ spout   ldx #0                  ; the shadow
         lda oxh,x
         adc #>SPX0
         sta t1
+!endif
         ldx k
         lda shh,y
         tax
@@ -2963,13 +3160,26 @@ spev    lda nvis                ; the events: fixed splits, then the sprites 8..
 SPLITS
         lda dlg
         beq +
+!ifdef SCROLL
+        lda boxl0
+        ldy boxd0
+        jsr addev
+        lda boxl1
+        ldy ald18
+        jsr addev
+!else
         lda #BOXLINE0
         ldy #D18SYS
         jsr addev
         lda #BOXLINE1
         ldy #D18FIELD
         jsr addev
-+       ldx #8
+!endif
++
+!ifdef SCROLL
+        jsr screv               ; the band and the music
+!endif
+        ldx #8
 --      cpx nvis
         bcs spevs
         stx k
@@ -2988,7 +3198,7 @@ SPLITS
         beq +
         bcs ++                  ; too close: this one is not shown
 +       lda t0
-        cmp #250
+        cmp #SPLAST
         bcs ++
         pha
         lda nev
@@ -3045,7 +3255,7 @@ spend   lda nev                 ; last: the end of the frame
         clc
         adc wb
         tax
-        lda #251
+        lda #FEND
         sta evline,x
         lda #2
         sta evtype,x
@@ -3083,11 +3293,37 @@ irq     pha
         sta $d012
         jmp irqx
 irqgame
+!ifdef SCROLL
+!ifdef HUDBOT
+        lda hudnext             ; the HUD (below)
+        beq +
+        jsr hudon
+        jmp irqx
++       lda vblnext             ; the registers of the field
+        beq irqev
+        jsr fieldregs
+        jmp irqx
+!endif
+!endif
 irqev   ldx evi
         lda evtype,x
         beq evcs
         cmp #1
         beq evspr
+!ifdef SCROLL
+        cmp #3
+        bne +
+        jsr band                ; the free row between HUD and field
+        jmp evnext
++       cmp #4
+        bne +
+        jmp evmus
++       cmp #5
+        bne +
+        jsr bandoff
+        jmp evnext
++
+!endif
         jsr frame1              ; end of the frame
         jmp irqx
 evcs    lda evarg,x
@@ -3115,6 +3351,12 @@ irqx    pla
 hwspr   ldx shh,y
         lda shp,y
         sta SCR+$3f8,x
+!ifdef SCROLL
+        sta $c7f8,x
+!ifdef HUDBOT
+        sta $fbf8,x
+!endif
+!endif
         lda shc,y
         sta $d027,x
         lda $d010
@@ -3147,10 +3389,20 @@ frame1  inc fflag
         sta evbase
         lda #0
         sta ready
-+       lda #D18TOP
++
+!ifdef SCROLL
+        jsr fsplit              ; band / HUD registers, the values of the next frame
+!ifdef HUDBOT
+        ldx evbase              ; the HUD interrupt may come during the sprites
+        stx evi
+        cli
+!endif
+!else
+        lda #D18TOP
         sta $d018
         lda #D16MAP
         sta $d016
+!endif
         lda evbase
         lsr
         sta i0
@@ -3181,9 +3433,19 @@ frame1  inc fflag
         jmp -
 +       ldx evbase
         stx evi
+!ifdef SCROLL
+!ifdef HUDBOT
+        rts                     ; (the HUD interrupt is on its way, see fsplit)
+!else
+        lda evline,x
+        sta $d012
+        rts
+!endif
+!else
         lda evline,x
         sta $d012
         jsr musplay
         jmp sfxplay
+!endif
 enmask  !byte 0, 1, 3, 7, 15, 31, 63, 127, 255
 `

@@ -147,7 +147,7 @@ func TestShotPatternsBoss(t *testing.T) {
 		m := startGame(t, p)
 		m.RAM[0xbc20+128+1] = hp
 		minX, maxX := 999, 0
-		for i := 0; i < 40; i++ {
+		for i := 0; i < 15; i++ { // (before the wall)
 			m.Run(1)
 			x := int(m.RAM[0xbc20+16+1]) | int(m.RAM[0xbc20+32+1])<<8
 			minX, maxX = min(minX, x), max(maxX, x)

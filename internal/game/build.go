@@ -31,6 +31,10 @@ const (
 	maxSpr   = 158    // $d800 .. $ff7f
 	codeBase = 0x0810 // after the BASIC line
 	dataEnd  = 0xb000 // buffers follow
+	// scrolling: 9 slots of 1600 bytes from $8000, the actions of the current room at $b840
+	scrollDataEnd   = 0x7c00
+	scrollSlots     = 0x8000
+	scrollMaxSprBot = 139 // the HUD screen at $f800 uses the sprites from $fac0
 	maxActs  = 36     // actions per section (not counting walls and deadly cells)
 )
 
@@ -56,12 +60,61 @@ func (p *Project) PRG() ([]byte, *Report, error) {
 			return nil, rep, fmt.Errorf("the music ($%04X–$%04X) overlaps the game ($%04X–$%04X)", lo, hi-1, code, end-1)
 		}
 	}
-	if end > dataEnd {
-		return nil, rep, fmt.Errorf("the game is too big: it needs memory up to $%04X, there is room up to $%04X", end, dataEnd-1)
+	if limit := p.dataLimit(); end > limit {
+		return nil, rep, fmt.Errorf("the game is too big: it needs memory up to $%04X, there is room up to $%04X", end, limit-1)
 	}
 	prg := r.PRG()
 	rep.Bytes = len(prg)
 	return prg, rep, nil
+}
+
+// dataLimit: the end of the room for code and data (scrolling: the window lies above).
+func (p *Project) dataLimit() int {
+	if p.Scrolls() {
+		return scrollDataEnd
+	}
+	return dataEnd
+}
+
+// MaxSpritesOf: the most sprites the game can hold (scrolling with the HUD below: the third
+// screen takes the place of some).
+func (p *Project) MaxSpritesOf() int {
+	if p.Scrolls() && p.HUD.Pos == HUDBottom {
+		return scrollMaxSprBot
+	}
+	return maxSpr
+}
+
+// preprocess keeps the lines between !ifdef NAME / !else / !endif that belong to the flags.
+func preprocess(src string, flags map[string]bool) string {
+	var out strings.Builder
+	type level struct{ keep, parent bool }
+	var st []level
+	keep := true
+	for _, ln := range strings.SplitAfter(src, "\n") {
+		t := strings.TrimSpace(ln)
+		switch {
+		case strings.HasPrefix(t, "!ifdef "):
+			name := strings.TrimSpace(strings.TrimPrefix(t, "!ifdef "))
+			st = append(st, level{keep: keep && flags[name], parent: keep})
+			keep = keep && flags[name]
+			continue
+		case t == "!else":
+			l := &st[len(st)-1]
+			l.keep = l.parent && !l.keep
+			keep = l.keep
+			continue
+		case t == "!endif":
+			l := st[len(st)-1]
+			st = st[:len(st)-1]
+			keep = l.parent
+			continue
+		}
+		if keep {
+			out.WriteString(ln)
+		}
+	}
+	return out.String()
 }
 
 // gen holds what the generator works out.
@@ -75,6 +128,8 @@ type gen struct {
 	sprList  []c64.Sprite
 	fw, fh   int
 	nsx, nsy int
+	colOver  map[int]int // local character → its colour (copies of replacements, scrolling)
+	repl     [3]int      // local characters of energy, life, door replacement (-1: the map's)
 }
 
 // Source makes the ACME source of the game.
@@ -84,6 +139,9 @@ func (p *Project) Source() (string, *Report, error) {
 	g.nsx, g.nsy = p.Sections()
 	if g.nsx*g.nsy > 255 {
 		return "", g.rep, fmt.Errorf("the map has %d sections, at most 255 are possible", g.nsx*g.nsy)
+	}
+	if p.Scroll && !CanScroll(p.HUD.Pos) {
+		return "", g.rep, errors.New("scrolling needs the HUD at the top or the bottom")
 	}
 	g.rep.Sections = g.nsx * g.nsy
 	if err := g.charset(); err != nil {
@@ -135,8 +193,8 @@ func (p *Project) Source() (string, *Report, error) {
 	if sid != nil && sid.Load < 0x6000 && sid.Load+len(sid.Data) > codeBase {
 		code = sid.Load + len(sid.Data) // the engine after the music
 	}
-	if sid != nil && (sid.Load < 0x0801 || sid.Load+len(sid.Data) > dataEnd) {
-		return "", g.rep, fmt.Errorf("the music lies at $%04X–$%04X: the game needs it between $0801 and $AFFF", sid.Load, sid.Load+len(sid.Data)-1)
+	if sid != nil && (sid.Load < 0x0801 || sid.Load+len(sid.Data) > p.dataLimit()) {
+		return "", g.rep, fmt.Errorf("the music lies at $%04X–$%04X: the game needs it between $0801 and $%04X", sid.Load, sid.Load+len(sid.Data)-1, p.dataLimit()-1)
 	}
 
 	var sb strings.Builder
@@ -187,9 +245,9 @@ func (p *Project) Source() (string, *Report, error) {
 		{"BORDER", int(p.Border & 15)}, {"BG", int(p.BG & 15)}, {"SPRMC1", int(p.SprMC1 & 15)}, {"SPRMC2", int(p.SprMC2 & 15)},
 		{"D16MAP", d16map}, {"MC1", int(p.Map.MC1 & 15)}, {"MC2", int(p.Map.MC2 & 15)},
 		{"BLANKSYS", 0x20}, {"HUDCELLS", hw * hh},
-		{"ECHR", int(g.loc(uint16(p.EnergyChar)))}, {"ECOL", int(p.EnergyColor & 15)},
-		{"LCHR", int(g.loc(uint16(p.LifeChar)))}, {"LCOL", int(p.LifeColor & 15)},
-		{"DCHR", int(g.loc(uint16(p.DoorChar)))}, {"DCOL", int(p.DoorColor & 15)},
+		{"ECHR", g.replLoc(0, p.EnergyChar)}, {"ECOL", int(p.EnergyColor & 15)},
+		{"LCHR", g.replLoc(1, p.LifeChar)}, {"LCOL", int(p.LifeColor & 15)},
+		{"DCHR", g.replLoc(2, p.DoorChar)}, {"DCOL", int(p.DoorColor & 15)},
 	}
 	for _, c := range consts {
 		w("%-8s = %d", c.n, c.v)
@@ -201,7 +259,20 @@ func (p *Project) Source() (string, *Report, error) {
 	}
 	w("D18TOP   = %d", top)
 	boxr := foy + (g.fh-7)/2
+	if p.Scrolls() {
+		boxr = g.scrollConsts(w)
+	} else {
+		w("SPLAST   = 250")
+		w("FEND     = 251")
+	}
 	w("BOXR0    = %d", boxr)
+	if p.Scrolls() { // 38 columns, moved by the fine scroll: the box inside
+		w("BOXLC    = 1")
+		w("BOXRC    = 37")
+	} else {
+		w("BOXLC    = 0")
+		w("BOXRC    = 39")
+	}
 	w("BOXLINE0 = %d", 50+8*boxr)
 	w("BOXLINE1 = %d", 50+8*(boxr+7))
 	// sounds
@@ -237,6 +308,11 @@ func (p *Project) Source() (string, *Report, error) {
 		w("KEYCH    = $fa")
 	}
 	src := engineAsm
+	if p.Scrolls() {
+		src += scrollAsm + g.scrollCode()
+	}
+	src = preprocess(src, map[string]bool{"SCROLL": p.Scrolls(), "HUDBOT": p.Scrolls() && p.HUD.Pos == HUDBottom,
+		"ONECOL": p.Scrolls() && g.oneColour()})
 	src = strings.Replace(src, "SPLITS\n", g.splits(), 1)
 	sb.WriteString(src)
 	sb.WriteString(lzAsm)
@@ -281,6 +357,37 @@ func walkRate(p *Project, ev int) int {
 // loc: the character of the set for a map character.
 func (g *gen) loc(c uint16) byte { return g.local[c] }
 
+// oneColour: all characters of the set have the same colour (scrolling: the colour RAM stays).
+func (g *gen) oneColour() bool {
+	p := g.p
+	if p.ScrollOneColor {
+		return true
+	}
+	c := -1
+	for i, ch := range g.chars {
+		v := int(p.Map.Colors[ch] & 15)
+		if o, ok := g.colOver[i]; ok {
+			v = o
+		}
+		if p.Map.Multi {
+			v &= 15
+		}
+		if c >= 0 && v != c {
+			return false
+		}
+		c = v
+	}
+	return true
+}
+
+// replLoc: the character of the set for replacement i (0 energy, 1 life, 2 door).
+func (g *gen) replLoc(i int, c byte) int {
+	if g.repl[i] >= 0 {
+		return g.repl[i]
+	}
+	return int(g.loc(uint16(c)))
+}
+
 // charset: the characters the game uses (map, replacements, side HUD), at most 256.
 func (g *gen) charset() error {
 	p := g.p
@@ -312,6 +419,24 @@ func (g *gen) charset() error {
 	}
 	for i, c := range g.chars {
 		g.local[c] = byte(i)
+	}
+	// scrolling draws a cell in the colour of its character: replacements with another colour
+	// get a copy of their character
+	g.repl = [3]int{-1, -1, -1}
+	g.colOver = map[int]int{}
+	if p.Scrolls() {
+		for i, rc := range [][2]byte{{p.EnergyChar, p.EnergyColor}, {p.LifeChar, p.LifeColor}, {p.DoorChar, p.DoorColor}} {
+			c := uint16(rc[0])
+			if int(c) >= p.Map.N() || p.Map.Colors[c]&15 == rc[1]&15 {
+				continue
+			}
+			g.repl[i] = len(g.chars)
+			g.colOver[len(g.chars)] = int(rc[1] & 15)
+			g.chars = append(g.chars, c)
+		}
+		if len(g.chars) > limit {
+			return fmt.Errorf("the map uses %d different characters; the game has room for %d", len(g.chars), limit)
+		}
 	}
 	g.glyph0 = len(g.chars)
 	g.rep.Chars = len(g.chars)
@@ -414,7 +539,7 @@ func (rep *Report) memory(L map[string]int, p *Project) {
 	if sid, err := ParseSID(p.SID); err == nil && len(p.SID) > 0 {
 		rep.Music = len(sid.Data)
 	}
-	rep.Free = dataEnd - end
+	rep.Free = p.dataLimit() - end
 	if rep.Free < 0 {
 		rep.Free = 0
 	}

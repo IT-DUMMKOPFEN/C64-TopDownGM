@@ -1,6 +1,6 @@
 # C64 TopDown GM – Übergabe für einen neuen Chat
 
-Stand: 22.12.2026, Version **0.6 (Testversion)**. Repository: `IT-DUMMKOPFEN/C64-TopDownGM` (Branch `main`).
+Stand: 23.12.2026, Version **0.7 (Testversion)**. Repository: `IT-DUMMKOPFEN/C64-TopDownGM` (Branch `main`).
 
 ## 1. Was die App ist
 
@@ -13,6 +13,8 @@ Eingebaut (aus dem C64 DPainter übernommen, sonst ist der DPainter-Code raus): 
 **Interaktives Tutorial** (Hires 41 / Multicolor 43 Schritte, `tutMode`, Daten `tutdata/*_mc*`): baut „PIXEL QUEST“ mit 6 Räumen und zeigt jede Funktion. Eigene Grafiken, siehe Abschnitt 5.
 
 Neu in 0.6: farbige Schlüssel (rot/blau/gelb, `ActKey`/`ActLock`, HUD-Feld „Keys“), Schalter/Tore (`ActSwitch`/`ActGate`, Nummer 1–16), Speicherpunkte (`ActCheck`), Patrouille h/v (`AIPatrolH/V`), Schussmuster (`Actor.Shots`) und Bosse (`Actor.Boss`), Ja/Nein-Fragen im Dialog (letzte Zeile mit „?“), animierte Zeichen (`Project.Anims`, im Map-Editor), Melodie pro Raum (`Project.RoomSongs`), Highscore-Liste (`Project.Highscores`); Editor: Vorlagen beim neuen Spiel (`templates.go`), Prüfung vor dem Export (`game.Check`, `gamecheck.go`, Umschalt+F7), Raumübersicht F4 (`rooms.go`, `game/rooms.go`), Test ab Raum (Umschalt+F5, `Project.TestFrom`), Test ohne Schaden (`God`), Wand-Überlagerung (W), Auto-Kacheln (Map-Editor Werkzeug 9), Aktionen im Map-Editor (A), Live-Abgleich aller Editoren, automatische Sicherung/.bak/zuletzt geöffnet (`backup.go`), Tontest, SID-Filter.
+
+Neu in 0.7: **Softscrolling** (`Project.Scroll`, nur HUD oben/unten, `Project.Scrolls()`), Engine-Teil in `internal/game/scroll.go` (Assembler, per `!ifdef SCROLL` / `HUDBOT` / `ONECOL` eingebunden; Präprozessor in `build.go`), generierte Teile in `scroll_gen.go`. Fenster aus 3 × 3 Räumen in 9 Slots ab `$8000` (je 800 Zeichen + 800 Flags), `smap`/`sroom`/`sok`, Objekte in Fensterkoordinaten (x 0..959, y relativ zu `abase`), Flag-Zeilen-Ring `frl/frh` ($7C00), zwei Bildschirme $C000/$C400 (+ HUD-Kopie $F800 bei HUD unten, Zeilen 19..23), Hintergrund-Entpacker (`bglz`), Rückbild per Zeichenverschiebung (`chbody`), Farb-RAM-Verschiebung (`csbody*`), Splits mit ECM+BMM-Schwarz (`fsplit`, `band`, `hudon`, `fieldregs`), Musik im Feld per verschachteltem IRQ (`evmus`). Datenende bei Scrollen $7C00. Tests: `scroll_test.go` (pixelgenaue Bilder in Ruhe und jedem Bild der Bewegung, Räume/Aktionen/Dialog, Zeitbudget). Der Emulator bildet jetzt VC/RC/Idle und ungültige Modi nach. Bekannt: Mit vielen Gegnern + großer Musik fallen beim Scrollen Bilder aus (Farb-RAM ~½ Bild pro Zeichenschritt); „Alle Zeichen in einer Farbe“ hilft.
 
 Oberfläche und Hilfe Deutsch/Englisch.
 
@@ -60,7 +62,7 @@ Alle Kacheln und Figuren sind eigene Grafiken, als Pixel-Text in `tools/tutorial
 
 ## 7. Ideen für später
 
-**Scrolling (nächste Runde, mit dem Nutzer abgesprochen)**, Räume aus CharPad-Blöcken speichern, Nachladen von Diskette (D64), mehrzeiliger Dialog-Editor, Klein-/Großbuchstaben, Mini-Karte, Gegner-Pfade, Inventar mit Gegenständen. Test auf echter Hardware/VICE steht aus.
+Räume aus CharPad-Blöcken speichern, Nachladen von Diskette (D64), mehrzeiliger Dialog-Editor, Klein-/Großbuchstaben, Mini-Karte, Gegner-Pfade, Inventar mit Gegenständen. Test auf echter Hardware/VICE steht aus.
 
 ## 8. Arbeitsweise mit dem Nutzer
 

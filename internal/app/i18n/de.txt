@@ -1043,3 +1043,11 @@
 3311	Das Spiel kann nicht gebaut werden: %s
 3312	Der Speicher ist fast voll: %d Bytes frei.
 3313	Highscore-Liste
+3314	Softscrolling: Die Karte bewegt sich mit dem Spieler
+3315	Statt am Rand eines Raums das Bild zu wechseln, scrollt die Karte weich in alle Richtungen (nur mit HUD oben oder unten)
+3316	Softscrolling braucht das HUD oben oder unten.
+3317	Softscrolling
+3318	Die Karte bewegt sich weich mit dem Spieler, statt am Rand eines Raums das Bild zu wechseln
+3319	Alle Zeichen in einer Farbe (schneller)
+3320	Das Farb-RAM muss nicht mit der Karte mitwandern: mehr Zeit für Gegner und Musik
+3321	Raum %d,%d hat %d Gegner; mit Softscrolling können mehr als 3 das Spiel bremsen.

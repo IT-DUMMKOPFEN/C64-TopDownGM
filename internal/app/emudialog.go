@@ -147,6 +147,9 @@ func (d *emuDialog) Draw(a *App, r gfx.Rect) {
 // testOverlay: walls (grey), deadly cells (red) and doors, gates and locked doors (blue) of the room
 // the test shows, over the picture (dx, dy: the picture; sc: its scale).
 func (a *App) testOverlay(p *game.Project, room, dx, dy int, sc float64) {
+	if p.Scrolls() {
+		return // (the map moves: no overlay)
+	}
 	m := a.img
 	fw, fh := game.FieldSize(p.HUD.Pos)
 	fox, foy := game.FieldOrigin(p.HUD.Pos)

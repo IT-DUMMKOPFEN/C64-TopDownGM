@@ -5,6 +5,37 @@ A top view game maker for the Commodore 64 (test version)
 for Windows 11, macOS (Apple silicon) and Linux.
 
 
+Version 0.7
+-----------
+
+- Soft scrolling (HUD at the top or the bottom): the map moves smoothly
+  with the player in all eight directions instead of changing the
+  screen at the edge of a room. Switch it on in the dialog "New game" or
+  under Game -> Soft scrolling.
+  - One black row between HUD and field: the raster interrupt changes
+    the registers there (extended colour + bitmap: an invalid mode
+    that shows black), so nothing flickers.
+  - The field shows about 38 x 18.5 characters; the camera follows the
+    player with a calm zone in the middle.
+  - The current room and the 8 rooms around it lie unpacked in memory;
+    the next rooms are unpacked in the background (in pieces every
+    frame), so changing rooms does not stutter.
+  - Two screens: the next screen is built over a few frames and shown
+    at once; the colour RAM moves right after.
+  - Rooms stay: enemies, actions, story points and tunes belong to
+    their room; closed edges are walls.
+  - "All characters in one colour (faster)": the colour RAM stays,
+    more time for enemies and music.
+  - The check before the export warns about rooms with more than 3
+    enemies when scrolling.
+- Faster movement for all games: a figure only tests the cells in
+  front of it when its edge enters a new cell.
+- Dialog boxes stay inside the visible columns when scrolling.
+- The built-in emulator now follows the VIC's row counters (bad lines
+  in the middle of the screen, idle state, invalid modes): raster splits
+  are tested as on a real C64.
+
+
 Version 0.6
 -----------
 

@@ -14,7 +14,7 @@ import (
 var AppName = "C64 TopDown GM"
 
 // AppVersion is the version of the program.
-const AppVersion = "0.6"
+const AppVersion = "0.7"
 
 // AppAuthor and AppLicense appear on the info page.
 const AppAuthor = "IT-Dummköpfen"

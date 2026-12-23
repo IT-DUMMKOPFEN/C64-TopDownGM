@@ -182,6 +182,9 @@ func (p *Project) Check() []Problem {
 		if n := p.EnemiesIn(x, y); n > 6 {
 			add(false, x*fw+fw/2, y*fh+fh/2, "Room %d,%d has %d enemies; only 6 appear.", x, y, n)
 		}
+		if n := p.EnemiesIn(x, y); p.Scrolls() && n > 3 && n <= 6 {
+			add(false, x*fw+fw/2, y*fh+fh/2, "Room %d,%d has %d enemies; with soft scrolling more than 3 can slow the game down.", x, y, n)
+		}
 		n := 0
 		for _, a := range p.Actions {
 			if a.Kind != ActWall && a.Kind != ActDeath {

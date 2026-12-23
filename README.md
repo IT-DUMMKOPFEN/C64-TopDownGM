@@ -4,7 +4,7 @@
 
 A **top view game maker for the Commodore 64** for Windows 11, macOS (Apple silicon) and Linux. It turns a CharPad map, sprites and a few settings into a complete C64 game: a C64 program (**.prg**) and its **ACME source**. The sprite, character, PETSCII and map editors of [C64 DPainter](https://github.com/IT-DUMMKOPFEN/C64DPainter) are built in.
 
-Version 0.6 (test version) · Created by IT-Dummköpfen · Free for private use. Interface in German and English.
+Version 0.7 (test version) · Created by IT-Dummköpfen · Free for private use. Interface in German and English.
 
 ## Download
 
@@ -22,6 +22,7 @@ The programs are not signed: on Windows click **More info → Run anyway**; on m
 - **Hires or multicolor** games; mode, HUD position and number of rooms are chosen when a game is made.
 - **Map**: CharPad .ctm (hires or multicolour), flip screen (section by section), open world or levels with closed edges.
 - **Action layer**: start, goal, wall, death, enemies (6 per section, 5 types with 5 behaviours, each with its own speed), story points 1–100 with dialogs, doors, extra energy and extra lives.
+- **Soft scrolling** in all directions (HUD at the top or the bottom) or flip screens.
 - **Keys and locks** in three colours, **switches and gates**, **save points**, patrolling enemies, **shot patterns** and **bosses**, YES/NO **questions** in dialogs, **animated characters**, a tune per room, a **high score** list.
 - **Templates** for new games (Adventure, Action, Labyrinth), a **check before the export**, a **room overview** (F4) and the test from any room.
 - **Figures**: player and 5 enemy types with 8 directions + standing, 3 frames each; shots in 8 directions.

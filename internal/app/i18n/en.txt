@@ -1048,3 +1048,11 @@
 3311	The game cannot be built: %s
 3312	The memory is almost full: %d bytes free.
 3313	High score list
+3314	Soft scrolling: the map moves with the player
+3315	Instead of changing the screen at the edge of a room, the map scrolls smoothly in all directions (HUD at the top or the bottom only)
+3316	Soft scrolling needs the HUD at the top or the bottom.
+3317	Soft scrolling
+3318	The map moves smoothly with the player instead of changing the screen at the edge of a room
+3319	All characters in one colour (faster)
+3320	The colour RAM does not have to move with the map: more time for enemies and music
+3321	Room %d,%d has %d enemies; with soft scrolling more than 3 can slow the game down.

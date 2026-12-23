@@ -82,11 +82,12 @@ type newGameDialog struct {
 	pos     int
 	rx, ry  int
 	tpl     int
+	scroll  bool
 	initted bool
 }
 
 func (d *newGameDialog) Title() string          { return "New game" }
-func (d *newGameDialog) Size(a *App) (int, int) { return 600, 470 }
+func (d *newGameDialog) Size(a *App) (int, int) { return 600, 520 }
 func (d *newGameDialog) Draw(a *App, r gfx.Rect) {
 	u := &a.ui
 	m := a.img
@@ -134,7 +135,18 @@ func (d *newGameDialog) Draw(a *App, r gfx.Rect) {
 	d.ry = u.Spinner("ng_ry", gfx.Rect{X: x + hw + 90, Y: y, W: hw - 82, H: 24}, d.ry, 1, maxRoomsDown, 1, "")
 	y += 30
 	y = a.panelText(x, y, w, fmt.Sprintf(T("A room is %d × %d characters (the screen beside the HUD); the map has %d × %d characters. The map editor (F9) can add or remove rooms later."), fw, fh, d.rx*fw, d.ry*fh), true)
-	y += 8
+	y += 6
+	if !game.CanScroll(d.pos) {
+		d.scroll = false
+	}
+	sr := gfx.Rect{X: x, Y: y, W: w, H: 20}
+	if game.CanScroll(d.pos) {
+		d.scroll = u.Checkbox("ng_scroll", sr, "Soft scrolling: the map moves with the player", d.scroll)
+		u.Tip("ng_scroll", sr, "Instead of changing the screen at the edge of a room, the map scrolls smoothly in all directions (HUD at the top or the bottom only)")
+	} else {
+		m.TextL(font.UI, sr, T("Soft scrolling needs the HUD at the top or the bottom."), th.TextDim)
+	}
+	y += 26
 	m.TextL(font.UIB, gfx.Rect{X: x, Y: y, W: w, H: 20}, T("Template"), th.Text)
 	y += 22
 	tw := (w - 12) / 4
@@ -150,9 +162,10 @@ func (d *newGameDialog) Draw(a *App, r gfx.Rect) {
 	by := r.Bottom() - 34
 	if u.ButtonEx("ng_ok", gfx.Rect{X: r.Right() - 340, Y: by, W: 170, H: 30}, "Make the game", true, true) {
 		a.closeModal(false)
-		mc, pos, rx, ry, tpl := d.multi, d.pos, d.rx, d.ry, d.tpl
+		mc, pos, rx, ry, tpl, sc := d.multi, d.pos, d.rx, d.ry, d.tpl, d.scroll
 		a.later(func() {
 			a.gameNewGame(mc, pos, rx, ry)
+			a.ge.p.Scroll = sc
 			a.gameApplyTemplate(tpl)
 		})
 	}

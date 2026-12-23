@@ -6,6 +6,7 @@ import (
 
 	"c64topdowngm/internal/c64"
 
+	"c64topdowngm/internal/c64emu"
 	"c64topdowngm/internal/game"
 )
 
@@ -195,6 +196,36 @@ func TestTemplatesCheck(t *testing.T) {
 				t.Errorf("%s: %s", tplNames[tpl], q.String())
 			}
 			t.Logf("%s: %s", tplNames[tpl], q.String())
+		}
+	}
+}
+
+// Templates with soft scrolling build and start.
+func TestTemplatesScroll(t *testing.T) {
+	for _, pos := range []int{game.HUDTop, game.HUDBottom} {
+		for _, mc := range []bool{false, true} {
+			for tpl := 0; tpl < tplCount; tpl++ {
+				a := newTestApp(t)
+				a.gameNewGame(mc, pos, 3, 2)
+				a.ge.p.Scroll = true
+				a.gameApplyTemplate(tpl)
+				if tpl == tplEmpty {
+					a.ge.p.SetAction(game.Action{X: 5, Y: 5, Kind: game.ActStart, N: 1})
+				}
+				prg, _, err := a.ge.p.PRG()
+				if err != nil {
+					t.Fatalf("hud %d mc %v %s: %v", pos, mc, tplNames[tpl], err)
+				}
+				m := c64emu.New(prg, 0x0810)
+				m.Run(30)
+				m.Fire = true
+				m.Run(3)
+				m.Fire = false
+				m.Run(120)
+				if m.RAM[0x15] != 1 {
+					t.Fatalf("hud %d mc %v %s: the game does not run", pos, mc, tplNames[tpl])
+				}
+			}
 		}
 	}
 }

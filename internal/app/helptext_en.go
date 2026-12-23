@@ -22,6 +22,9 @@ A new game starts with a choice (at the start of the program and with **File →
 
 A **template** fills the new game at once: **Empty** (nothing), **Adventure** (village, story figure, key and locked door), **Action** (enemies that shoot in patterns, a boss, high scores) or **Labyrinth** (no shooting, patrolling guards, switches, gates, save points). All templates use the graphics of the tutorial, in the mode of the game.
 
+**Soft scrolling** (HUD at the top or the bottom): the map moves smoothly with the player.
+-> scroll | Soft scrolling
+
 -> modes | Hires and multicolor
 
 ## A game in ten steps
@@ -271,6 +274,29 @@ Under **Pickups and doors** choose for **extra energy**, **extra life** and the 
 ## Save points
 
 Walking over a **save point** remembers it: after losing a life the player starts there (in its room), not at start 1.
+`},
+	{id: "scroll", title: "Soft scrolling", body: `
+# Soft scrolling
+
+With **soft scrolling** the map moves smoothly with the player in all eight directions instead of changing the screen at the edge of a room. Switch it on in the dialog **New game** or later under **Game → Soft scrolling**. It needs the HUD at the **top** or the **bottom**.
+
+## How it looks
+
+- Between HUD and field one row stays **black**: there the interrupt changes the registers, so nothing flickers.
+- The field shows about **38 × 18½ characters** of the map at a time (one row less than without scrolling; the left and right edge are hidden by the 38-column mode).
+- The camera follows the player with a **calm zone** in the middle: only near the edge of the zone does the map move.
+
+## Rooms stay
+
+The map is still made of rooms: enemies, actions, story points and the tune belong to a room as before. The enemies of a room appear when the player enters it. **Closed edges** of a room are walls in its border cells; the edge of the map is a wall.
+
+## Memory and speed
+
+- In the game, the current room and the 8 rooms around it lie unpacked in memory; the next rooms are unpacked in the background while the player walks, so nothing stutters. The game needs about 13 KB more memory than without scrolling (see the memory display).
+- Every 8 pixels the colours of the whole field move along. That takes about half a frame. With many enemies and a big tune the game can slow down a little; **All characters in one colour (faster)** saves this work (the colour RAM stays: in multicolour you still have the 3 shared colours).
+- With the HUD below, a few sprite places are used for a copy of the HUD (139 sprites instead of 158).
+
+The **check before the export** warns about rooms with more than 3 enemies.
 `},
 	{id: "rooms", title: "Room overview", body: `
 # Room overview

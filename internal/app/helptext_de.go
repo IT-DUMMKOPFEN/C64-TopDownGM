@@ -21,6 +21,9 @@ Ein neues Spiel beginnt mit einer Wahl (beim Start des Programms und mit **Datei
 
 Eine **Vorlage** füllt das neue Spiel sofort: **Leer** (nichts), **Abenteuer** (Dorf, Story-Figur, Schlüssel und verschlossene Tür), **Action** (Gegner, die in Mustern schießen, ein Boss, Highscores) oder **Labyrinth** (kein Schießen, patrouillierende Wächter, Schalter, Tore, Speicherpunkte). Alle Vorlagen nutzen die Grafik des Tutorials, im Modus des Spiels.
 
+**Softscrolling** (HUD oben oder unten): Die Karte bewegt sich weich mit dem Spieler.
+-> scroll | Softscrolling
+
 -> modes | Hires und Multicolor
 
 ## Ein Spiel in zehn Schritten
@@ -270,6 +273,29 @@ Unter **Pickups und Türen** wählst du für **Extra-Energie**, **Extra-Leben** 
 ## Speicherpunkte
 
 Wer über einen **Speicherpunkt** läuft, merkt ihn sich: Nach einem verlorenen Leben startet der Spieler dort (in seinem Raum), nicht an Start 1.
+`},
+	{id: "scroll", title: "Softscrolling", body: `
+# Softscrolling
+
+Mit **Softscrolling** bewegt sich die Karte weich mit dem Spieler in alle acht Richtungen, statt am Rand eines Raums das Bild zu wechseln. Einschalten im Dialog **Neues Spiel** oder später unter **Spiel → Softscrolling**. Es braucht das HUD **oben** oder **unten**.
+
+## So sieht es aus
+
+- Zwischen HUD und Spielfeld bleibt eine Zeile **schwarz**: Dort schaltet der Interrupt die Register um, damit nichts flackert.
+- Das Spielfeld zeigt etwa **38 × 18½ Zeichen** der Karte auf einmal (eine Zeile weniger als ohne Scrollen; linker und rechter Rand verschwinden im 38-Spalten-Modus).
+- Die Kamera folgt dem Spieler mit einer **Ruhezone** in der Mitte: Erst nahe am Rand der Zone bewegt sich die Karte.
+
+## Räume bleiben
+
+Die Karte besteht weiter aus Räumen: Gegner, Aktionen, Story-Punkte und die Melodie gehören wie bisher zu einem Raum. Die Gegner eines Raums erscheinen, wenn der Spieler ihn betritt. **Geschlossene Ränder** eines Raums sind Mauern in seinen Randzellen; der Rand der Karte ist eine Mauer.
+
+## Speicher und Tempo
+
+- Im Spiel liegen der aktuelle Raum und die 8 Räume rundherum entpackt im Speicher; die nächsten Räume werden im Hintergrund entpackt, während der Spieler läuft, damit nichts ruckelt. Das Spiel braucht etwa 13 KB mehr Speicher als ohne Scrollen (siehe Speicheranzeige).
+- Alle 8 Pixel wandern die Farben des ganzen Spielfelds mit. Das kostet etwa ein halbes Bild Rechenzeit. Mit vielen Gegnern und einer großen Melodie kann das Spiel etwas langsamer werden; **Alle Zeichen in einer Farbe (schneller)** spart diese Arbeit (das Farb-RAM bleibt; in Multicolor hast du weiter die 3 gemeinsamen Farben).
+- Mit dem HUD unten belegt eine Kopie des HUD ein paar Sprite-Plätze (139 Sprites statt 158).
+
+Die **Prüfung vor dem Export** warnt vor Räumen mit mehr als 3 Gegnern.
 `},
 	{id: "rooms", title: "Raumübersicht", body: `
 # Raumübersicht

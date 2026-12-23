@@ -346,6 +346,31 @@ func (a *App) gameRight(x, y, w int) int {
 		}
 		u.Tip("ge_hisc", gfx.Rect{X: x, Y: y, W: w, H: 20}, "List of the 5 best scores after a game")
 		y += 24
+		sr := gfx.Rect{X: x, Y: y, W: w, H: 20}
+		if game.CanScroll(p.HUD.Pos) {
+			if v := u.Checkbox("ge_scroll", sr, "Soft scrolling", p.Scroll); v != p.Scroll {
+				e.push()
+				p.Scroll = v
+				e.gen++
+			}
+			u.Tip("ge_scroll", sr, "The map moves smoothly with the player instead of changing the screen at the edge of a room")
+			y += 24
+			if p.Scroll {
+				or := gfx.Rect{X: x + 16, Y: y, W: w - 16, H: 20}
+				if v := u.Checkbox("ge_onecol", or, "All characters in one colour (faster)", p.ScrollOneColor); v != p.ScrollOneColor {
+					e.push()
+					p.ScrollOneColor = v
+					e.gen++
+				}
+				u.Tip("ge_onecol", or, "The colour RAM does not have to move with the map: more time for enemies and music")
+				y += 24
+				if p.ScrollOneColor {
+					y += a.toolPalette("ge_scol", x+16, y, w-16, int(p.ScrollColor), func(v int) { e.push(); p.ScrollColor = byte(v); e.gen++ }) + 6
+				}
+			}
+		} else {
+			y = a.panelText(x, y, w, "Soft scrolling needs the HUD at the top or the bottom.", true)
+		}
 		y = a.panelText(x, y, w, "Border and background:", true)
 		y += a.toolPalette("ge_border", x, y, w, int(p.Border), func(v int) { e.push(); p.Border = byte(v) }) + 2
 		y += a.toolPalette("ge_bg", x, y, w, int(p.BG), func(v int) { e.push(); p.BG = byte(v) }) + 6

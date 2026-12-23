@@ -35,7 +35,7 @@ const (
 	scrollDataEnd   = 0x7c00
 	scrollSlots     = 0x8000
 	scrollMaxSprBot = 139 // the HUD screen at $f800 uses the sprites from $fac0
-	maxActs  = 36     // actions per section (not counting walls and deadly cells)
+	maxActs         = 36  // actions per section (not counting walls and deadly cells)
 )
 
 // MaxSprites: the most sprites a game can hold (with the mirrored ones).

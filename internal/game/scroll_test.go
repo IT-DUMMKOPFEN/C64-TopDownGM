@@ -131,7 +131,6 @@ func fieldDiffCam(p *Project, m *c64emu.Machine, camx, camy, secx, secy int) (in
 func TestScrollPicture(t *testing.T) {
 	for _, pos := range []int{HUDBottom, HUDTop} {
 		p := scrollGame(pos)
-		p.Enemies = p.Enemies // no enemies on the map
 		m := startGame(t, p)
 		m.HideSprites = true
 		m.Run(5)
@@ -314,8 +313,8 @@ func TestScrollTiming(t *testing.T) {
 func TestScrollRooms(t *testing.T) {
 	p := scrollGame(HUDBottom)
 	p.Map.Resize(120, 40)
-	p.SetAction(Action{X: 60, Y: 10, Kind: ActEnergy})        // room 1,0
-	for dy := -2; dy <= 2; dy++ { // room 1,1: a story point (5 × 5 cells)
+	p.SetAction(Action{X: 60, Y: 10, Kind: ActEnergy}) // room 1,0
+	for dy := -2; dy <= 2; dy++ {                      // room 1,1: a story point (5 × 5 cells)
 		for dx := -2; dx <= 2; dx++ {
 			p.SetAction(Action{X: 50 + dx, Y: 30 + dy, Kind: ActStory, N: 1})
 		}

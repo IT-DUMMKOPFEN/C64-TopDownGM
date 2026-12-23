@@ -222,24 +222,24 @@ type Project struct {
 	DoorChar     byte `json:"doorChar"`
 	DoorColor    byte `json:"doorColor"`
 	// play
-	Lives        int            `json:"lives"`
-	Energy       int            `json:"energy"`
-	Border       byte           `json:"border"`
-	BG           byte           `json:"bg"`
-	Sounds       [SndEvents]int `json:"sounds"`                 // sound per event (library, then own sounds), -1 none
-	CustomSounds []Sound        `json:"customSounds,omitempty"` // own sounds (sound generator)
-	Title        string         `json:"title"`
-	TitlePic     *Picture       `json:"titlePicture,omitempty"`
-	GameOverPic  *Picture       `json:"gameOverPicture,omitempty"`
-	WonPic       *Picture       `json:"wonPicture,omitempty"`
-	SID          []byte         `json:"sid,omitempty"` // PSID file
-	SIDSong      int            `json:"sidSong"`
-	RoomSongs    []int          `json:"roomSongs,omitempty"`  // tune (subtune 1..) per room, 0 = keep the tune
-	Highscores   bool           `json:"highscores,omitempty"` // a list of the 5 best scores after a game
-	Scroll       bool           `json:"scroll,omitempty"`     // soft scrolling (HUD at the top or the bottom only)
-	ScrollOneColor bool         `json:"scrollOneColor,omitempty"` // scrolling: all map characters in ScrollColor (faster)
-	ScrollColor    byte         `json:"scrollColor,omitempty"`
-	God          bool           `json:"-"`                    // test: the player cannot be hurt
+	Lives          int            `json:"lives"`
+	Energy         int            `json:"energy"`
+	Border         byte           `json:"border"`
+	BG             byte           `json:"bg"`
+	Sounds         [SndEvents]int `json:"sounds"`                 // sound per event (library, then own sounds), -1 none
+	CustomSounds   []Sound        `json:"customSounds,omitempty"` // own sounds (sound generator)
+	Title          string         `json:"title"`
+	TitlePic       *Picture       `json:"titlePicture,omitempty"`
+	GameOverPic    *Picture       `json:"gameOverPicture,omitempty"`
+	WonPic         *Picture       `json:"wonPicture,omitempty"`
+	SID            []byte         `json:"sid,omitempty"` // PSID file
+	SIDSong        int            `json:"sidSong"`
+	RoomSongs      []int          `json:"roomSongs,omitempty"`      // tune (subtune 1..) per room, 0 = keep the tune
+	Highscores     bool           `json:"highscores,omitempty"`     // a list of the 5 best scores after a game
+	Scroll         bool           `json:"scroll,omitempty"`         // soft scrolling (HUD at the top or the bottom only)
+	ScrollOneColor bool           `json:"scrollOneColor,omitempty"` // scrolling: all map characters in ScrollColor (faster)
+	ScrollColor    byte           `json:"scrollColor,omitempty"`
+	God            bool           `json:"-"` // test: the player cannot be hurt
 }
 
 const formatName = "c64dpainter-game"

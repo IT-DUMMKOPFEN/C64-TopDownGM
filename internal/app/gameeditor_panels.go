@@ -571,9 +571,9 @@ func (a *App) gameDrawSprite(s *c64.Sprite, x, y, z int) {
 				case 0:
 					continue
 				case 1:
-					c = int(p.SprMC1)
-				case 2:
 					c = int(s.Color)
+				case 2:
+					c = int(p.SprMC1)
 				default:
 					c = int(p.SprMC2)
 				}

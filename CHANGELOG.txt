@@ -5,6 +5,15 @@ A top view game maker for the Commodore 64 (test version)
 for Windows 11, macOS (Apple silicon) and Linux.
 
 
+After version 0.7
+-----------------
+
+- Fixed: the exported ACME source could not be assembled with
+  "acme --cpu 6510" (two names were also names of illegal opcodes).
+- Fixed: the game editor showed multicolour sprites with the sprite
+  colour and multicolour 1 swapped (the game itself was right).
+
+
 Version 0.7
 -----------
 

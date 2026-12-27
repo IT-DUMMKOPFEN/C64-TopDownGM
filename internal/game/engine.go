@@ -100,8 +100,8 @@ vo      = $bd50
 evline  = $bd60         ; event lists: 2 × 32
 evtype  = $bda0
 evarg   = $bde0
-shy     = $be20         ; sprite shadows: 2 × 16
-shx     = $be40
+spry     = $be20         ; sprite shadows: 2 × 16
+sprx     = $be40
 shxh    = $be60
 shp     = $be80
 shc     = $bea0
@@ -3085,7 +3085,7 @@ spout   ldx #0                  ; the shadow
         adc sb
         tay                     ; y: place in the shadow
         lda vy,x
-        sta shy,y
+        sta spry,y
         txa
         and #7
         sta shh,y
@@ -3120,7 +3120,7 @@ spout   ldx #0                  ; the shadow
         lda oxl,x               ; x on the screen
         clc
         adc sdx16
-        sta shx,y
+        sta sprx,y
         lda oxh,x
         adc sdx16+1
         sta t1
@@ -3128,7 +3128,7 @@ spout   ldx #0                  ; the shadow
         lda oxl,x               ; x on the screen
         clc
         adc #<SPX0
-        sta shx,y
+        sta sprx,y
         lda oxh,x
         adc #>SPX0
         sta t1
@@ -3187,14 +3187,14 @@ SPLITS
         clc
         adc sb
         tay                     ; y: place in the shadow
-        lda shy-8,y             ; the last line of the sprite 8 places before (the write
+        lda spry-8,y             ; the last line of the sprite 8 places before (the write
         clc                     ; lands ~2 lines after the interrupt)
         adc #20
         bcs ++
         sta t0
         adc #2
         bcs ++
-        cmp shy,y
+        cmp spry,y
         beq +
         bcs ++                  ; too close: this one is not shown
 +       lda t0
@@ -3370,9 +3370,9 @@ hwspr   ldx shh,y
         txa
         asl
         tax
-        lda shx,y
+        lda sprx,y
         sta $d000,x
-        lda shy,y
+        lda spry,y
         sta $d001,x
         rts
 

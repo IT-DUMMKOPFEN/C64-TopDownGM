@@ -12,9 +12,13 @@ func (r Rect) Contains(x, y int) bool {
 	return x >= r.X && y >= r.Y && x < r.X+r.W && y < r.Y+r.H
 }
 func (r Rect) Inset(d int) Rect { return Rect{r.X + d, r.Y + d, r.W - 2*d, r.H - 2*d} }
-func (r Rect) Right() int       { return r.X + r.W }
-func (r Rect) Bottom() int      { return r.Y + r.H }
-func (r Rect) Empty() bool      { return r.W <= 0 || r.H <= 0 }
+
+// AtY: the same rectangle at another y.
+func (r Rect) AtY(y int) Rect { r.Y = y; return r }
+
+func (r Rect) Right() int  { return r.X + r.W }
+func (r Rect) Bottom() int { return r.Y + r.H }
+func (r Rect) Empty() bool { return r.W <= 0 || r.H <= 0 }
 
 func (r Rect) Intersect(o Rect) Rect {
 	x0, y0 := max(r.X, o.X), max(r.Y, o.Y)

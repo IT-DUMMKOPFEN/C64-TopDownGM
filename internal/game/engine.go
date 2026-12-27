@@ -137,6 +137,9 @@ espi    = $bf44         ; enemy shots: pattern entry, shots left, slot
 espn    = $bf45
 esps    = $bf46
 dlgnew  = $bf47         ; directions pressed in this frame (question)
+lastst  = $bf48         ; story point of the cell the player is on (0: none), and of the cell before
+prevst  = $bf49
+lkc     = $bf4a         ; colour of the locked door that opens
 scradd  = $bf7f         ; 0, or 4 while the dialog is drawn on the second screen (scrolling)
 i0      = $50           ; (zero page of the interrupt)
 i1      = $51
@@ -885,6 +888,8 @@ enter
         sta lastc
         lda p0+1
         sta lastc+1
+        lda #0
+        sta lastst
         lda $d011
         and #$7f
         ora #$10
@@ -1764,6 +1769,11 @@ pltrig  jsr pcell               ; entered a new cell?
         sta lastc
         lda p0+1
         sta lastc+1
+        lda lastst              ; (the next cell of a big sign is no new touch)
+        sta prevst
+        lda #0
+        sta lastst
+        lda p0+1
 !ifdef SCROLL
         cmp #$ff                ; not in the current room: no action
         beq pldeath
@@ -1869,7 +1879,11 @@ acgoal  lda #SNDGOAL
         jmp gostart
 acstory ldy #3
         lda (p2),y
+        sta lastst
+        cmp prevst
+        beq +
         jmp storypt
++       rts
 acenergy
         ldy #3
         lda (p2),y
@@ -1943,39 +1957,47 @@ aclock  ldy #4
         lda p0+1
         sta lastc+1
         rts
-+       eor #$ff                ; the key is used up
++       eor #$ff                ; the key is used up, all doors of its colour in this room open
         and keys
         sta keys
+        ldy #4
+        lda (p2),y
+        sta lkc
+        ldx secn
+        lda salo,x
+        sta p2
+        lda sahi,x
+        sta p2+1
+        ldy #0
+        lda (p2),y
+        sta cnt
+        jsr inc2
+tll     lda cnt
+        beq tldone
+        ldy #2
+        lda (p2),y
+        cmp #ACTLOCK
+        bne +
+        ldy #4
+        lda (p2),y
+        cmp lkc
+        bne +
         ldy #3
         lda (p2),y
         jsr setconsumed
-        jsr clrcac
-        lda p0                  ; no longer a wall for enemies
++       dec cnt
+        lda p2
         clc
-!ifdef SCROLL
-        adc curfl
-        sta p1
-        lda p0+1
-        adc curfl+1
-        sta p1+1
-!else
-        adc #<cfl
-        sta p1
-        lda p0+1
-        adc #>cfl
-        sta p1+1
-!endif
-        ldy #0
-        lda (p1),y
-        and #$fb
-        sta (p1),y
-        lda #1
+        adc #7
+        sta p2
+        bcc tll
+        inc p2+1
+        jmp tll
+tldone  lda #1
         sta hdirty
-        lda #DCHR
-        ldx #DCOL
-        jsr drawcell
         lda #SNDDOOR
-        jmp sound
+        jsr sound
+        jmp redraw
 ; a switch: its gates open (once)
 acswitch
         ldy #3

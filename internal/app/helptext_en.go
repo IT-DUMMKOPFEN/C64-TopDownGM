@@ -14,6 +14,8 @@ The map does not scroll: the game shows it **room by room** (flip screen). When 
 
 The tutorial builds the game "PIXEL QUEST" with six rooms step by step and shows every function. It marks the place on the screen for each step, ticks steps off and can do any step for you.
 
+> How does this or that work? **F12** opens the **short guides**: 29 small how-tos with moving pictures. The window stays open while you work. The film icon in the header of a section opens the guide about it.
+
 @tutorial
 
 ## Hires or multicolor
@@ -255,7 +257,7 @@ The preview shows the dialog of the chosen story point in the room; **Show it la
 
 ## Questions
 
-If the **last line** of a dialog starts with **?** (for example "?WILL YOU HELP US"), the last page asks a question with **YES** and **NO**: the joystick left / right chooses, fire answers. Only **YES** counts the story point as reached and opens its doors; after **NO** the player can come back and answer again.
+If the **last line** or the last page (after **//**) of a dialog starts with **?** (for example "?WILL YOU HELP US"), the last page asks a question with **YES** and **NO**: the joystick left / right chooses, fire answers. Only **YES** counts the story point as reached and opens its doors; after **NO** the player can come back and answer again.
 
 ## Doors
 
@@ -289,7 +291,7 @@ Under **Pickups and doors** choose for **extra energy**, **extra life** and the 
 ## Keys and locked doors
 
 - A **key** has a colour: **red**, **blue** or **yellow**. Walking over it picks it up; the cell then shows the extra-energy character.
-- A **locked door** of the same colour pushes the player back – unless he carries a key of its colour. Then the key is used up and the door opens (it shows the open-door character). Enemies and shots never pass a locked door.
+- A **locked door** of the same colour pushes the player back – unless he carries a key of its colour. Then the key is used up and all door cells of this colour in the room open (they show the open-door character). Enemies and shots never pass a locked door.
 - The HUD field **Keys** shows the keys the player carries (three cells, in their colours).
 
 ## Switches and gates
@@ -685,6 +687,7 @@ In the character section, **Frames** (1–8) makes a character an animation: it 
 = F2 / F3 | map and actions / screen with HUD
 = F4 | room overview
 = F5 | test the game
+= F12 | short guides with moving pictures (again: fold the window)
 = Shift+F5 | test from the room under the mouse
 = Shift+F7 | check the game
 = F6 / F7 / F8 / F9 | sprite / character / PETSCII / map editor

@@ -572,10 +572,13 @@ func (a *App) tutTreeCells() [][2]int {
 }
 
 func (a *App) tutFigures() {
+	a.ge.push()
+	tutFiguresOf(a.ge.p)
+	a.ge.nameFor = -1
+}
+
+func tutFiguresOf(p *game.Project) {
 	d := tutLoad()
-	e := a.ge
-	e.push()
-	p := e.p
 	set := func(ac *game.Actor, first int) {
 		for dir := range ac.Frames {
 			ac.Frames[dir] = game.Frames{first, first + 1, first}
@@ -591,7 +594,6 @@ func (a *App) tutFigures() {
 		en.Name = f.Name
 		en.Speed, en.Hits, en.Damage, en.Points, en.Shoots = conf[i].speed, conf[i].hits, conf[i].dmg, conf[i].pts, i == 2
 	}
-	e.nameFor = -1
 }
 
 func (a *App) tutFiguresDone() bool {

@@ -298,6 +298,7 @@ func (a *App) petRight(x, y, w int) int {
 		m.SetClip(old)
 		m.Frame(gr.Inset(-1), th.Border)
 		y += gh + 8
+		u.mark("pt_chars", gr)
 		m.Text(font.UI, x, y, "W A S D: move in the characters", th.TextDim)
 		y += 26
 	}

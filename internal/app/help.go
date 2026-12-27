@@ -146,7 +146,7 @@ func (h *helpDialog) Draw(a *App, r gfx.Rect) {
 	h.scroll = clampI(h.scroll, 0, maxS)
 	old := m.SetClip(inner.Intersect(m.Clip))
 	topic := findTopic(h.topic)
-	h.height = renderHelp(a, h, topic.body, inner.X, inner.Y+16-h.scroll, inner.W) - (inner.Y + 16 - h.scroll) + 16
+	h.height = renderHelp(a, h, howtoLinks(topic.id)+topic.body, inner.X, inner.Y+16-h.scroll, inner.W) - (inner.Y + 16 - h.scroll) + 16
 	m.SetClip(old)
 	if h.height > inner.H {
 		tr := gfx.Rect{X: cr.Right() - 10, Y: cr.Y + 4, W: 6, H: cr.H - 8}
@@ -358,6 +358,18 @@ func renderHelp(a *App, h *helpDialog, body string, x, y, w int) int {
 				h.go2(id)
 			}
 			y += font.Body.Height + 8
+		case strings.HasPrefix(t, "@howto "):
+			flush()
+			g := howtoByID(t[7:])
+			bw := min(w, font.UIB.Width(g.title[lang()])+60)
+			br := gfx.Rect{X: x, Y: y, W: bw, H: 28}
+			if u.ButtonEx("h_how_"+g.id, br, "", false, true) {
+				a.closeModal(false)
+				a.later(func() { a.openHowto(g.id) })
+			}
+			filmIcon(a.img, br.X+10, br.Y+7, a.th.Accent)
+			a.img.TextL(font.UIB, gfx.Rect{X: br.X + 38, Y: br.Y, W: br.W - 40, H: br.H}, g.title[lang()], a.th.Text)
+			y += 32
 		case t == "@palette":
 			flush()
 			y = drawPaletteTable(a, x, y, w)

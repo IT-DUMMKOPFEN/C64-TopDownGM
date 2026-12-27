@@ -1151,3 +1151,23 @@
 3414	A door closes at story point %d, which does not exist.
 3415	With soft scrolling blocks with several pictures stand still; doors on them still open and close.
 3416	Sprites in a row of the list, or a figure of the game
+3417	Short guides
+3418	Short guides with moving pictures: how do I …?
+3419	Close the short guides
+3420	Fold / unfold the window
+3421	Large or small picture
+3422	Search
+3423	Nothing found – try another word.
+3424	All guides
+3425	Step
+3426	From the beginning …
+3427	Click: pause / go on
+3428	Show me where
+3429	Marks the places of this step one after the other in your own game
+3430	Open this example
+3431	Opens the finished example of this guide, to try it and take it apart
+3432	More in the help
+3433	Play it again
+3434	Example opened: %s
+3435	This step has nothing to mark in the window
+3436	Short guide with moving pictures

@@ -13,6 +13,8 @@ Die Karte scrollt nicht: Das Spiel zeigt sie **Raum für Raum** (Flip-Screen). E
 
 Das Tutorial baut das Spiel „PIXEL QUEST“ mit sechs Räumen Schritt für Schritt und zeigt dabei jede Funktion. Es markiert bei jedem Schritt die Stelle auf dem Bildschirm, hakt erledigte Schritte ab und kann jeden Schritt für dich erledigen.
 
+> Wie geht dies oder das? **F12** öffnet die **Kurzanleitungen**: 29 kleine Anleitungen mit bewegten Bildern. Das Fenster bleibt beim Arbeiten offen. Das Film-Symbol in der Überschrift eines Bereichs öffnet die Anleitung dazu.
+
 @tutorial
 
 ## Hires oder Multicolor
@@ -254,7 +256,7 @@ Die Vorschau zeigt den Dialog des gewählten Story-Punkts im Raum; **Groß auf d
 
 ## Fragen
 
-Beginnt die **letzte Zeile** eines Dialogs mit **?** (zum Beispiel „?WILL YOU HELP US“), stellt die letzte Seite eine Frage mit **YES** und **NO**: Joystick links / rechts wählt, Feuer antwortet. Nur **YES** zählt den Story-Punkt als erreicht und öffnet seine Türen; nach **NO** kann der Spieler wiederkommen und neu antworten.
+Beginnt die **letzte Zeile** oder die letzte Seite (nach **//**) eines Dialogs mit **?** (zum Beispiel „?WILL YOU HELP US“), stellt die letzte Seite eine Frage mit **YES** und **NO**: Joystick links / rechts wählt, Feuer antwortet. Nur **YES** zählt den Story-Punkt als erreicht und öffnet seine Türen; nach **NO** kann der Spieler wiederkommen und neu antworten.
 
 ## Türen
 
@@ -288,7 +290,7 @@ Unter **Pickups und Türen** wählst du für **Extra-Energie**, **Extra-Leben** 
 ## Schlüssel und verschlossene Türen
 
 - Ein **Schlüssel** hat eine Farbe: **rot**, **blau** oder **gelb**. Wer darüber läuft, hebt ihn auf; die Zelle zeigt danach das Extra-Energie-Zeichen.
-- Eine **verschlossene Tür** derselben Farbe schiebt den Spieler zurück – außer er trägt einen Schlüssel ihrer Farbe. Dann wird der Schlüssel verbraucht und die Tür geht auf (sie zeigt das Zeichen der offenen Tür). Gegner und Schüsse kommen nie durch eine verschlossene Tür.
+- Eine **verschlossene Tür** derselben Farbe schiebt den Spieler zurück – außer er trägt einen Schlüssel ihrer Farbe. Dann wird der Schlüssel verbraucht, und alle Türzellen dieser Farbe im Raum gehen auf (sie zeigen das Zeichen der offenen Tür). Gegner und Schüsse kommen nie durch eine verschlossene Tür.
 - Das HUD-Feld **Schlüssel** zeigt die Schlüssel, die der Spieler trägt (drei Zellen, in ihren Farben).
 
 ## Schalter und Tore
@@ -684,6 +686,7 @@ Im Zeichen-Bereich macht **Bilder** (1–8) ein Zeichen zur Animation: Es und di
 = F2 / F3 | Karte und Aktionen / Bildschirm mit HUD
 = F4 | Raumübersicht
 = F5 | Spiel testen
+= F12 | Kurzanleitungen mit bewegten Bildern (noch einmal: Fenster einklappen)
 = Umschalt+F5 | Test ab dem Raum unter der Maus
 = Umschalt+F7 | Spiel prüfen
 = F6 / F7 / F8 / F9 | Sprite- / Zeichen- / PETSCII- / Map-Editor

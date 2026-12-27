@@ -1146,3 +1146,23 @@
 3414	Eine Tür schließt bei Story-Punkt %d, den es nicht gibt.
 3415	Beim Softscrolling stehen Blöcke mit mehreren Bildern still; Türen darauf gehen trotzdem auf und zu.
 3416	Aufeinanderfolgende Sprites der Liste oder eine Figur des Spiels
+3417	Kurzanleitungen
+3418	Kurzanleitungen mit bewegten Bildern: Wie geht …?
+3419	Kurzanleitungen schließen
+3420	Fenster ein- / ausklappen
+3421	Großes oder kleines Bild
+3422	Suchen
+3423	Nichts gefunden – versuch ein anderes Wort.
+3424	Alle Anleitungen
+3425	Schritt
+3426	Gleich noch einmal …
+3427	Klick: anhalten / weiter
+3428	Zeig mir, wo
+3429	Markiert die Stellen dieses Schritts nacheinander in deinem eigenen Spiel
+3430	Beispiel öffnen
+3431	Öffnet das fertige Beispiel dieser Anleitung zum Ausprobieren und Auseinandernehmen
+3432	Mehr in der Hilfe
+3433	Noch einmal
+3434	Beispiel geöffnet: %s
+3435	In diesem Schritt gibt es im Fenster nichts zu markieren
+3436	Kurzanleitung mit bewegten Bildern

@@ -63,6 +63,9 @@ func autosavePath() string {
 
 // gameAutosave writes the game every 2 minutes while it has unsaved changes.
 func (a *App) gameAutosave() {
+	if a.ghost {
+		return
+	}
 	e := a.ge
 	if !e.dirty {
 		e.autosaved = time.Now()

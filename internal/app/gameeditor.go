@@ -29,35 +29,36 @@ const (
 )
 
 type gameEditor struct {
-	sgKind     int        // sound generator: kind
-	sgSound    game.Sound // the last sound made
-	sgHave     bool
-	sgEvent    int // the event "Use" puts it to
-	sgRand     *rand.Rand
-	open       bool
-	p          *game.Project
-	path       string
-	dirty      bool
-	undo, redo []*game.Project
-	view       int // 0 map, 1 screen with HUD
-	tool       int
-	kind       int         // action painted
-	tpl        game.Action // its settings
-	zoom       int
-	sx, sy     int // view (map pixels)
-	canvas     gfx.Rect
-	hx, hy     int
-	hover      bool
-	selX, selY int // selected cell (-1: none)
-	dragging   bool
-	dragX      int
-	dragY      int
-	dragSX     int
-	dragSY     int
-	petDialog  bool // the PETSCII editor has the box of the dialogs (else the HUD)
-	showDlg    bool // the screen view shows a dialog
-	stroke     bool
-	section    int // section shown in the screen view
+	scrX, scrY, scrZ int        // the screen view: place and size of the last frame
+	sgKind           int        // sound generator: kind
+	sgSound          game.Sound // the last sound made
+	sgHave           bool
+	sgEvent          int // the event "Use" puts it to
+	sgRand           *rand.Rand
+	open             bool
+	p                *game.Project
+	path             string
+	dirty            bool
+	undo, redo       []*game.Project
+	view             int // 0 map, 1 screen with HUD
+	tool             int
+	kind             int         // action painted
+	tpl              game.Action // its settings
+	zoom             int
+	sx, sy           int // view (map pixels)
+	canvas           gfx.Rect
+	hx, hy           int
+	hover            bool
+	selX, selY       int // selected cell (-1: none)
+	dragging         bool
+	dragX            int
+	dragY            int
+	dragSX           int
+	dragSY           int
+	petDialog        bool // the PETSCII editor has the box of the dialogs (else the HUD)
+	showDlg          bool // the screen view shows a dialog
+	stroke           bool
+	section          int // section shown in the screen view
 	// sprites and figures
 	sprSel   int    // sprite chosen in the strip
 	slotPend string // a figure place clicked before a sprite ("" none)
@@ -287,6 +288,7 @@ func (a *App) gameMenus() []*Menu {
 		}},
 		{Title: "Help", Items: []MenuItem{
 			item("Help", "F1", func() { a.openHelp("start") }),
+			item("Short guides with moving pictures: how do I …?", "F12", func() { a.openHowto("") }),
 			item("Tutorial: make a game step by step …", "", func() { a.later(a.startTutorial) }),
 			item("Tutorial from the beginning: hires game", "", func() { a.later(func() { a.startTutorialMode(false, true) }) }),
 			item("Tutorial from the beginning: multicolor game", "", func() { a.later(func() { a.startTutorialMode(true, true) }) }),
@@ -481,7 +483,7 @@ func (a *App) gameCanvasInput() {
 		}
 		if e.stroke && (in.Down[0] || in.Down[1]) {
 			erase := right || e.tool == geErase
-			drag := e.kind == game.ActWall || e.kind == game.ActDeath || erase
+			drag := e.kind == game.ActWall || e.kind == game.ActDeath || game.IsWide(e.kind) || erase
 			if pressed || drag {
 				a.gamePutAction(e.hx, e.hy, erase)
 			}
@@ -665,6 +667,7 @@ func (a *App) gameScreenView() {
 	m.Fill(r, 0x101010)
 	s := max(1, min(r.W/(40*8), r.H/(25*8)))
 	sr := gfx.Rect{X: r.X + (r.W-320*s)/2, Y: r.Y + (r.H-200*s)/2, W: 320 * s, H: 200 * s}
+	e.scrX, e.scrY, e.scrZ = sr.X, sr.Y, s
 	m.Fill(sr.Inset(-12), pal[p.Border&15])
 	m.Fill(sr, pal[p.BG&15])
 	fw, fh := game.FieldSize(p.HUD.Pos)

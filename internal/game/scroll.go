@@ -876,6 +876,7 @@ senter  lda mode
         lda p0+1
         sta lastc+1
         lda #0
+        sta lastst
         sta front
         sta bbok
         sta bbrow

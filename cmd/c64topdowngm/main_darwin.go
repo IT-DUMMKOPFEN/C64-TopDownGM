@@ -584,6 +584,24 @@ func macKey(code uint16, ign string) int {
 		return app.KeyF2
 	case 97:
 		return app.KeyF6
+	case 99:
+		return app.KeyF3
+	case 118:
+		return app.KeyF4
+	case 96:
+		return app.KeyF5
+	case 98:
+		return app.KeyF7
+	case 100:
+		return app.KeyF8
+	case 101:
+		return app.KeyF9
+	case 109:
+		return app.KeyF10
+	case 103:
+		return app.KeyF11
+	case 111:
+		return app.KeyF12
 	}
 	if ign != "" {
 		r := []rune(strings.ToUpper(ign))[0]

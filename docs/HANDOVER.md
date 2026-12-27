@@ -72,3 +72,7 @@ Räume aus CharPad-Blöcken speichern, Nachladen von Diskette (D64), mehrzeilige
 - **Nie ohne ausdrückliches OK auf GitHub pushen oder ein Release machen.**
 - Commits mit der Identität des letzten Commits (`git log -1 --format=%an/%ae`); Trailer: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Lieferung: alle Pakete, Quell-ZIP und Changelog/Screenshots mitschicken.
+
+## Kurzanleitungen (ab 0.9)
+
+Übernommen aus C64 JumpRun Maker 0.7. `internal/app/howtos.go`: Inhalte (Texte EN/DE, Film-Skript, Prüfung). `film.go`: eine unsichtbare zweite App (`ghost`) führt das Skript vor, das Spiel läuft im eingebauten Emulator (`play("R60 G14 V9 F4 .30")`: Joystick mit Bildzahl, `G14`/`V9` = laufe zu Spalte/Zeile). `howto.go`: Fenster. `howlevel.go`: Beispielraum. `howto_test.go` spielt alle Filme in beiden Sprachen; Bildbögen mit `SHOTS=/tmp/s HOW=door go test ./internal/app -run TestHowtoShots`.

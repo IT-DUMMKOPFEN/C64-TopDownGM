@@ -66,6 +66,7 @@ func (a *App) mapCharSection(x, y, w int) int {
 	// the pixel editor: 8 × 8 cells (multicolour: 4 wide pixels)
 	cs := clampI((w-64)/8, 8, 20)
 	gr := gfx.Rect{X: x, Y: y, W: 8 * cs, H: 8 * cs}
+	u.mark("mp_pix", gr)
 	for yy := 0; yy < 8; yy++ {
 		for xx := 0; xx < 8; xx++ {
 			m.Fill(gfx.Rect{X: x + xx*cs, Y: y + yy*cs, W: cs, H: cs}, pal[p.CharPixel(c, xx, yy)])

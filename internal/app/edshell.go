@@ -138,6 +138,19 @@ func (a *App) edSection(key, title string, y, ctrlW int) (int, bool) {
 	a.ui.Header(hr, arrow+title)
 	cr := hr
 	cr.W -= ctrlW
+	if id := howtoForSection(key); id != "" { // a short guide about it
+		cr.W -= 26
+		br := gfx.Rect{X: cr.Right(), Y: y + 1, W: 24, H: 21}
+		if c, _ := a.ui.press("how_"+key, br, 0); c {
+			a.later(func() { a.openHowto(id) })
+		}
+		col := a.th.TextDim
+		if a.ui.hover(br) {
+			col = a.th.Accent
+		}
+		filmIcon(a.img, br.X+3, br.Y+4, col)
+		a.ui.Tip("how_"+key, br, "Short guide with moving pictures")
+	}
 	if c, _ := a.ui.press("esec_"+key, cr, 0); c {
 		a.collapsed[key] = !shut
 		shut = !shut

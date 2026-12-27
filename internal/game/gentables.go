@@ -836,14 +836,15 @@ func screenCodes(s string) []byte {
 	return out
 }
 
-// splitQuestion: a story text whose last line starts with "?" ends with a question
+// splitQuestion: a story text whose last line or page starts with "?" ends with a question
 // (the "?" is taken away).
 func splitQuestion(t string) (string, bool) {
 	t = strings.TrimRight(t, " \n")
-	i := strings.LastIndex(t, "\n")
-	last := strings.TrimSpace(t[i+1:])
+	i := strings.LastIndex(t, "\n") + 1
+	i = max(i, strings.LastIndex(t, "//")+2*min(1, strings.LastIndex(t, "//")+1)) // (or a page made with "//")
+	last := strings.TrimSpace(t[i:])
 	if strings.HasPrefix(last, "?") {
-		return t[:i+1] + strings.TrimSpace(strings.TrimPrefix(last, "?")), true
+		return t[:i] + strings.TrimSpace(strings.TrimPrefix(last, "?")), true
 	}
 	return t, false
 }

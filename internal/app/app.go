@@ -14,7 +14,7 @@ import (
 var AppName = "C64 TopDown GM"
 
 // AppVersion is the version of the program.
-const AppVersion = "0.8"
+const AppVersion = "0.9"
 
 // AppAuthor and AppLicense appear on the info page.
 const AppAuthor = "IT-Dummköpfen"
@@ -47,6 +47,10 @@ const (
 // App is the state of the program.
 type App struct {
 	host Host
+	// ghost: an invisible copy that plays the films of the short guides (film.go)
+	ghost bool
+	how   *howWin // the short guides (howto.go)
+
 	W, H int
 	img  *gfx.Image
 	in   Input
@@ -332,7 +336,8 @@ func (a *App) frameOnce() *gfx.Image {
 	a.ui.marks = nil
 	// the mouse over the tutorial window belongs to the tutorial, not to the editor below
 	var saved Input
-	blocked := a.tutBlocks()
+	a.howKeys()
+	blocked := a.tutBlocks() || a.howBlocks()
 	if blocked {
 		saved = a.in
 		a.in.Pressed, a.in.Released, a.in.Wheel, a.in.Double = [3]bool{}, [3]bool{}, 0, false
@@ -363,6 +368,7 @@ func (a *App) frameOnce() *gfx.Image {
 		a.in.MX, a.in.MY = saved.MX, saved.MY
 	}
 	a.tutorialFrame()
+	a.howFrame()
 	a.img.ResetClip()
 	a.ui.drawTooltip()
 	if !a.in.Down[0] && !a.in.Down[1] && !a.in.Down[2] {

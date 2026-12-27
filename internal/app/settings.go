@@ -83,6 +83,9 @@ func loadSettings() Settings {
 }
 
 func (a *App) saveSettings() {
+	if a.ghost {
+		return
+	}
 	p := SettingsPath()
 	if p == "" {
 		return

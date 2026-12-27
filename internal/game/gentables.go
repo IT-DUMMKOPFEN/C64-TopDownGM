@@ -1,6 +1,7 @@
 package game
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 
@@ -196,9 +197,9 @@ func (g *gen) splits() string {
 	}
 	switch g.p.HUD.Pos {
 	case HUDTop:
-		return "        lda #50+5*8-1\n        ldy #D18MAP\n        jsr addev\n"
+		return "        lda #50+5*8\n        ldy #D18MAP\n        jsr addev\n"
 	case HUDBottom:
-		return "        lda #50+20*8-1\n        ldy #D18SYS\n        jsr addev\n"
+		return "        lda #50+20*8\n        ldy #D18SYS\n        jsr addev\n"
 	}
 	return ""
 }
@@ -565,7 +566,8 @@ func (g *gen) tables(w func(string, ...any), starts, goals map[int]*Action) {
 		b = append(b, 0xfe)
 		w("%s", strings.TrimRight(byteList("", bytesToInts(b)), "\n"))
 	}
-	// story dialogs: pages of 5 lines of 36 characters
+	g.dialogData(w)
+	// story dialogs: pages of lines
 	var lo, hi []string
 	for n := 0; n < 100; n++ {
 		if n < len(p.Story) && strings.TrimSpace(p.Story[n]) != "" {
@@ -594,7 +596,7 @@ func (g *gen) tables(w func(string, ...any), starts, goals map[int]*Action) {
 			continue
 		}
 		w("sty%d", n)
-		w("%s", strings.TrimRight(byteList("", bytesToInts(dialogBytes(p.Story[n]))), "\n"))
+		w("%s", strings.TrimRight(byteList("", g.dlgText(p.Story[n])), "\n"))
 	}
 	// HUD cells
 	hox, hoy := HUDOrigin(p.HUD.Pos)
@@ -656,7 +658,7 @@ func (g *gen) data(w func(string, ...any)) {
 		w("%s", strings.TrimRight(byteList(name, bytesToInts(Pack(b))), "\n"))
 	}
 	blob("pkmapcs", g.mapCharset())
-	blob("pksyscs", sysCharset())
+	blob("pksyscs", p.SysCharset())
 	var spr []byte
 	for _, s := range g.sprList {
 		spr = append(spr, s.Data[:]...)
@@ -672,7 +674,8 @@ func (g *gen) data(w func(string, ...any)) {
 			pickup++
 		}
 	}
-	var slo, shi, flo, fhi, alo, ahi []string
+	var slo, shi, flo, fhi, alo, ahi, clo, chi []string
+	planes := false
 	for s := 0; s < g.nsx*g.nsy; s++ {
 		sx, sy := s%g.nsx, s/g.nsx
 		chars := make([]byte, g.fw*g.fh)
@@ -680,11 +683,10 @@ func (g *gen) data(w func(string, ...any)) {
 		for y := 0; y < g.fh; y++ {
 			for x := 0; x < g.fw; x++ {
 				mx, my := sx*g.fw+x, sy*g.fh+y
-				c := p.Map.Empty
+				chars[y*g.fw+x] = g.local[p.Map.Empty]
 				if mx < p.Map.W && my < p.Map.H {
-					c = p.Map.At(mx, my)
+					chars[y*g.fw+x] = g.cellLoc(mx, my)
 				}
-				chars[y*g.fw+x] = g.local[c]
 			}
 		}
 		var acts []byte
@@ -712,6 +714,9 @@ func (g *gen) data(w func(string, ...any)) {
 			case ActSwitch, ActGate:
 				nn = clamp(a.N, 1, MaxSwitch)
 			}
+			if a.Kind == ActDoor {
+				tg = clamp(a.Until, 0, 100)
+			}
 			ai := a.AI & 7
 			if a.Kind == ActEnemy {
 				ai |= clamp(a.Speed, 0, MaxEnemySpeed) << 3 // own speed in 1/4 pixels (0: the type's)
@@ -731,6 +736,14 @@ func (g *gen) data(w func(string, ...any)) {
 		w("%s", strings.TrimRight(byteList("", bytesToInts(Pack(flags))), "\n"))
 		w("sac%d", s)
 		w("%s", strings.TrimRight(byteList("", bytesToInts(append([]byte{byte(n)}, acts...))), "\n"))
+		if pl := g.colorPlane(sx, sy); pl != nil && !p.Scrolls() {
+			planes = true
+			w("scl%d", s)
+			w("%s", strings.TrimRight(byteList("", bytesToInts(pl)), "\n"))
+			clo, chi = append(clo, fmt.Sprintf("<scl%d", s)), append(chi, fmt.Sprintf(">scl%d", s))
+		} else {
+			clo, chi = append(clo, "0"), append(chi, "0")
+		}
 		slo, shi = append(slo, fmt.Sprintf("<sec%d", s)), append(shi, fmt.Sprintf(">sec%d", s))
 		flo, fhi = append(flo, fmt.Sprintf("<sfl%d", s)), append(fhi, fmt.Sprintf(">sfl%d", s))
 		alo, ahi = append(alo, fmt.Sprintf("<sac%d", s)), append(ahi, fmt.Sprintf(">sac%d", s))
@@ -750,6 +763,11 @@ func (g *gen) data(w func(string, ...any)) {
 	list("sfhi", fhi)
 	list("salo", alo)
 	list("sahi", ahi)
+	if planes {
+		list("sclo", clo)
+		list("schi", chi)
+	}
+	g.blockData(w, pickIDs)
 	for i, pic := range []*Picture{p.TitlePic, p.GameOverPic, p.WonPic} {
 		if pic == nil {
 			continue
@@ -833,16 +851,16 @@ func splitQuestion(t string) (string, bool) {
 // dialogBytes: a dialog as pages of up to 5 lines (length + screen codes), $ff after a page,
 // $fe at the end. An empty line in the text starts a new page. A question keeps the last line of
 // the box free for the answers (pages of 4 lines).
-func dialogBytes(t string) []byte {
+func (d *DialogBox) dialogBytes(t string) []byte {
 	t, q := splitQuestion(t)
 	t = strings.ReplaceAll(t, "//", "\n\n")
 	var out []byte
 	lines := 0
-	most := 5
+	width, most := d.TextSize()
 	if q {
-		most = 4
+		most = max(1, most-1)
 	}
-	for _, l := range wrap(t, 36) {
+	for _, l := range wrap(t, width) {
 		if l == "" {
 			if lines > 0 {
 				out = append(out, 0xff)
@@ -855,6 +873,9 @@ func dialogBytes(t string) []byte {
 			lines = 0
 		}
 		sc := screenCodes(l)
+		if d.Centre {
+			sc = append(bytes.Repeat([]byte{32}, (width-len(sc))/2), sc...)
+		}
 		out = append(out, byte(len(sc)))
 		out = append(out, sc...)
 		lines++

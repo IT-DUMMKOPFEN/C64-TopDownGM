@@ -1056,3 +1056,98 @@
 3319	All characters in one colour (faster)
 3320	The colour RAM does not have to move with the map: more time for enemies and music
 3321	Room %d,%d has %d enemies; with soft scrolling more than 3 can slow the game down.
+3322	story point %d
+3323	2 × 2
+3324	Colour brush
+3325	Change only the colour of the cells; right button: back to the colour of the character; Shift+click: the whole area (C)
+3326	Colour of the character
+3327	The cells show the colour their character has in the set
+3328	Colour brush (C)
+3329	Colour selection
+3330	All tools paint with this colour. The colour brush changes only the colour of the cells on the map: right button back to the colour of the character, Shift+click the whole area.
+3331	Colour on the map
+3332	1: stands still · 2–8: the block changes its picture in the game (steam, water, a door …)
+3333	Picture %d
+3334	closed
+3335	open
+3336	Shows for
+3337	%d · %.2f s
+3338	How long this picture shows, in frames (50 = one second). Each picture has its own time.
+3339	This block is a door
+3340	Picture 1 is the closed door (a wall), the last picture the open one; pictures between them are its movement. By itself it opens and closes in these times. With an action “Door” (story), “Gate” or “Locked door” on it, the game opens and closes it.
+3341	Click puts the character into the block, right click empties a cell, Alt+click takes it. With the colour brush only the colour changes.
+3342	 (open from the start)
+3343	 · closed from story point %d
+3344	Opens
+3345	Closes again
+3346	from the start
+3347	never
+3348	The door is a wall until this story point is reached; 0: it is open from the start.
+3349	From this story point on the door is closed again; 0: it stays open.
+3350	It moves the door block here: %s
+3351	Without a door block these cells are walls and show the door character when open. For a door with its own pictures make a block with 2 or more pictures in the map editor (F9), tick “This block is a door” and place it here.
+3352	A door that is closed from the start and opened by the story: “Opens” from a point on. A door that closes behind the player: open from the start, “Closes again” from a point on.
+3353	Room %d,%d has %d blocks that change their picture; at most %d move.
+3354	The block %q at %d,%d lies across the edge of a room: it does not move in the game.
+3355	The door at %d,%d closes at story point %d, before it opens (%d).
+3356	Door closed
+3357	Door open
+3358	Q / W: previous / next character · Alt+click on the map takes a character
+3359	The dialog of this story point. Long texts are split into pages (fire shows the next one); “//” starts a new page.
+3360	Dialogs: place and frame
+3361	PETSCII editor: paint the frame of the dialogs inside the marked box – go back to take it into the game
+3362	Only the marked area can be painted
+3363	frame of the dialogs
+3364	Dialog box
+3365	THIS IS HOW A DIALOG LOOKS IN THE GAME.
+3366	Show it large on the screen (F3)
+3367	Where:
+3368	In the middle
+3369	Top, centred
+3370	Bottom, centred
+3371	Top left
+3372	Top right
+3373	Bottom left
+3374	Bottom right
+3375	Free position
+3376	Column
+3377	Row
+3378	Width
+3379	Height
+3380	Room for %d lines of %d characters; longer texts get more pages (fire).
+3381	Text from the left
+3382	Text centred
+3383	Frame:
+3384	Thin line
+3385	Round corners
+3386	Thick line
+3387	Pattern
+3388	Stars
+3389	No frame
+3390	Paint the frame in the PETSCII editor …
+3391	Every cell of the box with any C64 character and colour. The text takes the colour of the cells it is in; reversed spaces inside make a filled box.
+3392	Colour of the frame:
+3393	Colour of the text:
+3394	The marked first 64 characters (@ to ?) are the font of the game: HUD, dialogs and titles. The graphics start behind them.
+3395	Import a font (only the first 64 characters) …
+3396	Put the C64 font back
+3397	Import a font
+3398	A letter of the game font (HUD, dialogs, titles).
+3399	Big figures in motion
+3400	Sprites from the list
+3401	Enemy type %d
+3402	The first sprite of the first picture
+3403	Order of the sprites in the list:
+3404	Picture by picture
+3405	Part by part
+3406	All sprites of picture 1, then all of picture 2 …
+3407	All pictures of the first sprite, then all of the second …
+3408	How long each picture shows (50 = one second)
+3409	Picture %d of %d: sprites %s
+3410	Show it large in the middle
+3411	Edit this picture as a group
+3412	Its sprites become the sprite group in the middle: draw across them
+3413	With soft scrolling the box is always in the middle, 37 × 7 characters.
+3414	A door closes at story point %d, which does not exist.
+3415	With soft scrolling blocks with several pictures stand still; doors on them still open and close.
+3416	Sprites in a row of the list, or a figure of the game

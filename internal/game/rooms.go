@@ -57,7 +57,7 @@ func (p *Project) CopyRoom(src, dst int) {
 	p.Actions = keep
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
-			p.Map.Set(dx+x, dy+y, p.Map.At(sx+x, sy+y))
+			p.Map.SetWith(dx+x, dy+y, p.Map.At(sx+x, sy+y), p.Map.CellColor(sx+x, sy+y))
 		}
 	}
 	p.fixEdges()
@@ -84,8 +84,9 @@ func (p *Project) SwapRooms(a, b int) {
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
 			ca, cb := p.Map.At(ax+x, ay+y), p.Map.At(bx+x, by+y)
-			p.Map.Set(ax+x, ay+y, cb)
-			p.Map.Set(bx+x, by+y, ca)
+			ka, kb := p.Map.CellColor(ax+x, ay+y), p.Map.CellColor(bx+x, by+y)
+			p.Map.SetWith(ax+x, ay+y, cb, kb)
+			p.Map.SetWith(bx+x, by+y, ca, ka)
 		}
 	}
 	p.fixEdges()

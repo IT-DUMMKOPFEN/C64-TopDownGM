@@ -79,6 +79,19 @@ func tutLoad() *tutData {
 	if err := json.Unmarshal(b, d); err != nil {
 		panic(err)
 	}
+	// the first 64 characters are the font: the graphics come behind it
+	font := make([]string, charmap.FontChars)
+	cols := make([]byte, charmap.FontChars)
+	for c := range font {
+		font[c], cols[c] = hex.EncodeToString(romChar(c)), 1
+	}
+	d.Chars, d.Colors = append(font, d.Chars...), append(cols, d.Colors...)
+	for i := range d.Map {
+		d.Map[i] += charmap.FontChars
+	}
+	d.Empty += charmap.FontChars
+	d.FloorChar += charmap.FontChars
+	d.DoorChar += charmap.FontChars
 	tutCache[tutMode] = d
 	return d
 }

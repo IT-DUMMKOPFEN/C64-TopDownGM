@@ -14,7 +14,7 @@ import (
 var AppName = "C64 TopDown GM"
 
 // AppVersion is the version of the program.
-const AppVersion = "0.7"
+const AppVersion = "0.8"
 
 // AppAuthor and AppLicense appear on the info page.
 const AppAuthor = "IT-Dummköpfen"
@@ -72,6 +72,7 @@ type App struct {
 	lastAnim      int64
 	needAnim      bool
 	quitting      bool
+	mapFontOnly   bool            // an import takes only the letters
 	collapsed     map[string]bool // folded side panel sections
 
 	// the full-window editors: their menus, title, help topic and close button,

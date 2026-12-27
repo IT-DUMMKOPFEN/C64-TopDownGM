@@ -165,7 +165,8 @@ func TestWallsShotsStory(t *testing.T) {
 		t.Fatalf("no dialog: dlg %d story %d", m.RAM[0x23], m.RAM[0x1c])
 	}
 	m.Run(3)
-	if got := screenText(m, 7); got[2:8] != "HELLO " {
+	bx, by := p.DialogAt()
+	if got := screenText(m, 7); !looksLike(p, m, bx+2, by+1, 8) || !looksLike(p, m, bx+6, by+1, 15) {
 		t.Fatalf("dialog text: %q", got)
 	}
 	if os.Getenv("GAME_SHOT2") != "" {

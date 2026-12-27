@@ -8,6 +8,7 @@ import (
 
 	"c64topdowngm/internal/asm6502"
 	"c64topdowngm/internal/c64"
+	"c64topdowngm/internal/charmap"
 )
 
 // Report: what the generator made.
@@ -128,8 +129,14 @@ type gen struct {
 	sprList  []c64.Sprite
 	fw, fh   int
 	nsx, nsy int
-	colOver  map[int]int // local character → its colour (copies of replacements, scrolling)
-	repl     [3]int      // local characters of energy, life, door replacement (-1: the map's)
+	colOver  map[int]int      // local character → its colour (copies of replacements, scrolling)
+	placed   []charmap.Placed // blocks with several pictures
+	pairs    map[[2]int]byte  // scrolling: characters in the own colour of a cell (character, colour)
+	dlgInv   byte             // $80: the text of the dialogs is inverse
+	dlgChars []byte           // characters of the dialogs in the set of the map, from dlgFirst on
+	dlgCode  map[byte]byte    // … and where each is (nil: the lines of the box show the C64 letters)
+	dlgFirst int
+	repl     [3]int // local characters of energy, life, door replacement (-1: the map's)
 }
 
 // Source makes the ACME source of the game.
@@ -241,7 +248,7 @@ func (p *Project) Source() (string, *Report, error) {
 		{"AICHASE", AIChase}, {"AIRANDOM", AIRandom}, {"AIWAIT", AIWait}, {"AIFLEE", AIFlee}, {"AISTORY", AIStory},
 		{"AIPATROLH", AIPatrolH}, {"AIPATROLV", AIPatrolV},
 		{"ACTKEY", ActKey}, {"ACTLOCK", ActLock}, {"ACTSWITCH", ActSwitch}, {"ACTGATE", ActGate}, {"ACTCHECK", ActCheck},
-		{"SONG0", song0}, {"HISCORES", hiscores}, {"GOD", map[bool]int{false: 0, true: 1}[p.God]}, {"ANIMS", len(g.anims())},
+		{"SONG0", song0}, {"HISCORES", hiscores}, {"GOD", map[bool]int{false: 0, true: 1}[p.God]}, {"ANIMS", len(g.anims())}, {"BLKW", p.Map.TileW}, {"BLKH", p.Map.TileH},
 		{"BORDER", int(p.Border & 15)}, {"BG", int(p.BG & 15)}, {"SPRMC1", int(p.SprMC1 & 15)}, {"SPRMC2", int(p.SprMC2 & 15)},
 		{"D16MAP", d16map}, {"MC1", int(p.Map.MC1 & 15)}, {"MC2", int(p.Map.MC2 & 15)},
 		{"BLANKSYS", 0x20}, {"HUDCELLS", hw * hh},
@@ -258,23 +265,13 @@ func (p *Project) Source() (string, *Report, error) {
 		top = 0x04
 	}
 	w("D18TOP   = %d", top)
-	boxr := foy + (g.fh-7)/2
 	if p.Scrolls() {
-		boxr = g.scrollConsts(w)
+		g.scrollConsts(w)
 	} else {
 		w("SPLAST   = 250")
 		w("FEND     = 251")
 	}
-	w("BOXR0    = %d", boxr)
-	if p.Scrolls() { // 38 columns, moved by the fine scroll: the box inside
-		w("BOXLC    = 1")
-		w("BOXRC    = 37")
-	} else {
-		w("BOXLC    = 0")
-		w("BOXRC    = 39")
-	}
-	w("BOXLINE0 = %d", 50+8*boxr)
-	w("BOXLINE1 = %d", 50+8*(boxr+7))
+	g.dialogConsts(w)
 	// sounds
 	var used []Sound
 	sndIdx := map[int]int{}
@@ -311,8 +308,14 @@ func (p *Project) Source() (string, *Report, error) {
 	if p.Scrolls() {
 		src += scrollAsm + g.scrollCode()
 	}
-	src = preprocess(src, map[string]bool{"SCROLL": p.Scrolls(), "HUDBOT": p.Scrolls() && p.HUD.Pos == HUDBottom,
-		"ONECOL": p.Scrolls() && g.oneColour()})
+	flags := map[string]bool{"SCROLL": p.Scrolls(), "HUDBOT": p.Scrolls() && p.HUD.Pos == HUDBottom,
+		"ONECOL": p.Scrolls() && g.oneColour(), "BLOCKS": len(g.placed) > 0, "DLGSPLIT": g.dlgCode == nil}
+	for s := 0; s < g.nsx*g.nsy && !p.Scrolls(); s++ {
+		if g.colorPlane(s%g.nsx, s/g.nsx) != nil {
+			flags["CELLCOL"] = true
+		}
+	}
+	src = preprocess(src+blockCode, flags)
 	src = strings.Replace(src, "SPLITS\n", g.splits(), 1)
 	sb.WriteString(src)
 	sb.WriteString(lzAsm)
@@ -357,6 +360,15 @@ func walkRate(p *Project, ev int) int {
 // loc: the character of the set for a map character.
 func (g *gen) loc(c uint16) byte { return g.local[c] }
 
+// cellLoc: the character of the game for a cell of the map.
+func (g *gen) cellLoc(x, y int) byte {
+	c := g.p.Map.At(x, y)
+	if n, ok := g.pairs[[2]int{int(c), int(g.p.Map.ColorAt(x, y))}]; ok && g.p.Map.CellColor(x, y) != charmap.NoColor {
+		return n
+	}
+	return g.local[c]
+}
+
 // oneColour: all characters of the set have the same colour (scrolling: the colour RAM stays).
 func (g *gen) oneColour() bool {
 	p := g.p
@@ -396,6 +408,18 @@ func (g *gen) charset() error {
 		used[c] = true
 	}
 	used[p.Map.Empty] = true
+	if !p.Scrolls() { // (scrolling: the blocks stand still)
+		g.placed = p.Map.PlacedTiles()
+	}
+	seen := map[int]bool{}
+	for _, b := range g.placed {
+		for i := 0; i < p.Map.Phases(b.Tile) && !seen[b.Tile]; i++ {
+			for _, c := range p.Map.Phase(b.Tile, i).Cells {
+				used[c] = true
+			}
+		}
+		seen[b.Tile] = true
+	}
 	for _, c := range []byte{p.EnergyChar, p.LifeChar, p.DoorChar} {
 		used[uint16(c)] = true
 	}
@@ -438,16 +462,52 @@ func (g *gen) charset() error {
 			return fmt.Errorf("the map uses %d different characters; the game has room for %d", len(g.chars), limit)
 		}
 	}
+	g.pairs = map[[2]int]byte{}
+	if p.Scrolls() && !p.ScrollOneColor { // … and so do cells with a colour of their own, while there is room
+		left := 0
+		for i, c := range p.Map.Map {
+			own := p.Map.CellColors
+			if len(own) != len(p.Map.Map) || own[i] == charmap.NoColor {
+				continue
+			}
+			k := [2]int{int(c), int(p.Map.ColorOf(c, own[i]))}
+			if _, ok := g.pairs[k]; ok || k[1] == int(p.Map.Colors[c]&15) || p.Map.Chars[c] == [8]byte{} {
+				continue
+			}
+			if len(g.chars) >= limit || p.Map.AnimOf(c) != nil {
+				left++
+				continue
+			}
+			g.pairs[k] = byte(len(g.chars))
+			g.colOver[len(g.chars)] = k[1]
+			g.chars = append(g.chars, c)
+		}
+		if left > 0 {
+			g.rep.Notes = append(g.rep.Notes, fmt.Sprintf("soft scrolling: %d cells show the colour of their character (no room for more characters)", left))
+		}
+	}
 	g.glyph0 = len(g.chars)
 	g.rep.Chars = len(g.chars)
+	if !p.Scrolls() {
+		g.dialogSet()
+	} else if p.box().Inverse() {
+		g.dlgInv = 0x80
+	}
 	return nil
 }
 
-// sysCharset: the character set of the HUD and the dialogs: the C64 letters and graphics,
+// SysCharset: the character set of the HUD and the dialogs: the letters of the game (characters
+// 0..63 of the map), the C64 graphics,
 // with bar pieces (0..8 pixels), a heart and blanks.
-func sysCharset() []byte {
+func (p *Project) SysCharset() []byte {
 	cs := make([]byte, 2048)
 	copy(cs, c64.CharsetUpper)
+	for c := 0; c < charmap.FontChars && c < p.Map.N(); c++ { // the letters of the game, also inverse
+		copy(cs[c*8:], p.Map.Chars[c][:])
+		for y, b := range p.Map.Chars[c] {
+			cs[(c+128)*8+y] = ^b
+		}
+	}
 	for v := 0; v <= 8; v++ {
 		var b byte
 		for x := 0; x < v; x++ {
@@ -477,7 +537,7 @@ func (g *gen) mapCharset() []byte {
 		copy(cs[i*8:], g.p.Map.Chars[c][:])
 	}
 	if g.p.HUD.Pos >= HUDRight {
-		sys := sysCharset()
+		sys := g.p.SysCharset()
 		for d := 0; d < 10; d++ {
 			copy(cs[(g.glyph0+d)*8:], sys[(0x30+d)*8:(0x31+d)*8])
 		}
@@ -486,6 +546,12 @@ func (g *gen) mapCharset() []byte {
 		}
 		copy(cs[(g.glyph0+19)*8:], heartGlyph[:])
 		copy(cs[(g.glyph0+21)*8:], keyGlyph[:])
+	}
+	if g.dlgCode != nil {
+		sys := g.p.SysCharset()
+		for i, c := range g.dlgChars {
+			copy(cs[(g.dlgFirst+i)*8:], sys[int(c)*8:int(c)*8+8])
+		}
 	}
 	return cs
 }

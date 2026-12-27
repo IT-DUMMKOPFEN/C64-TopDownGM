@@ -112,7 +112,7 @@ func fieldDiffCam(p *Project, m *c64emu.Machine, camx, camy, secx, secy int) (in
 			if wx >= 0 && wy >= 0 && wx < p.Map.W*8 && wy < p.Map.H*8 {
 				c := p.Map.At(wx/8, wy/8)
 				if p.Map.Chars[c][wy&7]&(0x80>>(wx&7)) != 0 {
-					want = p.Map.Colors[c] & 15
+					want = p.Map.ColorAt(wx/8, wy/8)
 				}
 			}
 			got := m.Pixels[(line-16)*c64emu.ScreenW+32+xs] & 15
@@ -403,7 +403,7 @@ func wrongLines(p *Project, m *c64emu.Machine) []int {
 			if wx >= 0 && wy >= 0 && wx < p.Map.W*8 && wy < p.Map.H*8 {
 				c := p.Map.At(wx/8, wy/8)
 				if p.Map.Chars[c][wy&7]&(0x80>>(wx&7)) != 0 {
-					want = p.Map.Colors[c] & 15
+					want = p.Map.ColorAt(wx/8, wy/8)
 				}
 			}
 			if m.Pixels[(line-16)*c64emu.ScreenW+32+xs]&15 != want {

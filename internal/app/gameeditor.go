@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"c64topdowngm/internal/c64"
 	"c64topdowngm/internal/c64emu"
 	"c64topdowngm/internal/charmap"
 	"c64topdowngm/internal/font"
@@ -55,6 +54,8 @@ type gameEditor struct {
 	dragY      int
 	dragSX     int
 	dragSY     int
+	petDialog  bool // the PETSCII editor has the box of the dialogs (else the HUD)
+	showDlg    bool // the screen view shows a dialog
 	stroke     bool
 	section    int // section shown in the screen view
 	// sprites and figures
@@ -385,7 +386,14 @@ func gameActionLabel(ac *game.Action) string {
 	case game.ActStory:
 		s += fmt.Sprintf(" %d", ac.N)
 	case game.ActDoor:
-		s += fmt.Sprintf(T(" (open from story point %d)"), ac.N)
+		if ac.N == 0 {
+			s += T(" (open from the start)")
+		} else {
+			s += fmt.Sprintf(T(" (open from story point %d)"), ac.N)
+		}
+		if ac.Until > 0 {
+			s += fmt.Sprintf(T(" · closed from story point %d"), ac.Until)
+		}
 	case game.ActEnemy:
 		s += fmt.Sprintf(" %d · %s", ac.Enemy+1, T(game.AINames[clampI(ac.AI, 0, game.AIs-1)]))
 	case game.ActKey, game.ActLock:
@@ -492,6 +500,18 @@ func (a *App) gamePutAction(x, y int, erase bool) {
 	}
 	ac := e.tpl
 	ac.X, ac.Y, ac.Kind = x, y, e.kind
+	if ac.Kind == game.ActDoor || ac.Kind == game.ActGate || ac.Kind == game.ActLock {
+		if b := e.p.DoorBlockAt(x, y); b != nil { // the whole door block
+			for ty := 0; ty < e.p.Map.TileH; ty++ {
+				for tx := 0; tx < e.p.Map.TileW; tx++ {
+					ac.X, ac.Y = b.X+tx, b.Y+ty
+					e.p.SetAction(ac)
+				}
+			}
+			e.selX, e.selY = x, y
+			return
+		}
+	}
 	if ac.Kind == game.ActEnemy {
 		if old := e.p.ActionAt(x, y); (old == nil || old.Kind != game.ActEnemy) && e.p.EnemiesIn(e.p.SectionOf(x, y)) >= 6 {
 			a.setStatus(T("At most 6 enemies per section"))
@@ -546,9 +566,10 @@ func (a *App) gameDrawMap() {
 		for cx := x0; cx < p.Map.W && (cx*8-e.sx)*z < r.W; cx++ {
 			c := p.Map.At(cx, cy)
 			px, py := r.X+(cx*8-e.sx)*z, r.Y+(cy*8-e.sy)*z
+			show := p.Map.ColorAt(cx, cy)
 			for yy := 0; yy < 8; yy++ {
 				for xx := 0; xx < 8; xx++ {
-					m.Fill(gfx.Rect{X: px + xx*z, Y: py + yy*z, W: z, H: z}, pal[p.Map.CharPixel(c, xx, yy)])
+					m.Fill(gfx.Rect{X: px + xx*z, Y: py + yy*z, W: z, H: z}, pal[p.Map.PixelIn(c, show, xx, yy)])
 				}
 			}
 		}
@@ -629,29 +650,8 @@ func (a *App) gameGlyph(c byte, side bool) [8]byte {
 		}
 		return g
 	}
-	copy(g[:], gameSysCharset()[int(c)*8:])
+	copy(g[:], a.gameSysCharset()[int(c)*8:])
 	return g
-}
-
-var gameSysCS []byte
-
-func gameSysCharset() []byte {
-	if gameSysCS == nil {
-		gameSysCS = make([]byte, 2048)
-		copy(gameSysCS, c64.CharsetUpper)
-		for v := 0; v <= 8; v++ {
-			var b byte
-			for x := 0; x < v; x++ {
-				b |= 0x80 >> uint(x)
-			}
-			for y := 1; y < 7; y++ {
-				gameSysCS[(0xf0+v)*8+y] = b
-			}
-			gameSysCS[(0xf0+v)*8], gameSysCS[(0xf0+v)*8+7] = 0, 0
-		}
-		copy(gameSysCS[0xf9*8:], []byte{0x00, 0x66, 0xff, 0xff, 0xff, 0x7e, 0x3c, 0x18})
-	}
-	return gameSysCS
 }
 
 func (a *App) gameScreenView() {
@@ -701,11 +701,23 @@ func (a *App) gameScreenView() {
 	for y := 0; y < fh; y++ {
 		for x := 0; x < fw; x++ {
 			mx, my := ssx*fw+x, ssy*fh+y
-			c := p.Map.Empty
+			c, k := p.Map.Empty, p.Map.ColorOf(p.Map.Empty, charmap.NoColor)
 			if mx < p.Map.W && my < p.Map.H {
-				c = p.Map.At(mx, my)
+				c, k = p.Map.At(mx, my), p.Map.ColorAt(mx, my)
 			}
-			cell(fox+x, foy+y, p.Map.Chars[c], p.Map.Colors[c], p.Map.Multi)
+			cell(fox+x, foy+y, p.Map.Chars[c], k, p.Map.Multi)
+		}
+	}
+	if e.showDlg {
+		cs := a.gameSysCharset()
+		box := p.Box()
+		dx, dy := p.DialogAt()
+		for i, c := range p.DialogPage(a.dialogSample()) {
+			k := box.Colors[i]
+			if p.Map.Multi {
+				k &= 7
+			}
+			cell(fox+dx+i%box.W, foy+dy+i/box.W, [8]byte(cs[int(c)*8:int(c)*8+8]), k, false)
 		}
 	}
 	side := p.HUD.Pos >= game.HUDRight
@@ -975,6 +987,7 @@ func (a *App) gameLoadCTM() {
 	e := a.ge
 	fw, fh := game.FieldSize(e.p.HUD.Pos)
 	note := T(game.FitMap(mp, e.p.Map.Multi, e.p.Map.MC1, e.p.Map.MC2, fw, fh))
+	game.ReserveFont(mp)
 	e.push()
 	e.p.Map = mp
 	e.p.BG = mp.BG

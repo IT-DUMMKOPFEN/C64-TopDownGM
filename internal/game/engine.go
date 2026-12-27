@@ -61,6 +61,7 @@ sft     = $41
 sfw     = $42
 dlglast = $43
 tmpw    = $44           ; 2 bytes
+t4      = tmpw
 oldx    = $46           ; 2 bytes
 oldy    = $48
 moved   = $49
@@ -311,6 +312,9 @@ gloop   lda fflag
         jsr dlgstep
         jmp gl2
 +       jsr anims
+!ifdef BLOCKS
+        jsr blocks
+!endif
         jsr player
 !ifdef SCROLL
         jsr recentre            ; the player in the next room: the window moves on
@@ -871,6 +875,9 @@ enter
         lda #>secbuf
         sta lzdst+1
         jsr unpack
+!ifdef BLOCKS
+        jsr blinit
+!endif
         jsr drawsec
         jsr spawn
         jsr pcell               ; the cell the player stands on does not trigger
@@ -897,6 +904,15 @@ drawsec lda #<secbuf
         sta p2
         lda #>($d800+FOY*40+FOX)
         sta p2+1
+!ifdef CELLCOL
+        ldx secn                ; colours of the cells (high byte 0: only those of the characters)
+        lda sclo,x
+        sta lzsrc
+        lda schi,x
+        sta lzsrc+1
+        lda #1
+        sta t2
+!endif
         lda #FH
         sta cnt
 --      ldy #FW-1
@@ -904,6 +920,32 @@ drawsec lda #<secbuf
         sta (p1),y
         tax
         lda colt,x
+!ifdef CELLCOL
+        ldx lzsrc+1
+        beq ++
+        dec t2
+        bne +
+        sty t3                  ; the next run
+        ldy #0
+        lda (lzsrc),y
+        inc lzsrc
+        bne +++
+        inc lzsrc+1
++++     pha
+        and #15
+        tay
+        iny
+        sty t2
+        pla
+        lsr
+        lsr
+        lsr
+        lsr
+        sta t1
+        ldy t3
++       lda t1
+++
+!endif
         sta (p2),y
         dey
         bpl -
@@ -962,6 +1004,9 @@ drawsec lda #<secbuf
 dsloop  lda k
         cmp cnt
         bne +
+!ifdef BLOCKS
+        jmp blall
+!endif
         rts
 +       ldy #1                  ; cell index = rowl[y] + x
         lda (p2),y
@@ -1009,9 +1054,7 @@ dsflag  ldx #<cfl
         ldy #>cfl
         jsr orcell
         jmp dsnext
-dsdoor  ldy #3
-        lda story               ; open from story point n?
-        cmp (p2),y
+dsdoor  jsr dsopenq
         bcs +
         lda #1
         jmp dsflag
@@ -1056,6 +1099,18 @@ dspick  ldy #3                  ; pickup: collected?
         jsr drawcell
         jmp dsnext
 
+; is the door at p2 open? (c set)
+dsopenq ldy #3
+        lda story               ; open from story point n?
+        cmp (p2),y
+        bcc +
+        iny
+        lda (p2),y              ; … and closed again from the other one on?
+        beq +
+        cmp story
+        bne +
+        clc                     ; (from this very point on)
++       rts
 inc2    inc p2
         bne +
         inc p2+1
@@ -2872,14 +2927,14 @@ dlgclose
 
 ; the answers of a question in the last line of the box: > YES   NO
 dlgshowch
-        lda scrl+BOXR0+5
+        lda scrl+BOXR0+BOXH-2
         clc
-        adc #10
+        adc #ANSX
         sta p1
-        lda scrh+BOXR0+5
+        lda scrh+BOXR0+BOXH-2
         adc scradd
         sta p1+1
-        ldy #19
+        ldy #ANSW-1
 -       lda dlgans,y
         sta (p1),y
         dey
@@ -2887,81 +2942,76 @@ dlgshowch
         ldy #0                  ; the marker
         lda dlgch
         beq +
-        ldy #12
-+       lda #$3e
+        ldy #ANSNO
++       lda #ANSMARK
         sta (p1),y
         rts
-dlgans  !byte $20, $20, 25, 5, 19, $20, $20, $20, $20, $20, $20, $20, $20, $20, 14, 15, $20, $20, $20, $20
 
-; the box (rows BOXR0 .. BOXR0+6, 40 wide) and the lines of the next page
-dlgpage ldx #0
--       lda scrl+BOXR0,x
+; the box with its frame (dlgfr: runs of count, character, colour) and the lines of the next page
+dlgpage lda #<dlgfr
+        sta lzsrc
+        lda #>dlgfr
+        sta lzsrc+1
+        ldx #0
+dprow
+!ifdef DLGSPLIT
+        lda scrl+BOXR0,x        ; these lines show the C64 letters: empty beside the box
         sta p1
         lda scrh+BOXR0,x
         clc
         adc scradd
         sta p1+1
         ldy #39
---      lda #$20
-        cpx #0
-        bne +
-        lda #$40
-+       cpx #6
-        bne +
-        lda #$40
-+       cpy #BOXLC
-        bne +
-        lda #$5d
-+       cpy #BOXRC
-        bne +
-        lda #$5d
-+       cpy #BOXLC              ; outside the box: empty
-        bcs +
         lda #$20
-+       cpy #BOXRC+1
-        bcc +
-        lda #$20
-+       sta (p1),y
+-       sta (p1),y
         dey
-        bpl --
-        lda p1+1
-        sec
-        sbc scradd
+        bpl -
+!endif
+        lda scrl+BOXR0,x
+        clc
+        adc #BOXX
+        sta p1
+        sta p2
+        lda scrh+BOXR0,x
+        adc #0
+        pha
+        clc
+        adc scradd
+        sta p1+1
+        pla
         clc
         adc #>($d800-SCR)
-        sta p1+1
-        ldy #39
-        lda #1
---      sta (p1),y
+        sta p2+1
+        ldy #0
+dprun   sty t4
+        ldy #2
+        lda (lzsrc),y
+        sta t1
         dey
-        bpl --
-        inx
-        cpx #7
+        lda (lzsrc),y
+        sta t0
+        dey
+        lda (lzsrc),y
+        sta t3
+        lda lzsrc
+        clc
+        adc #3
+        sta lzsrc
+        bcc +
+        inc lzsrc+1
++       ldy t4
+-       lda t0
+        sta (p1),y
+        lda t1
+        sta (p2),y
+        iny
+        dec t3
         bne -
-        lda scrl+BOXR0          ; corners
-        sta p1
-        lda scrh+BOXR0
-        clc
-        adc scradd
-        sta p1+1
-        ldy #BOXLC
-        lda #$70
-        sta (p1),y
-        ldy #BOXRC
-        lda #$6e
-        sta (p1),y
-        lda scrl+BOXR0+6
-        sta p1
-        lda scrh+BOXR0+6
-        clc
-        adc scradd
-        sta p1+1
-        ldy #BOXLC
-        lda #$6d
-        sta (p1),y
-        ldy #BOXRC
-        lda #$7d
-        sta (p1),y
+        cpy #BOXW
+        bne dprun
+        inx
+        cpx #BOXH
+        bne dprow
         lda #1                  ; the lines
         sta t2
 dpline  ldy #0
@@ -2975,7 +3025,7 @@ dpline  ldy #0
         ldx t2
         lda scrl+BOXR0,x
         clc
-        adc #2
+        adc #BOXX+2
         sta p1
         lda scrh+BOXR0,x
         adc scradd
@@ -3158,6 +3208,7 @@ spev    lda nvis                ; the events: fixed splits, then the sprites 8..
         lda #0
         sta nev
 SPLITS
+!ifdef DLGSPLIT
         lda dlg
         beq +
 !ifdef SCROLL
@@ -3172,10 +3223,11 @@ SPLITS
         ldy #D18SYS
         jsr addev
         lda #BOXLINE1
-        ldy #D18FIELD
+        ldy #D18DEND
         jsr addev
 !endif
 +
+!endif
 !ifdef SCROLL
         jsr screv               ; the band and the music
 !endif

@@ -25,7 +25,10 @@ func (a *App) sprFrame() {
 	a.edCanvasBack(L.area)
 	ca := L.area.Inset(20)
 	e.bank.ClampGroup()
-	if e.groupActive() {
+	if e.test.big && e.test.w > 0 {
+		e.hx, e.hy = -1, -1
+		a.sprTestLarge(L.area)
+	} else if e.groupActive() {
 		gw, gh := e.groupSize()
 		e.z = max(2, min(ca.W/gw, ca.H/gh))
 		e.canvas = gfx.Rect{X: ca.X + (ca.W-gw*e.z)/2, Y: ca.Y + (ca.H-gh*e.z)/2, W: gw * e.z, H: gh * e.z}
@@ -270,6 +273,9 @@ func (a *App) sprLeft(x, y, w int) int {
 		y += 26
 		b.AnimPingPong = u.Checkbox("sp_pp", gfx.Rect{X: x, Y: y, W: w, H: 22}, "Ping-pong", b.AnimPingPong)
 		y += 30
+	}
+	if y, open = a.edSection("spr.Test", "Big figures in motion", y, 0); open {
+		y = a.sprTestPanel(x, y, w)
 	}
 	if e.path != "" {
 		y += 4

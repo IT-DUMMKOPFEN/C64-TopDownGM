@@ -1,4 +1,4 @@
-**C64 TopDown GM** – a top view game maker for the Commodore 64 (test version). New in 0.7: soft scrolling in all directions (HUD at the top or the bottom), with the rooms around the player unpacked in the background, double screens and a black row between HUD and field; faster movement for all games; a more exact VIC in the built-in emulator. All changes: CHANGELOG.txt.
+**C64 TopDown GM** – a top view game maker for the Commodore 64 (test version). New in 0.8: colours for single cells of the map, blocks with pictures and doors, an editable font, dialogs with their own place and frame. New in 0.7: soft scrolling in all directions (HUD at the top or the bottom), with the rooms around the player unpacked in the background, double screens and a black row between HUD and field; faster movement for all games; a more exact VIC in the built-in emulator. All changes: CHANGELOG.txt.
 
 | File | System |
 |---|---|

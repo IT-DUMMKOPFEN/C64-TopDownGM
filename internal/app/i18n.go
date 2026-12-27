@@ -40,6 +40,7 @@ type trTemplate struct {
 type trFrag struct{ en, out string }
 
 type translator struct {
+	raw   map[string]string // format texts (with %d …) as they are
 	lang  string
 	exact map[string]string
 	tmpls []trTemplate
@@ -145,6 +146,7 @@ func fillTemplate(out string, caps []string) string {
 func (t *translator) setLanguage(code string) {
 	t.lang = code
 	t.exact, t.tmpls, t.pre, t.suf, t.cache = nil, nil, nil, nil, map[string]string{}
+	t.raw = map[string]string{}
 	if code == "" || code == "en" {
 		font.Tr = nil
 		return
@@ -171,6 +173,7 @@ func (t *translator) setLanguage(code string) {
 		if strings.Contains(s, "%") && reVerb.MatchString(s) && !strings.Contains(s, "%APPDATA%") {
 			if re, lit := templateRegexp(s); re != nil {
 				t.tmpls = append(t.tmpls, trTemplate{re, o, lit})
+				t.raw[s] = o
 			}
 			continue
 		}
@@ -252,6 +255,9 @@ func (t *translator) find(s string, depth int) string {
 // in parts).
 func T(s string) string {
 	if font.Tr != nil {
+		if o, ok := tr.raw[s]; ok && tr.off == 0 { // a format text
+			return o
+		}
 		return font.Tr(s)
 	}
 	return s

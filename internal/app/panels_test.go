@@ -24,7 +24,7 @@ func click(a *App, x, y int) {
 
 func openOnly(a *App, sections ...string) {
 	a.collapsed = map[string]bool{}
-	for _, s := range []string{"ge.Game", "ge.Memory", "ge.Props", "ge.Sprites", "ge.Figures", "ge.Story", "ge.Pick", "ge.Sounds", "ge.Media", "ge.Build", "ge.HUDPos", "ge.HUDFields", "ge.HUDChars"} {
+	for _, s := range []string{"ge.Game", "ge.Memory", "ge.Props", "ge.Sprites", "ge.Figures", "ge.Story", "ge.Dialog", "ge.Pick", "ge.Sounds", "ge.Media", "ge.Build", "ge.HUDPos", "ge.HUDFields", "ge.HUDChars"} {
 		a.collapsed[s] = true
 	}
 	for _, s := range sections {

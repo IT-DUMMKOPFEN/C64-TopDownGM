@@ -125,5 +125,6 @@ func Example() *Project {
 	for i := 9; i < 12; i++ {
 		p.HUD.Colors[3*hw+i] = 1
 	}
+	p.reserveFont()
 	return p
 }

@@ -27,10 +27,11 @@ const (
 	mapSelect
 	mapHand
 	mapAuto
+	mapColor
 	mapToolCount
 )
 
-var mapToolNames = [mapToolCount]string{"Character", "Block", "Eraser", "Rectangle", "Fill", "Pick", "Select", "Move the view", "Auto tiles"}
+var mapToolNames = [mapToolCount]string{"Character", "Block", "Eraser", "Rectangle", "Fill", "Pick", "Select", "Move the view", "Auto tiles", "Colour brush"}
 var mapToolTips = [mapToolCount]string{
 	"Draw with the character; right button erases (1)",
 	"Stamp the block (2)",
@@ -41,12 +42,17 @@ var mapToolTips = [mapToolCount]string{
 	"Drag a rectangle; then copy, delete or make it a block (7)",
 	"Drag the map (also with the middle button or Space) (8)",
 	"Paths, water and walls that put their own corners and edges: 16 characters from the base on (9)",
+	"Change only the colour of the cells; right button: back to the colour of the character; Shift+click: the whole area (C)",
 }
-var mapToolIcons = [mapToolCount]string{"draw", "stamp", "eraser", "rectf", "fill", "picker", "select", "hand", "grid"}
+var mapToolIcons = [mapToolCount]string{"draw", "stamp", "eraser", "rectf", "fill", "picker", "select", "hand", "grid", "colorize"}
+
+// mapToolOrder: the tools as the tool column shows them.
+var mapToolOrder = []int{mapDraw, mapColor, mapBlock, mapErase, mapRect, mapFill, mapPick, mapSelect, mapHand, mapAuto}
 
 type mapClip struct {
 	w, h  int
 	cells []uint16
+	own   []byte // own colours of the cells
 }
 
 type mapEditor struct {
@@ -59,6 +65,11 @@ type mapEditor struct {
 	dirty      bool
 	tool       int
 	ch         uint16
+	penCol     int // colour the tools paint with (-1: that of the character)
+	phase      int // picture of the block in the block editor
+	nameTF     *textField
+	nameOf     int // the block whose name nameTF has
+	nameUndo   int // block + 1 whose name is being typed (one undo step)
 	page       int // page of the character set shown (256 characters each)
 	block      int
 	snap       bool // blocks on the block raster
@@ -179,6 +190,7 @@ func (e *mapEditor) copySel() {
 	for y := y0; y <= y1; y++ {
 		for x := x0; x <= x1; x++ {
 			c.cells = append(c.cells, e.p.At(x, y))
+			c.own = append(c.own, e.p.CellColor(x, y))
 		}
 	}
 	e.clip = c
@@ -221,7 +233,7 @@ func (e *mapEditor) pasteAt(x, y int) {
 	}
 	for cy := 0; cy < c.h; cy++ {
 		for cx := 0; cx < c.w; cx++ {
-			e.p.Set(x+cx, y+cy, c.cells[cy*c.w+cx])
+			e.p.SetWith(x+cx, y+cy, c.cells[cy*c.w+cx], c.own[cy*c.w+cx])
 		}
 	}
 }
@@ -230,6 +242,10 @@ func (e *mapEditor) pasteAt(x, y int) {
 func (e *mapEditor) flood(x, y int, c uint16) {
 	p := e.p
 	old := p.At(x, y)
+	if old == c && c != p.Empty { // the same characters in another colour
+		e.colorArea(x, y, e.penColor())
+		return
+	}
 	if old == c || x < 0 || y < 0 || x >= p.W || y >= p.H {
 		return
 	}
@@ -241,7 +257,11 @@ func (e *mapEditor) flood(x, y int, c uint16) {
 		if qx < 0 || qy < 0 || qx >= p.W || qy >= p.H || p.At(qx, qy) != old {
 			continue
 		}
-		p.Set(qx, qy, c)
+		if c == p.Empty {
+			p.Set(qx, qy, c)
+		} else {
+			p.SetWith(qx, qy, c, e.penColor())
+		}
 		stack = append(stack, [2]int{qx + 1, qy}, [2]int{qx - 1, qy}, [2]int{qx, qy + 1}, [2]int{qx, qy - 1})
 	}
 }
@@ -337,6 +357,7 @@ func (a *App) mapCanvasInput() {
 	// Alt+click picks a character on every tool
 	if pressed && in.Mods.Alt && e.hover {
 		e.setChar(int(e.p.At(x, y)))
+		e.takeColor(e.p.CellColor(x, y))
 		return
 	}
 	if e.pasting && e.clip != nil {
@@ -352,6 +373,7 @@ func (a *App) mapCanvasInput() {
 	case mapPick:
 		if pressed && e.hover {
 			e.setChar(int(e.p.At(x, y)))
+			e.takeColor(e.p.CellColor(x, y))
 		}
 		return
 	case mapFill:
@@ -410,12 +432,21 @@ func (a *App) mapCanvasInput() {
 					e.push()
 					for yy := min(e.ry, cy); yy <= max(e.ry, cy); yy++ {
 						for xx := min(e.rx, cx); xx <= max(e.rx, cx); xx++ {
-							e.p.Set(xx, yy, e.ch)
+							e.p.SetWith(xx, yy, e.ch, e.penColor())
 						}
 					}
 				}
 			}
 		}
+		return
+	}
+	if e.tool == mapColor && pressed && e.hover && in.Mods.Shift {
+		e.push()
+		v := e.penColor()
+		if right {
+			v = charmap.NoColor
+		}
+		e.colorArea(x, y, v)
 		return
 	}
 	// character, eraser: strokes with lines between the cells
@@ -439,6 +470,14 @@ func (a *App) mapCanvasInput() {
 }
 
 func (e *mapEditor) setCell(x, y int, erase bool) {
+	if e.tool == mapColor {
+		v := e.penColor()
+		if erase {
+			v = charmap.NoColor
+		}
+		e.p.SetCellColor(x, y, v)
+		return
+	}
 	if e.tool == mapAuto {
 		e.autoSet(x, y, erase)
 		return
@@ -447,11 +486,24 @@ func (e *mapEditor) setCell(x, y int, erase bool) {
 		e.p.Set(x, y, e.p.Empty)
 		return
 	}
-	e.p.Set(x, y, e.ch)
+	e.p.SetWith(x, y, e.ch, e.penColor())
 }
 
 func (a *App) mapKeys() {
 	e := a.mp
+	if tf := e.nameTF; tf != nil && tf.focus {
+		for _, k := range a.in.Keys {
+			if k.Key == KeyEsc || k.Key == KeyEnter {
+				tf.focus = false
+			} else {
+				tf.Key(k)
+			}
+		}
+		for _, c := range a.in.Chars {
+			tf.Char(c)
+		}
+		return
+	}
 	for _, k := range a.in.Keys {
 		m := k.Mods
 		switch {
@@ -485,9 +537,11 @@ func (a *App) mapKeys() {
 			e.pasting, e.sel, e.rectStart = false, false, false
 		case k.Key == KeyF1:
 			a.openHelp("mapeditor")
-		case !m.Ctrl && !m.Alt && k.Key >= '1' && k.Key < '1'+mapToolCount:
+		case !m.Ctrl && !m.Alt && k.Key >= '1' && k.Key <= '9':
 			e.tool = int(k.Key - '1')
 			e.pasting = false
+		case !m.Ctrl && !m.Alt && k.Key == 'C':
+			e.useColorBrush()
 		case !m.Ctrl && k.Key == 'G':
 			e.grid = !e.grid
 		case !m.Ctrl && !m.Alt && k.Key == 'A':
@@ -549,10 +603,14 @@ func (a *App) mapDrawCanvas() {
 				continue
 			}
 			line := m.Pix[py*m.W:]
+			var show byte // the colour of the cell
 			for vx := 0; vx < vw; vx++ {
 				mx := e.sx + vx
 				c := row[mx>>3]
-				col := pal[p.CharPixel(c, mx&7, bitRow)]
+				if vx == 0 || mx&7 == 0 {
+					show = p.ColorAt(mx>>3, cy)
+				}
+				col := pal[p.PixelIn(c, show, mx&7, bitRow)]
 				px := r.X + vx*z
 				for dx := 0; dx < z; dx++ {
 					line[px+dx] = col
@@ -652,16 +710,16 @@ func (a *App) mapDrawCanvas() {
 	if e.hover && a.modal == nil && !e.dragging {
 		switch {
 		case e.pasting && e.clip != nil:
-			a.mapGhost(e.clip.cells, e.clip.w, e.clip.h, e.hx, e.hy)
+			a.mapGhost(e.clip.cells, e.clip.own, e.clip.w, e.clip.h, e.hx, e.hy)
 			dashedFrame(m, cellRect(e.hx, e.hy, e.clip.w, e.clip.h), 0xFFFFFF, 0, 0)
 		case e.tool == mapBlock && len(p.Tiles) > 0 && e.block < len(p.Tiles):
 			bx, by := e.blockPos(e.hx, e.hy)
 			if !e.stroke {
-				a.mapGhost(p.Tiles[e.block], p.TileW, p.TileH, bx, by)
+				a.mapGhost(p.Tiles[e.block], p.Info(e.block).Colors, p.TileW, p.TileH, bx, by)
 			}
 			dashedFrame(m, cellRect(bx, by, p.TileW, p.TileH), 0xFFFFFF, 0, 0)
 		case e.tool == mapDraw && !e.stroke:
-			a.mapGhost([]uint16{e.ch}, 1, 1, e.hx, e.hy)
+			a.mapGhost([]uint16{e.ch}, []byte{e.penColor()}, 1, 1, e.hx, e.hy)
 			dashedFrame(m, cellRect(e.hx, e.hy, 1, 1), 0xFFFFFF, 0, 0)
 		case e.rectStart && e.tool == mapRect:
 			x0, x1 := min(e.rx, e.hx), max(e.rx, e.hx)
@@ -676,7 +734,7 @@ func (a *App) mapDrawCanvas() {
 }
 
 // mapGhost draws characters half transparent over the map at cell (x, y).
-func (a *App) mapGhost(cells []uint16, w, h, x, y int) {
+func (a *App) mapGhost(cells []uint16, own []byte, w, h, x, y int) {
 	e := a.mp
 	m := a.img
 	z := e.zoom
@@ -689,9 +747,14 @@ func (a *App) mapGhost(cells []uint16, w, h, x, y int) {
 			if X >= p.W || Y >= p.H || c >= len(p.Chars) {
 				continue
 			}
+			v := byte(charmap.NoColor)
+			if i := cy*w + cx; i < len(own) {
+				v = own[i]
+			}
+			show := p.ColorOf(uint16(c), v)
 			for yy := 0; yy < 8; yy++ {
 				for xx := 0; xx < 8; xx++ {
-					col := pal[p.CharPixel(uint16(c), xx, yy)]
+					col := pal[p.PixelIn(uint16(c), show, xx, yy)]
 					m.FillA(gfx.Rect{X: e.canvas.X + ((X*8+xx)-e.sx)*z, Y: e.canvas.Y + ((Y*8+yy)-e.sy)*z, W: z, H: z}, col, 190)
 				}
 			}
@@ -733,12 +796,17 @@ func (a *App) mapScrollbars() {
 
 // mapGlyph draws a character of the project at (x, y) with pixel size s (multicolour aware).
 func (a *App) mapGlyph(x, y, s int, c uint16) {
+	a.mapGlyphIn(x, y, s, c, a.mp.p.ColorOf(c, charmap.NoColor))
+}
+
+// mapGlyphIn: the same in the colour col.
+func (a *App) mapGlyphIn(x, y, s int, c uint16, col byte) {
 	m := a.img
 	p := a.mp.p
 	pal := a.pal.Colors
 	for yy := 0; yy < 8; yy++ {
 		for xx := 0; xx < 8; xx++ {
-			m.Fill(gfx.Rect{X: x + xx*s, Y: y + yy*s, W: s, H: s}, pal[p.CharPixel(c, xx, yy)])
+			m.Fill(gfx.Rect{X: x + xx*s, Y: y + yy*s, W: s, H: s}, pal[p.PixelIn(c, col, xx, yy)])
 		}
 	}
 }
@@ -765,7 +833,7 @@ func (e *mapEditor) autoFix(x, y int) {
 			n |= 1 << uint(i)
 		}
 	}
-	e.p.Set(x, y, uint16(e.autoBase+n))
+	e.p.SetWith(x, y, uint16(e.autoBase+n), e.p.CellColor(x, y))
 }
 
 // autoSet paints (or erases) a cell of the group and fixes it and its neighbours.
@@ -776,7 +844,7 @@ func (e *mapEditor) autoSet(x, y int, erase bool) {
 	if erase {
 		e.p.Set(x, y, e.p.Empty)
 	} else {
-		e.p.Set(x, y, uint16(e.autoBase))
+		e.p.SetWith(x, y, uint16(e.autoBase), e.penColor())
 	}
 	e.autoFix(x, y)
 	for _, d := range [4][2]int{{0, -1}, {1, 0}, {0, 1}, {-1, 0}} {

@@ -45,7 +45,7 @@ func (a *App) mapFrame() {
 	mid := ""
 	if e.hover {
 		c := e.p.At(e.hx, e.hy)
-		mid = fmt.Sprintf(T("X %d  Y %d  ·  room %d,%d  ·  $%02X"), e.hx, e.hy, e.hx/max(1, e.roomW), e.hy/max(1, e.roomH), c)
+		mid = fmt.Sprintf(T("X %d  Y %d  ·  room %d,%d  ·  $%02X"), e.hx, e.hy, e.hx/max(1, e.roomW), e.hy/max(1, e.roomH), c) + e.colorName(e.hx, e.hy)
 	}
 	right := fmt.Sprintf(T("%d × %d characters  ·  %d blocks  ·  zoom %d×"), e.p.W, e.p.H, len(e.p.Tiles), e.zoom)
 	a.edStatus(L.status, left, mid, right)
@@ -56,10 +56,15 @@ func (a *App) mapFrame() {
 func (a *App) mapToolBtns() []toolBtn {
 	e := a.mp
 	var b []toolBtn
-	for i := 0; i < mapToolCount; i++ {
+	for _, i := range mapToolOrder {
 		i := i
 		b = append(b, edToolBtn("mp_t"+itoa(i), mapToolIcons[i], T(mapToolNames[i])+": "+T(mapToolTips[i]),
-			func() bool { return e.tool == i }, func() { e.tool = i; e.pasting = false }))
+			func() bool { return e.tool == i }, func() {
+				e.tool, e.pasting = i, false
+				if i == mapColor {
+					e.useColorBrush()
+				}
+			}))
 	}
 	z := func(d int) func() {
 		return func() { e.setZoom(e.zoom+d, e.canvas.X+e.canvas.W/2, e.canvas.Y+e.canvas.H/2) }
@@ -87,6 +92,8 @@ func (a *App) mapMenus() []*Menu {
 			sep(),
 			item("Import a CharPad project (.ctm) …", "Ctrl+O", func() { a.later(a.mapOpen) }),
 			item("Import a character set …", "", func() { a.later(a.mapLoadCharset) }),
+			item("Import a font (only the first 64 characters) …", "", func() { a.later(a.mapLoadFont) }),
+			item("Put the C64 font back", "", func() { e.push(); game.ResetFont(e.p) }),
 			sep(),
 			head("Export"),
 			item("CharPad 9 (CharPad Pro / Free 2.8) …", "", func() { a.later(func() { e.version = 9; a.mapSave() }) }),
@@ -139,6 +146,9 @@ func (a *App) mapLeft(x, y, w int) int {
 	if y, open = a.edSection("mp.Char", "Character", y, 0); open {
 		y = a.mapCharSection(x, y, w)
 	}
+	if y, open = a.edSection("mp.Pen", "Colour on the map", y, 0); open {
+		y = a.mapColorSection(x, y, w)
+	}
 	if y, open = a.edSection("mp.Set", "Character set", y, 0); open {
 		pages := (p.N() + charmap.SetChars - 1) / charmap.SetChars
 		e.page = clampI(e.page, 0, pages-1)
@@ -168,6 +178,10 @@ func (a *App) mapLeft(x, y, w int) int {
 				m.Frame(gfx.Rect{X: cx, Y: cy, W: cell, H: cell}, 0xFFFFFF)
 			}
 		}
+		if base == 0 { // the letters of the game
+			fr := gfx.Rect{X: x, Y: y, W: 16 * cell, H: 4 * cell}
+			dashedFrame(m, fr, 0xFFD040, 0, 0)
+		}
 		u.mark("mp_charset", grid)
 		if u.hover(grid) {
 			c := base + ((a.in.MY-y)/cell)*16 + (a.in.MX-x)/cell
@@ -175,7 +189,7 @@ func (a *App) mapLeft(x, y, w int) int {
 				u.Tip("mp_cs", grid, fmt.Sprintf("$%s (%d) · %s", mapHex(p, c), c, fmt.Sprintf(T("used %d×"), a.mapUses(uint16(c)))))
 				if a.in.Pressed[0] {
 					e.ch = uint16(c)
-					if e.tool != mapFill && e.tool != mapRect {
+					if e.tool != mapFill && e.tool != mapRect && !(e.tool == mapColor && a.in.Mods.Shift) {
 						e.tool = mapDraw
 					}
 					e.pasting = false
@@ -183,6 +197,9 @@ func (a *App) mapLeft(x, y, w int) int {
 			}
 		}
 		y += grid.H + 6
+		if base == 0 {
+			y = a.panelText(x, y, w, "The marked first 64 characters (@ to ?) are the font of the game: HUD, dialogs and titles. The graphics start behind them.", true)
+		}
 		y = a.panelText(x, y, w, "Q / W: previous / next character · Alt+click on the map takes a character", true)
 		y += 4
 	}
@@ -224,7 +241,6 @@ func (a *App) mapRight(x, y, w int) int {
 	u := &a.ui
 	m := a.img
 	th := a.th
-	pal := a.pal.Colors
 	p := e.p
 	var open bool
 	if y, open = a.edSection("mp.Rooms", "Rooms", y, 0); open {
@@ -252,114 +268,14 @@ func (a *App) mapRight(x, y, w int) int {
 		y = a.mapAutoSection(x, y, w)
 	}
 	if y, open = a.edSection("mp.Blocks", "Blocks", y, 0); open {
-		m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 90, H: 22}, "Size", th.Text)
-		tw := u.Spinner("mp_tw", gfx.Rect{X: x + 92, Y: y, W: (w - 100) / 2, H: 22}, p.TileW, 1, charmap.MaxTileDim, 1, "")
-		th2 := u.Spinner("mp_th", gfx.Rect{X: x + 96 + (w-100)/2, Y: y, W: (w - 100) / 2, H: 22}, p.TileH, 1, charmap.MaxTileDim, 1, "")
-		if tw != p.TileW || th2 != p.TileH {
-			e.push()
-			e.p.SetTileSize(tw, th2)
-		}
-		y += 28
-		bwPx, bhPx := p.TileW*8, p.TileH*8
-		s := 1
-		if bwPx <= 32 && bhPx <= 32 {
-			s = 2
-		}
-		cw, chh := bwPx*s+6, bhPx*s+6
-		cols := max(1, w/cw)
-		for k, t := range p.Tiles {
-			cx, cy := x+(k%cols)*cw, y+(k/cols)*chh
-			r := gfx.Rect{X: cx, Y: cy, W: cw - 2, H: chh - 2}
-			m.Fill(r, pal[p.BG&15])
-			for ty := 0; ty < p.TileH; ty++ {
-				for tx := 0; tx < p.TileW; tx++ {
-					a.mapGlyph(cx+2+tx*8*s, cy+2+ty*8*s, s, t[ty*p.TileW+tx])
-				}
-			}
-			if k == e.block {
-				m.Frame(r, 0xFFFFFF)
-				m.Frame(r.Inset(1), th.Accent)
-			}
-			if c, _ := u.press("mp_blk"+itoa(k), r, 0); c {
-				e.block = k
-				e.tool = mapBlock
-				e.pasting = false
-			}
-			u.Tip("mp_blk"+itoa(k), r, fmt.Sprintf(T("Block %d"), k))
-		}
-		if len(p.Tiles) > 0 {
-			y += ((len(p.Tiles)+cols-1)/cols)*chh + 4
-		} else {
-			y = a.panelText(x, y, w, "No blocks yet. Make one with “New block” or from a selection on the map (Ctrl+B).", true)
-		}
-		bw := (w - 4) / 2
-		if u.Button("mp_bnew", gfx.Rect{X: x, Y: y, W: bw, H: 22}, "New block") {
-			e.push()
-			t := make([]uint16, p.TileW*p.TileH)
-			for i := range t {
-				t[i] = p.Empty
-			}
-			e.block = e.p.AddTile(t)
-		}
-		if u.ButtonEx("mp_bsel", gfx.Rect{X: x + bw + 4, Y: y, W: bw, H: 22}, "From selection", false, e.sel) && e.sel {
-			if n := e.selToBlocks(); n > 0 {
-				a.setStatus(fmt.Sprintf(T("%d new blocks"), n))
-			}
-		}
-		y += 26
-		has := len(p.Tiles) > 0
-		if u.ButtonEx("mp_bdup", gfx.Rect{X: x, Y: y, W: bw, H: 22}, "Duplicate", false, has) && has {
-			e.push()
-			e.block = e.p.AddTile(append([]uint16(nil), e.p.Tiles[e.block]...))
-		}
-		if u.ButtonEx("mp_bdel", gfx.Rect{X: x + bw + 4, Y: y, W: bw, H: 22}, "Delete", false, has) && has {
-			e.push()
-			e.p.DeleteTile(e.block)
-			e.block = clampI(e.block, 0, max(0, len(e.p.Tiles)-1))
-		}
-		y += 28
-		y = u.mapCheck(a, "mp_snap", x, y, w, "Blocks on the block raster", &e.snap)
-		y += 4
+		y = a.mapBlocksSection(x, y, w)
 	}
-	if len(p.Tiles) > 0 && e.block < len(p.Tiles) {
-		if y, open = a.edSection("mp.BlockEd", fmt.Sprintf(T("Block %d"), e.block), y, 0); open {
-			t := p.Tiles[e.block]
-			s := clampI(w/(p.TileW*8), 1, 6)
-			s = min(s, max(1, 240/(p.TileH*8)))
-			r := gfx.Rect{X: x, Y: y, W: p.TileW * 8 * s, H: p.TileH * 8 * s}
-			m.Fill(r, pal[p.BG&15])
-			for ty := 0; ty < p.TileH; ty++ {
-				for tx := 0; tx < p.TileW; tx++ {
-					a.mapGlyph(x+tx*8*s, y+ty*8*s, s, t[ty*p.TileW+tx])
-				}
-			}
-			m.Frame(r.Inset(-1), th.Border)
-			if u.hover(r) {
-				cx, cy := (a.in.MX-x)/(8*s), (a.in.MY-y)/(8*s)
-				m.Frame(gfx.Rect{X: x + cx*8*s, Y: y + cy*8*s, W: 8 * s, H: 8 * s}, 0xFFFFFF)
-				i := cy*p.TileW + cx
-				if i >= 0 && i < len(t) {
-					switch {
-					case a.in.Down[0] && a.in.Mods.Alt:
-						e.setChar(int(t[i]))
-					case a.in.Pressed[0] || (a.in.Down[0] && t[i] != e.ch):
-						if a.in.Pressed[0] {
-							e.push()
-						}
-						t[i] = e.ch
-					case a.in.Pressed[1] || (a.in.Down[1] && t[i] != p.Empty):
-						if a.in.Pressed[1] {
-							e.push()
-						}
-						t[i] = p.Empty
-					}
-				}
-			}
-			y += r.H + 6
-			y = a.panelText(x, y, w, "Click puts the character into the block, right click empties a cell, Alt+click takes it.", true)
-			y += 4
+	if e.block < len(e.p.Tiles) {
+		if y, open = a.edSection("mp.BlockEd", e.tileLabel(e.block), y, 0); open {
+			y = a.mapBlockEditor(x, y, w)
 		}
 	}
+	p = e.p
 	if y, open = a.edSection("mp.Map", "Empty character", y, 0); open {
 		m.TextL(font.UI, gfx.Rect{X: x, Y: y, W: 160, H: 22}, "Empty character", th.Text)
 		ec := u.Spinner("mp_empty", gfx.Rect{X: x + 162, Y: y, W: w - 162, H: 22}, int(p.Empty), 0, p.N()-1, 1, "")
@@ -461,18 +377,19 @@ func (a *App) roomPixels(gp *game.Project, mp *charmap.Project, n int) []byte {
 	for y := 0; y < fh; y++ {
 		for x := 0; x < fw; x++ {
 			mx, my := sx*fw+x, sy*fh+y
-			c := mp.Empty
+			c, k := mp.Empty, mp.ColorOf(mp.Empty, charmap.NoColor)
 			if mx < mp.W && my < mp.H {
-				c = mp.At(mx, my)
+				c, k = mp.At(mx, my), mp.ColorAt(mx, my)
 			}
 			if int(c) < mp.N() {
-				cell(fox+x, foy+y, mp.Chars[c], mp.Colors[c], mp.Multi)
+				cell(fox+x, foy+y, mp.Chars[c], k, mp.Multi)
 			}
 		}
 	}
 	hox, hoy := game.HUDOrigin(gp.HUD.Pos)
 	hw, hh := game.HUDSize(gp.HUD.Pos)
 	side := gp.HUD.Pos >= game.HUDRight
+	sys := a.gameSysCharset()
 	for y := 0; y < hh; y++ {
 		for x := 0; x < hw; x++ {
 			i := y*hw + x
@@ -486,7 +403,7 @@ func (a *App) roomPixels(gp *game.Project, mp *charmap.Project, n int) []byte {
 					g = mp.Chars[ch]
 				}
 			} else {
-				copy(g[:], gameSysCharset()[int(ch)*8:])
+				copy(g[:], sys[int(ch)*8:])
 			}
 			k := gp.HUD.Colors[i]
 			if mp.Multi && !side {
@@ -538,6 +455,7 @@ func (a *App) mapOpenPath(path string) {
 	}
 	e := a.mp
 	note := game.FitMap(p, e.mc, e.p.MC1, e.p.MC2, e.roomW, e.roomH)
+	game.ReserveFont(p)
 	e.push()
 	e.p, e.path, e.sel, e.sx, e.sy, e.block = p, path, false, 0, 0, 0
 	e.setChar(int(e.ch))
@@ -592,6 +510,19 @@ func (a *App) mapLoadCharset() {
 	}
 }
 
+// mapLoadFont takes only the letters (characters 0..63) of a character set.
+func (a *App) mapLoadFont() {
+	p, ok := a.host.OpenFile("Import a font", []Filter{
+		{Name: "Character sets (*.c64font, *.ctm, *.64c, *.bin, *.chr)", Pattern: "*.c64font;*.ctm;*.64c;*.bin;*.chr"},
+		{Name: "All files", Pattern: "*"},
+	}, a.mapDir())
+	if ok {
+		a.mapFontOnly = true
+		a.mapLoadCharsetPath(p)
+		a.mapFontOnly = false
+	}
+}
+
 func (a *App) mapLoadCharsetPath(path string) {
 	data, err := a.host.ReadFile(path)
 	if err != nil {
@@ -631,6 +562,14 @@ func (a *App) mapLoadCharsetPath(path string) {
 		chars = data
 	}
 	e.push()
+	if a.mapFontOnly {
+		n := min(len(chars)/8, charmap.FontChars)
+		for c := 0; c < n; c++ {
+			copy(e.p.Chars[c][:], chars[c*8:c*8+8])
+		}
+		a.setStatus(fmt.Sprintf(T("%s: %d characters loaded"), filepath.Base(path), n))
+		return
+	}
 	n := min(len(chars)/8, charmap.MaxChars)
 	e.p.SetCount(max(e.p.N(), n))
 	for c := 0; c < n; c++ {
@@ -641,6 +580,7 @@ func (a *App) mapLoadCharsetPath(path string) {
 			e.p.Colors[i] = c & 15
 		}
 	}
+	game.ReserveFont(e.p) // graphics of the map among the letters move behind them
 	a.setStatus(fmt.Sprintf(T("%s: %d characters loaded"), filepath.Base(path), n))
 }
 

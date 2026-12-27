@@ -36,23 +36,41 @@ func (a *App) modeButtons(id string, x, y, w int, multi bool) bool {
 	return multi
 }
 
+// dialogFrame: the height of the title bar and the margins around the content of a dialog.
+const dialogFrame = 54
+
+// panelTextH: the height panelText needs for a text.
+func panelTextH(w int, s string) int { return len(wrapText(font.UI, T(s), w))*(font.UI.Height+2) + 2 }
+
+var welcomeTexts = []string{
+	"C64 TopDown GM makes complete top view games for the Commodore 64: a map, an action layer, sprites, enemies, story, HUD, sounds and music become a C64 program.",
+	"First choose the graphics mode of the game. It stays fixed for this game (sprites can be hires or multicolour in both modes):",
+	"New here? The tutorial builds a small game with 6 rooms step by step and shows every function – in the mode chosen above. You can stop it at any time and continue later (menu Help).",
+}
+
 // welcomeDialog: shown at the first start – tutorial, help or an empty game, in hires or multicolour.
 type welcomeDialog struct{ multi bool }
 
-func (d *welcomeDialog) Title() string          { return "Welcome to " + AppName }
-func (d *welcomeDialog) Size(a *App) (int, int) { return 640, 304 }
+func (d *welcomeDialog) Title() string { return "Welcome to " + AppName }
+func (d *welcomeDialog) Size(a *App) (int, int) {
+	h := 4 + 8 + 6 + 44 + 14 + 50 + font.UI.Height + 8
+	for _, t := range welcomeTexts {
+		h += panelTextH(640-32, t)
+	}
+	return 640, h + dialogFrame
+}
 func (d *welcomeDialog) Draw(a *App, r gfx.Rect) {
 	m := a.img
 	th := a.th
 	u := &a.ui
 	y := r.Y + 4
-	y = a.panelText(r.X, y, r.W, "C64 TopDown GM makes complete top view games for the Commodore 64: a map, an action layer, sprites, enemies, story, HUD, sounds and music become a C64 program.", false)
+	y = a.panelText(r.X, y, r.W, welcomeTexts[0], false)
 	y += 8
-	y = a.panelText(r.X, y, r.W, "First choose the graphics mode of the game. It stays fixed for this game (sprites can be hires or multicolour in both modes):", false)
+	y = a.panelText(r.X, y, r.W, welcomeTexts[1], false)
 	y += 6
 	d.multi = a.modeButtons("wel_m", r.X, y, r.W, d.multi)
 	y += 44
-	y = a.panelText(r.X, y, r.W, "New here? The tutorial builds a small game with 6 rooms step by step and shows every function – in the mode chosen above. You can stop it at any time and continue later (menu Help).", false)
+	y = a.panelText(r.X, y, r.W, welcomeTexts[2], false)
 	y += 14
 	bw := (r.W - 16) / 3
 	if u.ButtonEx("wel_tut", gfx.Rect{X: r.X, Y: y, W: bw, H: 34}, "Start the tutorial", true, true) {

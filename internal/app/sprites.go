@@ -72,6 +72,7 @@ type sprEditor struct {
 	groupView   bool
 	pickSlot    int
 	groupBefore *c64.SpriteBank
+	test        sprTest
 }
 
 func (a *App) openSprites() {

@@ -63,6 +63,9 @@ func (a *App) edTitle(title string, k int) string {
 		case linkChars:
 			return T(title) + " – " + T("characters of the map")
 		case linkHUD:
+			if a.ge.petDialog {
+				return T(title) + " – " + T("frame of the dialogs")
+			}
 			return T(title) + " – " + T("HUD of the game")
 		case linkMap:
 			return T(title) + " – " + T("map of the game")
@@ -247,26 +250,7 @@ func (a *App) gameEditHUD() {
 		a.host.Info(AppName, T("The HUD on the left or right uses the characters of the map, not the C64 letters.\n\nPaint it in the game editor (view \"Screen with HUD\"), or change its characters in the character editor."))
 		return
 	}
-	a.openPetscii()
-	s := c64.NewPetscii(e.p.BG, e.p.Border)
-	hw, hh := game.HUDSize(e.p.HUD.Pos)
-	ox, oy := game.HUDOrigin(e.p.HUD.Pos)
-	for y := 0; y < hh; y++ {
-		for x := 0; x < hw; x++ {
-			i := y*hw + x
-			if i < len(e.p.HUD.Chars) {
-				s.Chars[(oy+y)*40+ox+x] = e.p.HUD.Chars[i]
-				s.Colors[(oy+y)*40+ox+x] = e.p.HUD.Colors[i] & 15
-			}
-		}
-	}
-	p := a.pet
-	p.scr = *s
-	p.undo, p.redo = nil, nil
-	p.path, p.dirty = "", false
-	p.sel, p.moving, p.cursor = false, false, -1
-	e.linkPet = true
-	a.setStatus(fmt.Sprintf(T("PETSCII editor: the HUD is in rows %d–%d – close it to take the changes into the game"), oy+1, oy+hh))
+	a.openPetArea(false)
 }
 
 // --- giving the data back ----------------------------------------------------------------------
@@ -321,37 +305,7 @@ func (a *App) gameLinkBack(k int) bool {
 		e.p.Map = mp
 		return true
 	case linkHUD:
-		h := &e.p.HUD
-		hw, hh := game.HUDSize(h.Pos)
-		ox, oy := game.HUDOrigin(h.Pos)
-		if h.Pos >= game.HUDRight || len(h.Chars) < hw*hh || len(h.Colors) < hw*hh {
-			return false
-		}
-		s := &a.pet.scr
-		same := true
-		for y := 0; y < hh && same; y++ {
-			for x := 0; x < hw; x++ {
-				i, j := y*hw+x, (oy+y)*40+ox+x
-				if h.Chars[i] != s.Chars[j] || h.Colors[i]&15 != s.Colors[j]&15 {
-					same = false
-					break
-				}
-			}
-		}
-		if same {
-			return false
-		}
-		e.push()
-		nc := make([]byte, hw*hh)
-		ncol := make([]byte, hw*hh)
-		for y := 0; y < hh; y++ {
-			for x := 0; x < hw; x++ {
-				nc[y*hw+x] = s.Chars[(oy+y)*40+ox+x]
-				ncol[y*hw+x] = s.Colors[(oy+y)*40+ox+x] & 15
-			}
-		}
-		h.Chars, h.Colors = nc, ncol
-		return true
+		return a.petBack()
 	case linkMap:
 		return a.gameSetMap(a.mp.p)
 	}
@@ -395,7 +349,7 @@ func (a *App) gameEditMap() {
 	a.menuOpen = -1
 	fw, fh := game.FieldSize(e.p.HUD.Pos)
 	if a.mp == nil {
-		a.mp = &mapEditor{zoom: 2, snap: true, blockGrid: true, roomGrid: true, showActs: true, autoBase: -1, version: 9, preview: -1}
+		a.mp = &mapEditor{zoom: 2, snap: true, blockGrid: true, roomGrid: true, showActs: true, autoBase: -1, penCol: -1, version: 9, preview: -1}
 	}
 	m := a.mp
 	m.p = e.p.Map.Clone()
@@ -406,6 +360,9 @@ func (a *App) gameEditMap() {
 	m.undo, m.redo = nil, nil
 	m.sel, m.pasting, m.stroke, m.dragging = false, false, false, false
 	m.block = clampI(m.block, 0, max(0, len(m.p.Tiles)-1))
+	if m.ch == 0 { // (at the first time: the first graphic)
+		m.ch = charmap.FontChars
+	}
 	m.setChar(int(m.ch))
 	m.sx, m.sy = e.sx, e.sy
 	m.open, m.dirty = true, false

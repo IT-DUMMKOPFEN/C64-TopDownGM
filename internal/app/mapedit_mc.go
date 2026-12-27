@@ -172,6 +172,9 @@ func (a *App) mapCharSection(x, y, w int) int {
 		p.Chars[c] = [8]byte{}
 	}
 	y += 28
+	if c < charmap.FontChars {
+		y = a.panelText(x, y, w, "A letter of the game font (HUD, dialogs, titles).", true) + 2
+	}
 	// colour
 	setCol := func(v byte) {
 		if p.Colors[c] != v {

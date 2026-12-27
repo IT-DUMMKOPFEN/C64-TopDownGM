@@ -8,7 +8,15 @@ func (p *Project) FramePixel(c, f uint16, x, y int) byte {
 	if int(c) >= len(p.Chars) || int(f) >= len(p.Chars) {
 		return p.BG & 15
 	}
-	b, col := p.Chars[f][y], p.Colors[c]&15
+	return p.PixelIn(f, p.Colors[c]&15, x, y)
+}
+
+// PixelIn: the colour of pixel (x, y) of character f shown in the colour col.
+func (p *Project) PixelIn(f uint16, col byte, x, y int) byte {
+	if int(f) >= len(p.Chars) {
+		return p.BG & 15
+	}
+	b := p.Chars[f][y]
 	if p.Multi && col >= 8 {
 		switch (b >> (6 - uint(x&6))) & 3 {
 		case 0:

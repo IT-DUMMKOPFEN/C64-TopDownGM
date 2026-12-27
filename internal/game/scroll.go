@@ -659,8 +659,14 @@ ssnext  dec zt3
 ssdoor  ldy #3
         lda story
         cmp (q2),y
+        bcc +
+        iny                     ; closed again from the other story point on?
+        lda (q2),y
+        beq ssopen
+        cmp story
+        beq +
         bcs ssopen
-        lda #1
++       lda #1
         jsr ssor
         jmp ssnext
 ssopen  lda #DCHR

@@ -162,8 +162,42 @@ func (p *Project) Check() []Problem {
 		}
 	}
 	for n, d := range doors {
-		if stories[n] == nil {
+		if n > 0 && stories[n] == nil {
 			add(true, d.X, d.Y, "A door opens at story point %d, which does not exist.", n)
+		}
+	}
+	for i := range p.Actions {
+		if a := &p.Actions[i]; a.Kind == ActDoor && a.Until > 0 {
+			if stories[a.Until] == nil {
+				add(true, a.X, a.Y, "A door closes at story point %d, which does not exist.", a.Until)
+				break
+			}
+			if a.Until <= a.N {
+				add(false, a.X, a.Y, "The door at %d,%d closes at story point %d, before it opens (%d).", a.X, a.Y, a.Until, a.N)
+				break
+			}
+		}
+	}
+	// blocks with several pictures
+	inRoom := map[int]int{}
+	for _, b := range p.Map.PlacedTiles() {
+		sx, sy := p.SectionOf(b.X, b.Y)
+		if ex, ey := p.SectionOf(b.X+p.Map.TileW-1, b.Y+p.Map.TileH-1); ex != sx || ey != sy {
+			name := p.Map.TileName(b.Tile)
+			if name == "" {
+				name = fmt.Sprint(b.Tile)
+			}
+			add(false, b.X, b.Y, "The block %q at %d,%d lies across the edge of a room: it does not move in the game.", name, b.X, b.Y)
+			continue
+		}
+		inRoom[sy*nsx+sx]++
+	}
+	if n := len(inRoom); n > 0 && p.Scrolls() {
+		add(false, -1, -1, "With soft scrolling blocks with several pictures stand still; doors on them still open and close.")
+	}
+	for r := 0; r < nsx*nsy; r++ {
+		if n := inRoom[r]; n > MaxRoomBlocks {
+			add(false, r%nsx*fw+fw/2, r/nsx*fh+fh/2, "Room %d,%d has %d blocks that change their picture; at most %d move.", r%nsx, r/nsx, n, MaxRoomBlocks)
 		}
 	}
 	for c, l := range locks {

@@ -92,7 +92,7 @@ func ReadCTM(data []byte) (*Project, *Report, error) {
 
 	p.Empty = p.commonChar()
 	if rep.Conflicts > 0 {
-		rep.note("%d characters were used with different colours; each keeps its first colour", rep.Conflicts)
+		rep.note("%d characters are used with different colours; their cells keep them", rep.Conflicts)
 	}
 	return p, rep, nil
 }
@@ -128,13 +128,15 @@ func build(rep *Report, chars []byte, nChars int, charCol []byte, tw, th int, ti
 	}
 	// colours from blocks: the first use of a character decides
 	colored := make([]bool, p.N())
-	setCol := func(c uint16, col byte) {
+	setCol := func(c uint16, col byte) byte { // the own colour of the cell when it differs
 		if !colored[c] {
 			colored[c] = true
 			p.Colors[c] = col & 15
 		} else if p.Colors[c] != col&15 {
 			rep.Conflicts++
+			return col & 15
 		}
+		return NoColor
 	}
 	if tiles == nil {
 		p.W, p.H = mw, mh
@@ -150,20 +152,21 @@ func build(rep *Report, chars []byte, nChars int, charCol []byte, tw, th int, ti
 		rep.note("blocks of %d×%d: only the top left %d×%d characters are used", tw, th, p.TileW, p.TileH)
 	}
 	for k, t := range tiles {
-		b := make([]uint16, p.TileW*p.TileH)
+		b, own := make([]uint16, p.TileW*p.TileH), blankColors(p.TileW*p.TileH)
 		for y := 0; y < p.TileH; y++ {
 			for x := 0; x < p.TileW; x++ {
 				c := clampChar(t[y*tw+x])
 				b[y*p.TileW+x] = c
 				switch {
 				case cellCol != nil:
-					setCol(c, cellCol[k][y*tw+x])
+					own[y*p.TileW+x] = setCol(c, cellCol[k][y*tw+x])
 				case tileCol != nil:
-					setCol(c, tileCol[k])
+					own[y*p.TileW+x] = setCol(c, tileCol[k])
 				}
 			}
 		}
 		p.Tiles = append(p.Tiles, b)
+		p.TileInfos = append(p.TileInfos, TileInfo{Colors: own})
 	}
 	p.W, p.H = min(mw*p.TileW, MaxMapDim), min(mh*p.TileH, MaxMapDim)
 	p.Map = make([]uint16, p.W*p.H)

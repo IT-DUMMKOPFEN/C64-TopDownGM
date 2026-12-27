@@ -5,8 +5,26 @@ A top view game maker for the Commodore 64 (test version)
 for Windows 11, macOS (Apple silicon) and Linux.
 
 
-After version 0.7
------------------
+Version 0.8
+-----------
+
+Taken over from C64 JumpRun Maker:
+
+- Map editor: every cell can have its own colour; colour brush (C). Blocks
+  with names, up to 8 pictures with their own times, and doors.
+- The first 64 characters (@ to ?) are the font of the game and can be
+  edited; graphics of older games move behind them.
+- Doors: open from a story point on or from the start, closed again from a
+  later one.
+- Dialogs: place, size, ready-made frames, colours, or a painted frame.
+- PETSCII editor: only the HUD or the dialog box can be painted; the area is
+  marked and the room shows around it.
+- Sprite editor: figures of several sprites in motion.
+- With soft scrolling the dialog box stays in the middle and blocks stand
+  still (doors on them work).
+- The welcome window no longer cuts off its text.
+- Fixed: the last line above and below the HUD border showed the wrong
+  characters.
 
 - Fixed: the exported ACME source could not be assembled with
   "acme --cpu 6510" (two names were also names of illegal opcodes).

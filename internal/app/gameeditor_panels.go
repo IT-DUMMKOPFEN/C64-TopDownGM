@@ -74,7 +74,12 @@ func (a *App) gameLeft(x, y, w int) int {
 		case game.ActStory:
 			num("Story point", &target.N, 1, 100, "Works only after the story point before it")
 		case game.ActDoor:
-			num("Open from story", &target.N, 1, 100, "A wall until this story point is reached")
+			y = a.doorPanel(x, y, w, target, func() {
+				if target != &e.tpl && !changed {
+					e.push()
+				}
+				changed = true
+			})
 		case game.ActEnemy:
 			en := target.Enemy + 1
 			num("Enemy type", &en, 1, 5, "Which of the 5 enemy types (sprites, speed, hits)")
@@ -140,7 +145,10 @@ func (a *App) gameLeft(x, y, w int) int {
 			num("Number", &target.N, 1, game.MaxSwitch, "Opens all gates with this number")
 			y = a.panelText(x, y, w, "Walking onto it opens all gates with its number – also in other rooms.", true)
 		case game.ActGate:
+			old := target.N
 			num("Switch", &target.N, 1, game.MaxSwitch, "The switch that opens it")
+			a.doorSame(target, func(ac *game.Action) { ac.N = target.N }, target.N != old)
+			y = a.doorBlockText(x, y, w, target)
 			y = a.panelText(x, y, w, "A wall until its switch is touched; then the door character.", true)
 		case game.ActCheck:
 			y = a.panelText(x, y, w, "After losing a life the player starts at the last save point he walked over.", true)
@@ -438,7 +446,7 @@ func (a *App) gameRight(x, y, w int) int {
 			e.gen++
 		}
 		y += 30
-		y = a.panelText(x, y, w, "The dialog of this story point. Long texts are split into pages of 5 lines (fire shows the next one); “//” starts a new page.", true)
+		y = a.panelText(x, y, w, "The dialog of this story point. Long texts are split into pages (fire shows the next one); “//” starts a new page.", true)
 		used := 0
 		for _, s := range p.Story {
 			if strings.TrimSpace(s) != "" {
@@ -446,6 +454,10 @@ func (a *App) gameRight(x, y, w int) int {
 			}
 		}
 		y = a.panelText(x, y, w, fmt.Sprintf(T("%d story points have a dialog"), used), true)
+	}
+	if y, open = a.edSection("ge.Dialog", "Dialogs: place and frame", y, 0); open {
+		y = a.dialogPanel(x, y, w)
+		p = e.p
 	}
 	if y, open = a.edSection("ge.Pick", "Pickups and doors", y, 0); open {
 		y = a.panelText(x, y, w, "After collecting (or opening) the cell shows this character in this colour:", true)

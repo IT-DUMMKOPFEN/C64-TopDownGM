@@ -94,6 +94,7 @@ type Action struct {
 	Enemy  int `json:"enemy,omitempty"`  // enemy type 0..4
 	AI     int `json:"ai,omitempty"`
 	Speed  int `json:"speed,omitempty"` // enemy: own speed in 1/4 pixels per frame (0: the speed of its type)
+	Until  int `json:"until,omitempty"` // door: closed again from this story point on (0: never)
 }
 
 // MaxEnemySpeed: the fastest own speed of an enemy (in 1/4 pixels per frame: 4 pixels).
@@ -213,6 +214,7 @@ type Project struct {
 	EShot   Shot         `json:"enemyShot"`
 	Story   []string     `json:"story"` // dialog of story point 1..100 (index 0 = 1)
 	HUD     HUD          `json:"hud"`
+	Dialog  DialogBox    `json:"dialog"` // the box of the dialogs
 	// pickups and doors: the character (and colour) that replaces them
 	EnergyChar   byte `json:"energyChar"`
 	EnergyColor  byte `json:"energyColor"`
@@ -244,6 +246,9 @@ type Project struct {
 
 const formatName = "c64dpainter-game"
 
+// fileVersion: 2 has the letters of the game in the characters 0..63.
+const fileVersion = 2
+
 // New: an empty game with a small map.
 // NewMode makes an empty game in hires or multicolour (fixed for the game).
 func NewMode(multi bool) *Project {
@@ -264,7 +269,7 @@ func NewGame(multi bool, hudPos, roomsX, roomsY int) *Project {
 }
 
 func New() *Project {
-	p := &Project{Format: formatName, Version: 1, Map: charmap.New(80, 40, 1, 1), SprMC1: 11, SprMC2: 12,
+	p := &Project{Format: formatName, Version: fileVersion, Map: charmap.New(80, 40, 1, 1), SprMC1: 11, SprMC2: 12,
 		Lives: 3, Energy: 64, EnergyAmount: 16, Border: 0, BG: 0, Title: "MY C64 GAME",
 		EnergyChar: 32, LifeChar: 32, DoorChar: 32}
 	p.Map.Empty = 32
@@ -290,6 +295,8 @@ func New() *Project {
 		p.Sounds[i] = defaultSound[i]
 	}
 	p.SetHUDPos(HUDBottom)
+	p.reserveFont()
+	p.fixDialog()
 	return p
 }
 
@@ -349,6 +356,7 @@ func (p *Project) SetHUDPos(pos int) {
 		p.HUD.Colors[i] = 1
 	}
 	p.fixEdges()
+	p.fixDialog()
 }
 
 // FitMap makes an imported map fit a game: the graphics mode of the game (a hires map in a
@@ -457,7 +465,12 @@ func Load(data []byte) (*Project, error) {
 		p.HUD.Pos = -1
 		p.SetHUDPos(pos)
 	}
+	if p.Version < 2 {
+		p.reserveFont()
+	}
+	p.Version = fileVersion
 	p.fixEdges()
+	p.fixDialog()
 	return p, nil
 }
 

@@ -30,6 +30,7 @@ func (a *App) petFrame() {
 	fr := gfx.Rect{X: area.X + (area.W-fw)/2, Y: area.Y + (area.H-fh)/2, W: fw, H: fh}
 	e.canvas = gfx.Rect{X: fr.X + bx*z, Y: fr.Y + by*z, W: 320 * z, H: 200 * z}
 	a.petCanvasInput()
+	e.keepArea()
 	a.petDrawCanvas(fr)
 	a.edPanel("pet.left", L.left, true, a.petLeft)
 	a.edPanel("pet.right", L.right, false, a.petRight)
@@ -188,6 +189,9 @@ func (a *App) petLeft(x, y, w int) int {
 			}
 			y += 6
 		}
+	}
+	if a.petLimited() { // (the game has the upper case set and its own background)
+		return y
 	}
 	if y, open = a.edSection("pet.Set", "Character set", y, 0); open {
 		bw := (w - 4) / 2

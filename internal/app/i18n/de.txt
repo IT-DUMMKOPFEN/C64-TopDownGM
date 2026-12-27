@@ -1051,3 +1051,98 @@
 3319	Alle Zeichen in einer Farbe (schneller)
 3320	Das Farb-RAM muss nicht mit der Karte mitwandern: mehr Zeit für Gegner und Musik
 3321	Raum %d,%d hat %d Gegner; mit Softscrolling können mehr als 3 das Spiel bremsen.
+3322	Story-Punkt %d
+3323	2 × 2
+3324	Farbpinsel
+3325	Nur die Farbe der Felder ändern; rechte Taste: zurück zur Farbe des Zeichens; Umschalt+Klick: ganze Fläche (C)
+3326	Farbe des Zeichens
+3327	Die Felder zeigen die Farbe, die ihr Zeichen im Zeichensatz hat
+3328	Farbpinsel (C)
+3329	Auswahl färben
+3330	Alle Werkzeuge malen mit dieser Farbe. Der Farbpinsel ändert nur die Farbe der Felder auf der Karte: rechte Taste zurück zur Farbe des Zeichens, Umschalt+Klick die ganze Fläche.
+3331	Farbe auf der Karte
+3332	1: steht still · 2–8: der Block wechselt im Spiel sein Bild (Dampf, Wasser, eine Tür …)
+3333	Bild %d
+3334	zu
+3335	auf
+3336	Dauer
+3337	%d · %.2f s
+3338	Wie lange dieses Bild zu sehen ist, in Bildern des C64 (50 = eine Sekunde). Jedes Bild hat seine eigene Dauer.
+3339	Dieser Block ist eine Tür
+3340	Bild 1 ist die geschlossene Tür (eine Wand), das letzte Bild die offene; Bilder dazwischen sind ihre Bewegung. Von allein geht sie in diesen Zeiten auf und zu. Liegt im Spiel-Editor eine Tür (Story), ein Schalttor oder eine verschlossene Tür darauf, öffnet und schließt das Spiel sie.
+3341	Klick setzt das Zeichen in den Block, Rechtsklick leert ein Feld, Alt+Klick übernimmt es. Mit dem Farbpinsel ändert sich nur die Farbe.
+3342	 (von Anfang an offen)
+3343	 · zu ab Story-Punkt %d
+3344	Öffnet
+3345	Schließt wieder
+3346	von Anfang an
+3347	nie
+3348	Bis zu diesem Story-Punkt ist die Tür eine Wand; 0: sie ist von Anfang an offen.
+3349	Ab diesem Story-Punkt ist die Tür wieder zu; 0: sie bleibt offen.
+3350	Bewegt den Tür-Block hier: %s
+3351	Ohne Tür-Block sind diese Felder Wände und zeigen offen das Tür-Zeichen. Für eine Tür mit eigenen Bildern im Karten-Editor (F9) einen Block mit 2 oder mehr Bildern machen, „Dieser Block ist eine Tür“ ankreuzen und hierhin setzen.
+3352	Eine Tür, die erst zu ist und durch die Story aufgeht: „Öffnet“ ab einem Punkt. Eine Tür, die hinter dem Spieler zufällt: von Anfang an offen, „Schließt wieder“ ab einem Punkt.
+3353	Raum %d,%d hat %d Blöcke, die ihr Bild wechseln; höchstens %d bewegen sich.
+3354	Der Block %q bei %d,%d liegt über einer Raumgrenze: Er bewegt sich im Spiel nicht.
+3355	Die Tür bei %d,%d schließt bei Story-Punkt %d, bevor sie öffnet (%d).
+3356	Tür zu
+3357	Tür auf
+3358	Q / W: voriges / nächstes Zeichen · Alt+Klick auf der Karte übernimmt ein Zeichen
+3359	Der Dialog dieses Story-Punkts. Lange Texte werden auf Seiten verteilt (Feuer zeigt die nächste); „//“ beginnt eine neue Seite.
+3360	Dialoge: Position und Rahmen
+3361	PETSCII-Editor: Male den Rahmen der Dialoge in den markierten Kasten – zurückgehen übernimmt ihn ins Spiel
+3362	Nur der markierte Bereich lässt sich bemalen
+3363	Rahmen der Dialoge
+3364	Dialog-Kasten
+3365	SO SIEHT EIN DIALOG IM SPIEL AUS.
+3366	Groß auf dem Bildschirm zeigen (F3)
+3367	Position:
+3368	In der Mitte
+3369	Oben, mittig
+3370	Unten, mittig
+3371	Oben links
+3372	Oben rechts
+3373	Unten links
+3374	Unten rechts
+3375	Frei wählbar
+3376	Spalte
+3377	Zeile
+3378	Breite
+3379	Höhe
+3380	Platz für %d Zeilen zu %d Zeichen; längere Texte bekommen weitere Seiten (Feuer).
+3381	Text ab links
+3382	Text mittig
+3383	Rahmen:
+3384	Dünne Linie
+3385	Runde Ecken
+3386	Dicke Linie
+3387	Muster
+3388	Sterne
+3389	Ohne Rahmen
+3390	Rahmen im PETSCII-Editor malen …
+3391	Jedes Feld des Kastens mit beliebigem C64-Zeichen und Farbe. Der Text nimmt die Farbe der Felder, in denen er steht; inverse Leerzeichen innen ergeben einen gefüllten Kasten.
+3392	Farbe des Rahmens:
+3393	Farbe des Textes:
+3394	Die markierten ersten 64 Zeichen (@ bis ?) sind die Schrift des Spiels: HUD, Dialoge und Titel. Die Grafik beginnt dahinter.
+3395	Schrift importieren (nur die ersten 64 Zeichen) …
+3396	C64-Schrift wiederherstellen
+3397	Schrift importieren
+3398	Ein Buchstabe der Spiel-Schrift (HUD, Dialoge, Titel).
+3399	Große Figuren animiert testen
+3400	Sprites aus der Liste
+3401	Gegner-Typ %d
+3402	Das erste Sprite des ersten Bildes
+3403	Reihenfolge der Sprites in der Liste:
+3404	Bild für Bild
+3405	Teil für Teil
+3406	Alle Sprites von Bild 1, dann alle von Bild 2 …
+3407	Alle Bilder des ersten Sprites, dann alle des zweiten …
+3408	Wie lange jedes Bild zu sehen ist (50 = eine Sekunde)
+3409	Bild %d von %d: Sprites %s
+3410	Groß in der Mitte zeigen
+3411	Dieses Bild als Gruppe bearbeiten
+3412	Seine Sprites werden zur Sprite-Gruppe in der Mitte: über alle hinweg zeichnen
+3413	Beim Softscrolling liegt der Kasten immer in der Mitte, 37 × 7 Zeichen.
+3414	Eine Tür schließt bei Story-Punkt %d, den es nicht gibt.
+3415	Beim Softscrolling stehen Blöcke mit mehreren Bildern still; Türen darauf gehen trotzdem auf und zu.
+3416	Aufeinanderfolgende Sprites der Liste oder eine Figur des Spiels

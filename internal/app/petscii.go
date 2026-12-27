@@ -82,6 +82,9 @@ type petEditor struct {
 	// block pen
 	hoverQX, hoverQY int
 	lastQX, lastQY   int
+	// the part of the screen that can be painted (HUD, box of the dialogs), the room around it
+	areaX, areaY, areaW, areaH int
+	room                       []byte
 }
 
 func (a *App) openPetscii() {
@@ -174,12 +177,16 @@ func (e *petEditor) stamp(cell int) {
 func (e *petEditor) shift(dx, dy int) {
 	e.push()
 	old := e.scr
-	for y := 0; y < c64.PetRows; y++ {
-		for x := 0; x < c64.PetCols; x++ {
-			sx := (x - dx + c64.PetCols) % c64.PetCols
-			sy := (y - dy + c64.PetRows) % c64.PetRows
-			e.scr.Chars[y*c64.PetCols+x] = old.Chars[sy*c64.PetCols+sx]
-			e.scr.Colors[y*c64.PetCols+x] = old.Colors[sy*c64.PetCols+sx]
+	x0, y0, w, h := e.areaX, e.areaY, e.areaW, e.areaH
+	if w == 0 {
+		x0, y0, w, h = 0, 0, c64.PetCols, c64.PetRows
+	}
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			i := (y0+y)*c64.PetCols + x0 + x
+			j := (y0+(y-dy+h)%h)*c64.PetCols + x0 + (x-dx+w)%w
+			e.scr.Chars[i] = old.Chars[j]
+			e.scr.Colors[i] = old.Colors[j]
 		}
 	}
 }
@@ -313,6 +320,10 @@ func (a *App) petCanvasInput() {
 		return
 	}
 	pressed := ok && (in.Pressed[0] || in.Pressed[1])
+	if pressed && !e.inArea(cell) && e.tool != petSelect && e.tool != petBrush {
+		a.setStatus(T("Only the marked area can be painted"))
+		return
+	}
 	btn := 0
 	if in.Pressed[1] || (in.Down[1] && !in.Down[0]) {
 		btn = 1
@@ -434,6 +445,8 @@ func (a *App) petGlyph(x, y, s int, code uint8, fg, bg uint32, lower bool) {
 	rom := c64.CharsetUpper
 	if lower {
 		rom = c64.CharsetLower
+	} else if a.petLimited() {
+		rom = a.gameSysCharset()
 	}
 	m := a.img
 	if bg != 0xFFFFFFFF {
@@ -460,6 +473,9 @@ func (a *App) petDrawCanvas(fr gfx.Rect) {
 	cr := e.canvas
 	bg := pal[e.scr.BG]
 	rom := e.scr.Charset()
+	if a.petLimited() {
+		rom = a.gameSysCharset()
+	}
 	for y := 0; y < 200; y++ {
 		row := m.Pix[(cr.Y+y*z)*m.W:]
 		_ = row
@@ -485,6 +501,9 @@ func (a *App) petDrawCanvas(fr gfx.Rect) {
 				m.BlendPix(x, y, 0x808080, 140)
 			}
 		}
+	}
+	if a.petLimited() {
+		a.petDrawArea()
 	}
 	cellRect := func(cx, cy, w, h int) gfx.Rect {
 		return gfx.Rect{X: cr.X + cx*8*z, Y: cr.Y + cy*8*z, W: w * 8 * z, H: h * 8 * z}
